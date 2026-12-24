@@ -1,0 +1,82 @@
+!!! execute.graph — the project code-graph workflow.
+!!!
+!!! This is the CLI side of the SpannerCG-shaped system: census scopes the
+!!! files, index builds the graph, sync transfers changes, explore queries it.
+!!! The work itself lives in nilspanner (toolchain/execute-project-graph).
+!!!
+!!! This module does not perform a stage and does not pretend to. Two separate
+!!! reasons, both measured:
+!!!
+!!!   1. Every stage walks the project tree, which needs the dir.* family. The
+!!!      native backend does not lower it, so this binary cannot enumerate a
+!!!      directory at all. nilspanner is therefore built as a VM bundle.
+!!!   2. NIL has no subprocess intrinsic, so this binary cannot invoke
+!!!      nilspanner either.
+!!!
+!!! So the honest interface is to name the command that does the work and say
+!!! where the stage stands. Printing a description of scanning, while scanning
+!!! nothing, is the one thing this module must not do.
+
+book execute.graph
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant GRAPH_TOOL as text is ".execute/toolchain/execute-project-graph"
+public constant GRAPH_RUNNER as text is ".execute/toolchain/execute-project-graph/scripts/nilspanner.sh"
+
+!!! Point at the command that performs the stage. Exit 1, because this process
+!!! did not do the work and nothing scripted around it should believe it did.
+delegate receives stage as text, implemented as bool, detail as text returns number begin paragraph
+    evaluate flush with nothing
+    when implemented then
+        evaluate write-error with s being formatted "execute graph: {stage} is performed by nilspanner, not by this binary." plus newline
+        evaluate write-error with s being formatted "  run: {GRAPH_RUNNER} {stage} [root] [--list]" plus newline
+    otherwise
+        evaluate write-error with s being formatted "execute graph: {stage} is not implemented yet." plus newline
+        evaluate write-error with s being formatted "  {detail}" plus newline
+    end when
+    evaluate write-error with s being formatted "  nilspanner lives in {GRAPH_TOOL} and is built as a VM bundle:" plus newline
+    evaluate write-error with s being "  a stage walks the tree, and the native backend does not lower dir.*." plus newline
+    evaluate write-error with s being "  This binary cannot invoke it either; NIL has no subprocess intrinsic." plus newline
+    give 1
+end paragraph
+
+public graph-help returns nothing begin paragraph
+    say "execute graph — the project code graph"
+    say ""
+    say "  census    scope the project's graphable sources   (nilspanner)"
+    say "  index     build the graph                         (not implemented)"
+    say "  sync      transfer what moved                     (not implemented)"
+    say "  explore   query the graph                         (not implemented)"
+    say ""
+    say formatted "The stages run from {GRAPH_RUNNER}."
+    say "The store is enigma.records.v1, scope antimatter.codegraph.v1 — the"
+    say "format Antimatter's code graph already writes, not one of our own."
+end paragraph
+
+public graph-run returns number begin paragraph
+    variable action as text is "help"
+    when (arg_count with nothing) is greater than 1 then
+        set action to arg with index being 1
+    end when
+    switch action
+        case "census" then
+            give delegate with stage being "census", implemented being true, detail being ""
+        case "index" then
+            give delegate with stage being "index", implemented being false, detail being "index must write enigma.records.v1, scope antimatter.codegraph.v1."
+        case "sync" then
+            give delegate with stage being "sync", implemented being false, detail being "sync needs index first: it transfers only what census says moved."
+        case "explore" then
+            give delegate with stage being "explore", implemented being false, detail being "explore needs an indexed store to query."
+        case "help" then
+            evaluate graph-help with nothing
+            give 0
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being formatted "execute graph: unknown action '{action}' (try 'execute graph help')" plus newline
+            evaluate write-error with s being "  expected 'census', 'index', 'sync', 'explore' or 'help'" plus newline
+            give 1
+    end switch
+end paragraph

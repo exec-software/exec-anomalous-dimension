@@ -1,0 +1,71 @@
+nilmarkup 1
+
+# The standards this project carries
+
+Every Execute project carries the company standard that produced it, so a clone
+is never missing the rules it is held to. This is the index of those standards.
+
+This document is written in **NILMarkup**, specified in
+[NIL-0037](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0037-nilmarkup.md).
+No parser exists yet, so nothing renders it today and `pages/readme.md` is the
+Markdown copy that does. It is written now to exercise the notation: the first
+document in a format is where its awkwardness shows up.
+
+## Corporate
+
+- [identity](pages/corporate/identity.md) — who Execute Software is, and the
+  wording every about or credits surface uses verbatim.
+- [roster](pages/corporate/roster.md) — the canonical people and their credited
+  roles. A project's `contributors.md` renders from this.
+
+## Licensing
+
+- [licensing](pages/licensing/licensing.md) — the default licence, the exact
+  notice line, per-unit licensing, third-party attribution.
+
+## Development
+
+- [decisions](pages/development/decisions.md) — when a record is required, how
+  they are numbered, and why an accepted record is never reinterpreted.
+- [experiments](pages/development/experiments.md) — pre-registration, tripwires,
+  verifying the artifact, reporting a null honestly.
+- [versioning](pages/development/versioning.md) — the rolling scheme.
+
+## Operations
+
+- [repositories](pages/operations/repositories.md) — the naming scheme,
+  submodule assembly, visibility, and why every unit stands alone.
+
+figure
+  source is "pages/runtime-areas.effigy"
+  caption is "The four runtime areas inside .execute"
+  alt is "Four boxes: toolchain, library, void and files, with runtime beside them"
+  width is 720
+end figure
+
+## The runtime areas, as the tool reports them
+
+The block below is the notation's point. It declares a command and does not run
+it; the recorded result beneath carries the hash of the source it came from, so
+a renderer marks it stale when the command changes rather than showing output
+that no longer matches.
+
+run shell
+  id is "execute-env"
+  timeout is 10
+  network is false
+  source begin text
+.execute/toolchain/execute/build/execute env
+  end text
+end run
+
+result "execute-env"
+  of is "unrecorded"
+  status is "never run"
+  output begin text
+No executor exists yet. NIL-0037 is Proposed, and its executor and sandbox are
+out of scope there pending their own record. Until one exists, this block has
+never been run and says so, rather than carrying output that was pasted by hand
+and would be indistinguishable from a real result.
+  end text
+end result

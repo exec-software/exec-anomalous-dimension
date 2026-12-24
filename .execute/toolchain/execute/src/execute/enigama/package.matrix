@@ -1,0 +1,152 @@
+!!! execute.enigama — the shared Enigama runtime database interface.
+!!! Enigama is the Enigma-backed store every runtime component uses for logs,
+!!! runtime data, and runtime-project settings. Its data directory lives in
+!!! the void area. This module is the CLI surface; the durable engine itself
+!!! is the Enigma storage worker under .execute/runtime.
+!!!
+!!! Until that worker exists, init/log/config operate on plain files in the
+!!! data directory. They are the interface the worker will take over, not a
+!!! database: no transactions, no concurrent-writer safety.
+
+book execute.enigama
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant ENIGAMA_DIR as text is ".execute/void/enigama"
+public constant ENIGAMA_CONFIG_PATH as text is ".execute/void/enigama/enigama.config"
+public constant ENIGAMA_LOG_PATH as text is ".execute/void/enigama/enigama.log"
+public constant ENIGAMA_ENGINE as text is ".execute/runtime/exec-enigma"
+
+public enigama-status returns nothing begin paragraph
+    say "execute enigama"
+    !!! Reported from the config file, not from the directory: file.exists
+    !!! answers false for a directory in a natively built tool, and dir.exists
+    !!! has no native lowering, so directory presence is not observable here.
+    say formatted "  data:   {ENIGAMA_DIR}"
+    value engine as bool is exists with path being ENIGAMA_ENGINE
+    when engine then
+        say formatted "  engine: {ENIGAMA_ENGINE} (present)"
+    otherwise
+        say "  engine: (source not fetched yet; run setup.sh)"
+    end when
+    value configured as bool is exists with path being ENIGAMA_CONFIG_PATH
+    when configured then
+        say formatted "  config: {ENIGAMA_CONFIG_PATH} (present)"
+    otherwise
+        say "  config: (not initialised; run 'execute enigama init')"
+    end when
+end paragraph
+
+public enigama-init returns number begin paragraph
+    value already as bool is exists with path being ENIGAMA_CONFIG_PATH
+    when already then
+        say formatted "execute enigama: already initialised at {ENIGAMA_DIR}"
+        give 0
+    end when
+
+    !!! The directory is made by setup.sh, not here: the dir.* intrinsics
+    !!! exist in the VM but have no native lowering, so a natively built tool
+    !!! cannot create one. See src/execute/fs/package.ny. Rather than test for
+    !!! a directory it cannot see, init attempts the write and reports what
+    !!! actually happened.
+
+    value machine as text is get_machine_name with nothing
+    value who as text is get_user_name with nothing
+    !!! Built with newline rather than an escape: Matrix text has no \n
+    !!! escape, and a formatted hole would write the two characters literally.
+    variable settings as text is "# Enigama runtime database settings." plus newline
+    set settings to settings plus "# Format is 'key: value'; lines starting with # are comments." plus newline
+    set settings to settings plus "schema: enigama.v1" plus newline
+    set settings to settings plus "engine: enigma" plus newline
+    set settings to settings plus formatted "created_by: {who}" plus newline
+    set settings to settings plus formatted "created_on: {machine}" plus newline
+    value config_outcome is write_text with path being ENIGAMA_CONFIG_PATH, content being settings
+    when not (config_outcome.is_ok with nothing) then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "execute enigama: could not write {ENIGAMA_CONFIG_PATH} (does {ENIGAMA_DIR} exist? run setup.sh)" plus newline
+        give 1
+    end when
+
+    value opened as text is formatted "enigama initialised by {who} on {machine}" plus newline
+    value log_outcome is write_text with path being ENIGAMA_LOG_PATH, content being opened
+    when not (log_outcome.is_ok with nothing) then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "execute enigama: could not write {ENIGAMA_LOG_PATH}" plus newline
+        give 1
+    end when
+
+    say formatted "execute enigama: initialised {ENIGAMA_DIR}"
+    say formatted "  config: {ENIGAMA_CONFIG_PATH}"
+    say formatted "  log:    {ENIGAMA_LOG_PATH}"
+    give 0
+end paragraph
+
+public enigama-config returns number begin paragraph
+    value present as bool is exists with path being ENIGAMA_CONFIG_PATH
+    when not present then
+        evaluate flush with nothing
+        evaluate write-error with s being "execute enigama: not initialised; run 'execute enigama init'" plus newline
+        give 1
+    end when
+    !!! Printed rather than parsed: nil.std.system.parse_config returns an
+    !!! array-of-struct config_data, which the native backend cannot lower
+    !!! ("unsupported native handle layout"). Structured reads wait on that.
+    value body as text is (read_text with path being ENIGAMA_CONFIG_PATH).unwrap with nothing
+    say formatted "execute enigama config ({ENIGAMA_CONFIG_PATH})"
+    say body
+    give 0
+end paragraph
+
+public enigama-log receives message as text returns number begin paragraph
+    value present as bool is exists with path being ENIGAMA_LOG_PATH
+    when not present then
+        evaluate flush with nothing
+        evaluate write-error with s being "execute enigama: not initialised; run 'execute enigama init'" plus newline
+        give 1
+    end when
+
+    when message does not equal "" then
+        value line as text is message plus newline
+        value append_outcome is append_text with path being ENIGAMA_LOG_PATH, content being line
+        when not (append_outcome.is_ok with nothing) then
+            evaluate flush with nothing
+            evaluate write-error with s being formatted "execute enigama: could not append to {ENIGAMA_LOG_PATH}" plus newline
+            give 1
+        end when
+        say formatted "execute enigama: recorded to {ENIGAMA_LOG_PATH}"
+        give 0
+    end when
+
+    value body as text is (read_text with path being ENIGAMA_LOG_PATH).unwrap with nothing
+    say formatted "execute enigama log ({ENIGAMA_LOG_PATH})"
+    say body
+    give 0
+end paragraph
+
+public enigama-run returns number begin paragraph
+    variable action as text is ""
+    when (arg_count with nothing) is greater than 1 then
+        set action to arg with index being 1
+    end when
+    switch action
+        case "status" then
+            evaluate enigama-status with nothing
+            give 0
+        case "init" then
+            give enigama-init with nothing
+        case "config" then
+            give enigama-config with nothing
+        case "log" then
+            variable message as text is ""
+            when (arg_count with nothing) is greater than 2 then
+                set message to arg with index being 2
+            end when
+            give enigama-log with message being message
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being "execute enigama: expected 'status', 'init', 'log' or 'config'" plus newline
+            give 1
+    end switch
+end paragraph

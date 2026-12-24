@@ -1,0 +1,214 @@
+!!! execute.project — project scaffolding and info.
+!!! init writes the runtime project config (.execute/project.nildata) and
+!!! scaffolds code/ for the project type; info reports the project's identity.
+!!!
+!!! init writes files only. It cannot make a directory: the dir.* intrinsics
+!!! have no native lowering (see src/execute/fs/package.ny), so setup.sh
+!!! creates code/ and init fills it. Nothing here overwrites an existing file.
+
+book execute.project
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant PROJECT_CONFIG as text is ".execute/project.nildata"
+
+!!! Write one scaffold file, refusing to replace what is already there.
+place-file receives path as text, body as text returns number begin paragraph
+    value present as bool is exists with path being path
+    when present then
+        say formatted "  kept    {path} (already present)"
+        give 0
+    end when
+    value written is write-text with path being path, content being body
+    when written.is_error with nothing then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "execute project: could not write {path}" plus newline
+        give 1
+    end when
+    say formatted "  wrote   {path}"
+    give 0
+end paragraph
+
+
+!!! Multi-line text is built by concatenation, not by a block with holes.
+!!! `formatted begin text` is documented in MATRIX-GUIDE.md but this SDK
+!!! rejects it (MX0104), and a plain `begin text` keeps {braces} literal.
+!!! Matrix has no backslash escapes either, so a double quote in generated
+!!! source is the predefined text value `quote`.
+
+!!! Starter source for a nil-module project.
+module-source receives project-name as text returns text begin paragraph
+    variable body as text is formatted "!!! {project-name} — entry point." plus newline
+    set body to body plus newline
+    set body to body plus "book main" plus newline
+    set body to body plus newline
+    set body to body plus "read everything from nil.std.io" plus newline
+    set body to body plus newline
+    set body to body plus "main returns number begin paragraph" plus newline
+    set body to body plus "    say " plus quote plus project-name plus quote plus newline
+    set body to body plus "    give 0" plus newline
+    set body to body plus "end paragraph" plus newline
+    give body
+end paragraph
+
+!!! Starter source for a matrix-app project.
+app-source receives project-name as text returns text begin paragraph
+    variable body as text is formatted "!!! {project-name} — Matrix application entry point." plus newline
+    set body to body plus newline
+    set body to body plus "book main" plus newline
+    set body to body plus newline
+    set body to body plus "read everything from nil.std.io" plus newline
+    set body to body plus "read everything from nil.std.system" plus newline
+    set body to body plus newline
+    set body to body plus "main returns number begin paragraph" plus newline
+    set body to body plus "    say " plus quote plus project-name plus " starting" plus quote plus newline
+    set body to body plus "    give 0" plus newline
+    set body to body plus "end paragraph" plus newline
+    give body
+end paragraph
+
+!!! Guidance for an existing-language project.
+existing-notes receives project-name as text returns text begin paragraph
+    variable body as text is formatted "# {project-name}" plus newline
+    set body to body plus newline
+    set body to body plus begin text
+        An existing-language project. Its source lives here, built by its own
+        toolchain rather than by the NIL SDK.
+
+        Language shims belong under .execute/libraries/ (C, Rust, Python). The
+        Execute runtime still owns .execute/ — the SDK in toolchain/, runtime
+        data in the void area, and the standards in pages/.
+    end text
+    give body
+end paragraph
+
+!!! One `  key is "value"` line of nildata.
+nildata-field receives key as text, field-value as text returns text begin paragraph
+    give "  " plus key plus " is " plus quote plus field-value plus quote plus newline
+end paragraph
+
+!!! The runtime project config.
+runtime-config receives project-name as text, project-type as text returns text begin paragraph
+    variable body as text is "nildata 1" plus newline
+    set body to body plus "object" plus newline
+    set body to body plus (nildata-field with key being "name", field-value being project-name)
+    set body to body plus (nildata-field with key being "projectType", field-value being project-type)
+    set body to body plus (nildata-field with key being "sdk", field-value being "toolchain/nil-sdk/bin")
+    set body to body plus (nildata-field with key being "enigama", field-value being "void/enigama")
+    set body to body plus "end object" plus newline
+    give body
+end paragraph
+
+!!! The NIL project manifest for the project's own source in code/.
+code-manifest receives project-name as text, entry as text returns text begin paragraph
+    variable body as text is "nildata 1" plus newline
+    set body to body plus "object" plus newline
+    set body to body plus (nildata-field with key being "schema", field-value being "nil.project.v1")
+    set body to body plus (nildata-field with key being "name", field-value being project-name)
+    set body to body plus (nildata-field with key being "entry", field-value being entry)
+    set body to body plus "  includePaths is an array" plus newline
+    set body to body plus "    item is " plus quote plus "." plus quote plus newline
+    set body to body plus "  end array" plus newline
+    set body to body plus (nildata-field with key being "outputDirectory", field-value being "build")
+    set body to body plus "end object" plus newline
+    give body
+end paragraph
+
+public project-init receives project-name as text, project-type as text returns number begin paragraph
+    when is-blank with s being project-name then
+        evaluate flush with nothing
+        evaluate write-error with s being "execute project: a project name is required" plus newline
+        give 1
+    end when
+    when project-type does not equal "nil-module" and project-type does not equal "matrix-app" and project-type does not equal "existing" then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "execute project: unknown type '{project-type}' (nil-module, matrix-app, existing)" plus newline
+        give 1
+    end when
+
+    say formatted "execute project init — '{project-name}' as {project-type}"
+
+    value config as text is runtime-config with project-name being project-name, project-type being project-type
+    value config_result as number is place-file with path being PROJECT_CONFIG, body being config
+    when config_result does not equal 0 then
+        give config_result
+    end when
+
+    value code_present as bool is exists with path being "code/readme.md"
+    when not code_present then
+        say "  note    code/ is absent; run setup.sh to create it, then init again"
+        give 0
+    end when
+
+    value manifest as text is code-manifest with project-name being project-name, entry being "main.matrix"
+
+    switch project-type
+        case "nil-module" then
+            value m1 as number is place-file with path being "code/main.matrix", body being (module-source with project-name being project-name)
+            when m1 does not equal 0 then
+                give m1
+            end when
+            give place-file with path being "code/nil.project.nildata", body being manifest
+        case "matrix-app" then
+            value a1 as number is place-file with path being "code/main.matrix", body being (app-source with project-name being project-name)
+            when a1 does not equal 0 then
+                give a1
+            end when
+            give place-file with path being "code/nil.project.nildata", body being manifest
+        otherwise
+            give place-file with path being "code/building.md", body being (existing-notes with project-name being project-name)
+    end switch
+end paragraph
+
+public project-info returns nothing begin paragraph
+    say "execute project"
+    say formatted "  cwd:    {get-current-directory with nothing}"
+    value present as bool is exists with path being PROJECT_CONFIG
+    when present then
+        say formatted "  config: {PROJECT_CONFIG}"
+    otherwise
+        say "  config: (none — run setup.sh or 'execute project init')"
+    end when
+    value code_present as bool is exists with path being "code/readme.md"
+    when code_present then
+        say "  code:   code/ (present)"
+    otherwise
+        say "  code:   code/ (absent; setup.sh creates it)"
+    end when
+    when present then
+        say ""
+        value body as text is (read-text with path being PROJECT_CONFIG).unwrap with nothing
+        say body
+    end when
+end paragraph
+
+public project-run returns number begin paragraph
+    variable action as text is ""
+    when (arg_count with nothing) is greater than 1 then
+        set action to arg with index being 1
+    end when
+    switch action
+        case "info" then
+            evaluate project-info with nothing
+            give 0
+        case "init" then
+            variable chosen_name as text is ""
+            when (arg_count with nothing) is greater than 2 then
+                set chosen_name to arg with index being 2
+            end when
+            when is-blank with s being chosen_name then
+                set chosen_name to basename with path being (get-current-directory with nothing)
+            end when
+            variable chosen_type as text is "nil-module"
+            when (arg_count with nothing) is greater than 3 then
+                set chosen_type to arg with index being 3
+            end when
+            give project-init with project-name being chosen_name, project-type being chosen_type
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being "execute project: expected 'info' or 'init [name] [type]'" plus newline
+            give 1
+    end switch
+end paragraph

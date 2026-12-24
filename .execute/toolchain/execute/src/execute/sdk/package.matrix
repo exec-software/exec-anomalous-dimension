@@ -1,0 +1,172 @@
+!!! execute.sdk — NIL SDK discovery, verification, and installation state.
+!!!
+!!! status walks the same discovery order as scripts/sdk.sh and reports which
+!!! SDK actually resolves, then checks that its three required tools are
+!!! present. install cannot copy an SDK: that means copying a directory tree,
+!!! and NIL has neither directory operations that lower natively nor any
+!!! subprocess intrinsic. setup.sh performs the copy in shell; install reports
+!!! whether it has happened and what is missing.
+!!!
+!!! Paths here are relative to the project root, where the CLI is run, not to
+!!! the tool folder that scripts/sdk.sh resolves against.
+
+book execute.sdk
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant SDK_IN_TOOLCHAIN as text is ".execute/toolchain/nil-sdk/bin"
+public constant SDK_IN_RUNTIME as text is ".execute/runtime/exec-nil-framework/sdk"
+public constant SDK_IN_TOOL as text is ".execute/toolchain/execute/.sdk"
+
+!!! The value of NIL_SDK, or empty when it is unset.
+sdk-from-environment returns text begin paragraph
+    variable found-path as text is ""
+    consider get-environment-variable with name being "NIL_SDK"
+        when Option.Some holding found then
+            set found-path to found
+        when Option.None then
+            set found-path to ""
+    end consider
+    give found-path
+end paragraph
+
+!!! An SDK directory counts only when nilbuild is actually in it.
+sdk-present receives directory as text returns bool begin paragraph
+    when is-blank with s being directory then
+        give false
+    end when
+    give exists with path being (combine with part1 being directory, part2 being "nilbuild")
+end paragraph
+
+!!! The first candidate that holds an SDK, or empty when none does.
+public resolve-sdk returns text begin paragraph
+    value from-environment as text is sdk-from-environment with nothing
+    when sdk-present with directory being from-environment then
+        give from-environment
+    end when
+    when sdk-present with directory being SDK_IN_TOOL then
+        give SDK_IN_TOOL
+    end when
+    when sdk-present with directory being SDK_IN_TOOLCHAIN then
+        give SDK_IN_TOOLCHAIN
+    end when
+    when sdk-present with directory being SDK_IN_RUNTIME then
+        give SDK_IN_RUNTIME
+    end when
+    give ""
+end paragraph
+
+!!! Report one candidate and whether it holds an SDK.
+report-candidate receives label as text, directory as text returns nothing begin paragraph
+    when is-blank with s being directory then
+        say formatted "    {label}: (unset)"
+        give nothing
+    end when
+    when sdk-present with directory being directory then
+        say formatted "    {label}: {directory} (found)"
+    otherwise
+        say formatted "    {label}: {directory} (none)"
+    end when
+end paragraph
+
+!!! Report one required tool inside a resolved SDK.
+report-tool receives directory as text, tool as text returns bool begin paragraph
+    value tool-path as text is combine with part1 being directory, part2 being tool
+    value there as bool is exists with path being tool-path
+    when there then
+        say formatted "    {tool}: present"
+    otherwise
+        say formatted "    {tool}: MISSING"
+    end when
+    give there
+end paragraph
+
+!!! True when the resolved SDK holds all three required tools.
+public sdk-complete receives directory as text returns bool begin paragraph
+    value has-build as bool is exists with path being (combine with part1 being directory, part2 being "nilbuild")
+    value has-compiler as bool is exists with path being (combine with part1 being directory, part2 being "nilcompiler")
+    value has-interpreter as bool is exists with path being (combine with part1 being directory, part2 being "nilinterpreter")
+    give has-build and has-compiler and has-interpreter
+end paragraph
+
+public sdk-status returns number begin paragraph
+    say "execute sdk"
+    say "  discovery order:"
+    evaluate report-candidate with label being "NIL_SDK        ", directory being (sdk-from-environment with nothing)
+    evaluate report-candidate with label being "tool .sdk      ", directory being SDK_IN_TOOL
+    evaluate report-candidate with label being "toolchain      ", directory being SDK_IN_TOOLCHAIN
+    evaluate report-candidate with label being "runtime source ", directory being SDK_IN_RUNTIME
+    say "    PATH           : (not checked here; scripts/sdk.sh checks it)"
+
+    value resolved as text is resolve-sdk with nothing
+    when is-blank with s being resolved then
+        say ""
+        say "  resolved: none"
+        evaluate flush with nothing
+        evaluate write-error with s being "execute sdk: no SDK found; run setup.sh or set NIL_SDK" plus newline
+        give 1
+    end when
+
+    say ""
+    say formatted "  resolved: {resolved}"
+    say "  required tools:"
+    value build-there as bool is report-tool with directory being resolved, tool being "nilbuild"
+    value compiler-there as bool is report-tool with directory being resolved, tool being "nilcompiler"
+    value interpreter-there as bool is report-tool with directory being resolved, tool being "nilinterpreter"
+    when build-there and compiler-there and interpreter-there then
+        give 0
+    end when
+    evaluate flush with nothing
+    evaluate write-error with s being "execute sdk: the resolved SDK is incomplete" plus newline
+    give 1
+end paragraph
+
+public sdk-install returns number begin paragraph
+    say "execute sdk install"
+    value installed as bool is sdk-complete with directory being SDK_IN_TOOLCHAIN
+    when installed then
+        say formatted "  already installed: {SDK_IN_TOOLCHAIN}"
+        give 0
+    end when
+
+    say formatted "  not installed: {SDK_IN_TOOLCHAIN}"
+    say ""
+    !!! Not a refusal to be tidy: copying a tree needs directory enumeration
+    !!! and creation, which have no native lowering, and NIL has no subprocess
+    !!! intrinsic at all. setup.sh does it in shell.
+    evaluate flush with nothing
+    evaluate write-error with s being "execute sdk: this tool cannot install an SDK." plus newline
+    evaluate write-error with s being "  Installing copies a directory tree. NIL has no subprocess intrinsic," plus newline
+    evaluate write-error with s being "  and its directory operations do not lower natively, so setup.sh does" plus newline
+    evaluate write-error with s being "  the copy in shell. Run:" plus newline
+    evaluate write-error with s being "    ./setup.sh" plus newline
+    value source-sdk as text is resolve-sdk with nothing
+    when is-blank with s being source-sdk then
+        evaluate flush with nothing
+        evaluate write-error with s being "  No SDK was found to install from. Build one first:" plus newline
+        evaluate write-error with s being "    cd .execute/runtime/exec-nil-framework && ./scripts/build-sdk.sh" plus newline
+    otherwise
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "  It would install from: {source-sdk}" plus newline
+    end when
+    give 1
+end paragraph
+
+public sdk-run returns number begin paragraph
+    variable action as text is ""
+    when (arg_count with nothing) is greater than 1 then
+        set action to arg with index being 1
+    end when
+    switch action
+        case "status" then
+            give sdk-status with nothing
+        case "install" then
+            give sdk-install with nothing
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being "execute sdk: expected 'status' or 'install'" plus newline
+            give 1
+    end switch
+end paragraph

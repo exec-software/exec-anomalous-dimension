@@ -1,0 +1,76 @@
+!!! nilspanner — the Execute project code graph worker.
+!!!
+!!! The heavy lifting behind `execute graph`: census scopes the files, index
+!!! builds the graph, sync transfers what moved, explore queries it. Only
+!!! census is implemented; the rest report that plainly rather than printing
+!!! a description of work they do not do.
+!!!
+!!! Built as a VM bundle. Walking a tree needs dir.list, which the native
+!!! backend does not lower, so a natively built nilspanner could not census
+!!! anything at all.
+
+book main
+
+read everything from nil.std.io
+read everything from nil.std.system
+read everything from nilspanner.census
+
+usage returns nothing begin paragraph
+    say "nilspanner — the Execute project code graph worker"
+    say ""
+    say "usage: nilspanner <command> [root] [--list]"
+    say ""
+    say "commands:"
+    say "  census [root]   scope the project's graphable sources"
+    say "  index           build the graph            (not implemented)"
+    say "  sync            transfer what moved        (not implemented)"
+    say "  explore         query the graph            (not implemented)"
+    say "  help            show this help"
+end paragraph
+
+not-implemented receives action as text returns number begin paragraph
+    evaluate flush with nothing
+    evaluate write-error with s being formatted "nilspanner: {action} is not implemented yet." plus newline
+    evaluate write-error with s being "  census is the only stage that works. The store format is" plus newline
+    evaluate write-error with s being "  enigma.records.v1, scope antimatter.codegraph.v1; index must write" plus newline
+    evaluate write-error with s being "  that, not a format of its own." plus newline
+    give 1
+end paragraph
+
+main returns number begin paragraph
+    variable command as text is "help"
+    when (arg_count with nothing) is greater than 0 then
+        set command to arg with index being 0
+    end when
+
+    variable root as text is "."
+    variable listing as bool is false
+    variable position as number is 1
+    repeat while position is less than (arg_count with nothing)
+        value current as text is arg with index being position
+        when current equals "--list" then
+            set listing to true
+        otherwise
+            set root to current
+        end when
+        set position to position plus 1
+    end repeat
+
+    switch command
+        case "census" then
+            give census-run with root being root, listing being listing
+        case "index" then
+            give not-implemented with action being "index"
+        case "sync" then
+            give not-implemented with action being "sync"
+        case "explore" then
+            give not-implemented with action being "explore"
+        case "help" then
+            evaluate usage with nothing
+            give 0
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being formatted "nilspanner: unknown command '{command}' (try 'nilspanner help')" plus newline
+            give 1
+    end switch
+end paragraph

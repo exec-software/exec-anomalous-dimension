@@ -1,0 +1,36 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.rite"
+  title is "Rites: what a program may ask the kernel to do"
+  version is "v1"
+  opens is an array
+    item is "kernel"
+  end array
+  reach is an object
+    comment is "What a program can actually do today, as against what is declared."
+    proven is an array
+      item is "console_write"
+      item is "input_read"
+      item is "task_exit"
+      item is "task_yield"
+      item is "display_update"
+      item is "session_input_read"
+      item is "semantic_surface_submit"
+      item is "semantic_surface_read"
+    end array
+    specified is an array
+      comment is "Declared in the ABI and performed by the kernel, not yet dispatched to from any shipped vessel. See exec-anomalous ADR 0176."
+      item is "port_declare"
+      item is "endpoint_send"
+      item is "endpoint_receive"
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+    item is "c"
+  end array
+end object

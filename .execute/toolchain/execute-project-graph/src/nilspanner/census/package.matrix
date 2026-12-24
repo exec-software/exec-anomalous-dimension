@@ -1,0 +1,138 @@
+!!! nilspanner.census — scope the project's graphable sources.
+!!!
+!!! census is the first stage of the code graph: it walks the project and
+!!! decides which files are graphable source, excluding build output,
+!!! dependencies, version-control state and the runtime's own areas. index
+!!! builds the graph from what census scoped; sync transfers only what moved.
+!!!
+!!! This tool is built as a VM bundle, not native, and that is deliberate:
+!!! walking a tree needs dir.list, which the native backend does not lower.
+!!! Measured, not assumed — see nilspanner.fs.
+
+book nilspanner.census
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+read everything from nilspanner.fs
+
+!!! Directories never walked. Build output, fetched dependencies, version
+!!! control state, and the runtime areas that hold no project source.
+public excluded receives name as text returns bool begin paragraph
+    when name equals ".git" then
+        give true
+    end when
+    when name equals "build" or name equals "builds" or name equals "out" or name equals "dist" then
+        give true
+    end when
+    when name equals "node_modules" or name equals "target" or name equals "__pycache__" then
+        give true
+    end when
+    when name equals ".execute" or name equals ".antimatter" or name equals ".sdk" then
+        give true
+    end when
+    when name equals ".venv" or name equals "venv" then
+        give true
+    end when
+    give false
+end paragraph
+
+!!! The language a file is graphed as, or empty when it is not source.
+public language-of receives name as text returns text begin paragraph
+    value suffix as text is extension-no-dot with path being name
+    when suffix equals "matrix" then
+        give "matrix"
+    end when
+    when suffix equals "ny" then
+        give "ny"
+    end when
+    when suffix equals "nildata" then
+        give "nildata"
+    end when
+    when suffix equals "c" or suffix equals "h" then
+        give "c"
+    end when
+    when suffix equals "rs" then
+        give "rust"
+    end when
+    when suffix equals "py" then
+        give "python"
+    end when
+    when suffix equals "ts" or suffix equals "tsx" then
+        give "typescript"
+    end when
+    when suffix equals "sh" then
+        give "shell"
+    end when
+    give ""
+end paragraph
+
+!!! What one walk found. Counts are totals across the whole subtree.
+public census-tally begin record
+    field files as number
+    field sources as number
+    field directories as number
+end record
+
+!!! Walk one directory, reporting each graphable source as it is found.
+!!! Depth is bounded so a cycle introduced by a link cannot spin forever;
+!!! an exceeded bound is reported rather than silently truncating the census.
+public walk receives directory as text, relative as text, depth as number, listing as bool returns census-tally begin paragraph
+    variable tally is build census-tally with files being 0, sources being 0, directories being 0
+    when depth is at most 0 then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "nilspanner: depth bound reached at {relative}; census is incomplete" plus newline
+        give tally
+    end when
+
+    value entries is dir_list with path being directory
+    repeat for each entry in entries
+        when entry.is_directory then
+            when not (excluded with name being entry.name) then
+                set tally.directories to tally.directories plus 1
+                variable child-relative as text is entry.name
+                when relative does not equal "" then
+                    set child-relative to relative plus "/" plus entry.name
+                end when
+                value below is walk with directory being entry.path, relative being child-relative, depth being depth minus 1, listing being listing
+                set tally.files to tally.files plus below.files
+                set tally.sources to tally.sources plus below.sources
+                set tally.directories to tally.directories plus below.directories
+            end when
+        otherwise
+            set tally.files to tally.files plus 1
+            value language as text is language-of with name being entry.name
+            when language does not equal "" then
+                set tally.sources to tally.sources plus 1
+                when listing then
+                    variable shown as text is entry.name
+                    when relative does not equal "" then
+                        set shown to relative plus "/" plus entry.name
+                    end when
+                    say formatted "  {language}	{shown}"
+                end when
+            end when
+        end when
+    end repeat
+    give tally
+end paragraph
+
+public census-run receives root as text, listing as bool returns number begin paragraph
+    value there as bool is dir_exists with path being root
+    when not there then
+        evaluate flush with nothing
+        evaluate write-error with s being formatted "nilspanner: {root} is not a directory" plus newline
+        give 1
+    end when
+
+    say formatted "nilspanner census: {root}"
+    when listing then
+        say "  language	path"
+    end when
+    value tally is walk with directory being root, relative being "", depth being 64, listing being listing
+    say ""
+    say formatted "  directories walked: {tally.directories}"
+    say formatted "  files seen:         {tally.files}"
+    say formatted "  graphable sources:  {tally.sources}"
+    give 0
+end paragraph

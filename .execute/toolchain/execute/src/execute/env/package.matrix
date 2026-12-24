@@ -1,0 +1,33 @@
+!!! execute.env — runtime environment discovery and reporting.
+!!! Reports the cwd, user, machine, and NIL_SDK resolution. Other modules
+!!! build on the same discovery order as scripts/sdk.sh.
+
+book execute.env
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public env-check returns nothing begin paragraph
+    say "execute environment"
+    say formatted "  cwd:      {get-current-directory with nothing}"
+    say formatted "  user:     {get-user-name with nothing}"
+    say formatted "  machine:  {get-machine-name with nothing}"
+    variable sdk_env as text is ""
+    consider get-environment-variable with name being "NIL_SDK"
+        when Option.Some holding found then
+            set sdk_env to found
+        when Option.None then
+            set sdk_env to ""
+    end consider
+    when sdk_env does not equal "" then
+        say formatted "  NIL_SDK:  {sdk_env}"
+    otherwise
+        say "  NIL_SDK:  (unset; using discovery order)"
+    end when
+end paragraph
+
+public env-run returns number begin paragraph
+    evaluate env-check with nothing
+    give 0
+end paragraph

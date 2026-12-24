@@ -1,0 +1,74 @@
+!!! execute — the Execute Software project runtime CLI.
+!!! Entry point: parses argv and dispatches to the execute.* module books.
+!!! Every command module is a book under src/execute/; adding a command means
+!!! adding a book and one dispatch arm below.
+
+book main
+
+read everything from nil.std.system
+read execute.cli
+read execute.env
+read execute.project
+read execute.sdk
+read execute.graph
+read execute.void
+read execute.enigama
+
+main returns number begin paragraph
+    variable command as text is ""
+    when (arg_count with nothing) is greater than 0 then
+        set command to arg with index being 0
+    end when
+
+    variable outcome as text is "unknown"
+    when command equals "help" or command equals "--help" or command equals "-h" then
+        set outcome to "help"
+    end when
+    when command equals "version" or command equals "--version" then
+        set outcome to "version"
+    end when
+    when command equals "env" then
+        set outcome to "env"
+    end when
+    when command equals "project" then
+        set outcome to "project"
+    end when
+    when command equals "sdk" then
+        set outcome to "sdk"
+    end when
+    when command equals "graph" then
+        set outcome to "graph"
+    end when
+    when command equals "void" then
+        set outcome to "void"
+    end when
+    when command equals "enigama" then
+        set outcome to "enigama"
+    end when
+
+    switch outcome
+        case "help" then
+            evaluate cli-help with nothing
+            stop switching
+        case "version" then
+            evaluate cli-version with nothing
+            stop switching
+        case "env" then
+            give env-run with nothing
+        case "project" then
+            give project-run with nothing
+        case "sdk" then
+            give sdk-run with nothing
+        case "graph" then
+            give graph-run with nothing
+        case "void" then
+            give void-run with nothing
+        case "enigama" then
+            give enigama-run with nothing
+        otherwise
+            evaluate cli-unknown with name being command
+            give 1
+    end switch
+
+    give 0
+end paragraph

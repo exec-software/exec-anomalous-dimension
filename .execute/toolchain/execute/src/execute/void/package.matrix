@@ -1,0 +1,70 @@
+!!! execute.void — the void trash and runtime-data area.
+!!! void is where managed runtime data and discarded material live. It is
+!!! never source: source lives under .execute/runtime as submodules.
+!!! list reports the area; clean removes trash past the retention window.
+!!!
+!!! Both are constrained by the native backend. A natively built tool cannot
+!!! see a directory: file.exists answers false for one, and the dir.* family
+!!! (dir.exists, dir.list, dir.delete) has no native lowering at all, only a
+!!! VM implementation. So list reports the managed items it can test for as
+!!! files, and clean refuses rather than half-emptying the area. See
+!!! src/execute/fs/package.ny.
+
+book execute.void
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant VOID_DIR as text is ".execute/void"
+public constant VOID_ENIGAMA_CONFIG as text is ".execute/void/enigama/enigama.config"
+public constant VOID_ENIGAMA_LOG as text is ".execute/void/enigama/enigama.log"
+
+!!! Report one managed item by the file that proves it is there.
+report-item receives label as text, path as text returns nothing begin paragraph
+    value present as bool is exists with path being path
+    when present then
+        say formatted "  {label}: {path} (present)"
+    otherwise
+        say formatted "  {label}: {path} (absent)"
+    end when
+end paragraph
+
+public void-list returns number begin paragraph
+    say "execute void"
+    say formatted "  area: {VOID_DIR}"
+    evaluate report-item with label being "enigama config", path being VOID_ENIGAMA_CONFIG
+    evaluate report-item with label being "enigama log   ", path being VOID_ENIGAMA_LOG
+    say "  (managed items only; full enumeration needs native dir.list)"
+    give 0
+end paragraph
+
+public void-clean returns number begin paragraph
+    !!! Not conditional on the build target. clean needs dir.list and
+    !!! dir.delete; those have no native lowering, and merely referencing them
+    !!! fails the native build outright, so this one source cannot use them
+    !!! for either target. Remedying it means native lowering upstream.
+    evaluate flush with nothing
+    evaluate write-error with s being "execute void: clean is not implemented" plus newline
+    evaluate write-error with s being "  it needs dir.list and dir.delete, which exist only in the VM; naming" plus newline
+    evaluate write-error with s being "  them breaks the native build, so no build of this tool can clean." plus newline
+    evaluate write-error with s being "  Remove .execute/void by hand until they lower natively." plus newline
+    give 1
+end paragraph
+
+public void-run returns number begin paragraph
+    variable action as text is ""
+    when (arg_count with nothing) is greater than 1 then
+        set action to arg with index being 1
+    end when
+    switch action
+        case "list" then
+            give void-list with nothing
+        case "clean" then
+            give void-clean with nothing
+        otherwise
+            evaluate flush with nothing
+            evaluate write-error with s being "execute void: expected 'list' or 'clean'" plus newline
+            give 1
+    end switch
+end paragraph

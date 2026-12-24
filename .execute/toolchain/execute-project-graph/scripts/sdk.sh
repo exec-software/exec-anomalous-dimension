@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Shared SDK discovery; source this file and call execute_setup_sdk.
+#
+# Discovery order:
+#   1. $NIL_SDK
+#   2. .sdk/ inside this tool folder (installed SDK)
+#   3. $TOOLCHAIN/sdk/ (toolchain-level install, future)
+#   4. sibling exec-nil-framework/sdk (development checkout)
+#   5. nilbuild on PATH
+
+execute_setup_sdk() {
+    execute_tool_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+    execute_sdk_directory=""
+
+    if [[ -n "${NIL_SDK:-}" ]]; then
+        if [[ ! -d "$NIL_SDK" ]]; then
+            printf 'NIL_SDK must name an existing SDK directory.\n' >&2
+            return 2
+        fi
+        execute_sdk_directory="$(cd -- "$NIL_SDK" && pwd)"
+    elif [[ -x "$execute_tool_root/.sdk/nilbuild" ]]; then
+        execute_sdk_directory="$(cd -- "$execute_tool_root/.sdk" && pwd)"
+    elif [[ -x "$execute_tool_root/../sdk/nilbuild" ]]; then
+        execute_sdk_directory="$(cd -- "$execute_tool_root/../sdk" && pwd)"
+    elif [[ -x "$execute_tool_root/../../../exec-nil-framework/sdk/nilbuild" ]]; then
+        execute_sdk_directory="$(cd -- "$execute_tool_root/../../../exec-nil-framework/sdk" && pwd)"
+    elif command -v nilbuild >/dev/null 2>&1; then
+        local builder_path
+        builder_path="$(command -v nilbuild)"
+        execute_sdk_directory="$(cd -- "$(dirname -- "$builder_path")" && pwd)"
+    else
+        printf 'NIL SDK not found. Set NIL_SDK or install one with: execute sdk install\n' >&2
+        return 2
+    fi
+
+    local tool_name
+    for tool_name in nilbuild nilcompiler nilinterpreter; do
+        if [[ ! -x "$execute_sdk_directory/$tool_name" ]]; then
+            printf 'SDK is missing executable %s. Set NIL_SDK to a complete SDK.\n' "$tool_name" >&2
+            return 2
+        fi
+    done
+
+    export NIL_STRICT_BOUNDS=1
+}

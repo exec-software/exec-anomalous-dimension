@@ -1,0 +1,58 @@
+# Execute Software — corp baseline ignores.
+#
+# Everything in this section applies to every Execute project and is part of
+# the corp standard. Project- and language-specific ignores are appended below
+# the marker by the scaffolding tool; do not interleave them with the baseline.
+
+# Local credentials and machine-specific environment overrides
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+!*.pub.key
+credentials.json
+secrets.*
+
+# Build, staging, and distribution output
+/build/
+/builds/
+/out/
+/dist/
+/sdk
+/.sdk.store/
+/*/build/
+/*/build-*/
+
+# Logs and temporary files
+*.log
+*.tmp
+/tmp/
+/temp/
+
+# Agent and runtime state
+.agent/
+.claude/settings.local.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- project ignores below this marker ---
+
+# Execute runtime: sources are submodules, builds and trash are not committed.
+/.execute/runtime/
+/.execute/void/
+/.execute/temp/
+/.execute/toolchain/*/build/
+/.execute/toolchain/nil-sdk/
+# library/ is install output; its readme documents the area and is kept.
+/.execute/library/*
+!/.execute/library/readme.md
+

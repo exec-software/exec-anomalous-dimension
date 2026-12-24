@@ -1,0 +1,35 @@
+!!! execute.cli — top-level command surface: help, version, unknown-command
+!!! reporting, and the shared exit-code convention.
+
+book execute.cli
+
+read everything from nil.std.io
+read everything from nil.std.text
+read everything from nil.std.system
+
+public constant EXECUTE_VERSION as text is "v1"
+
+public cli-help returns nothing begin paragraph
+    say formatted "execute {EXECUTE_VERSION} — the Execute Software project runtime CLI"
+    say ""
+    say "usage: execute <command> [args]"
+    say ""
+    say "commands:"
+    say "  env                 show or check the runtime environment"
+    say "  project <action>    scaffold and manage the project (init, info)"
+    say "  sdk <action>        manage the NIL SDK (status, install)"
+    say "  graph <action>      drive the project code graph (census, index, sync, explore)"
+    say "  void <action>       manage the void trash area and runtime data"
+    say "  enigama <action>    manage the shared Enigama runtime database"
+    say "  version             print the CLI version"
+    say "  help                show this help"
+end paragraph
+
+public cli-version returns nothing begin paragraph
+    say formatted "execute {EXECUTE_VERSION}"
+end paragraph
+
+public cli-unknown receives name as text returns nothing begin paragraph
+    evaluate flush with nothing
+    evaluate write-error with s being formatted "execute: unknown command '{name}' (try 'execute help')" plus newline
+end paragraph
