@@ -1,0 +1,79 @@
+<!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+SPDX-License-Identifier: MIT -->
+
+# anomalous.desk
+
+The Uniscreen is the single root desktop surface. Its tabs select a live desk.
+Read the selected application and its UNIBAR action from the same frame.
+
+**Source preview · v1-rc.1.** This optional module is outside the kit's
+pinned release catalog. [The manifest](dimension.nildata) records its
+tested reach. It uses only the NIL standard library. The shell owns the
+live controls, authorization, action dispatch and storage.
+
+## Desk frames
+
+Start with `empty_strip()`. It returns an empty `desk_strip` with an empty
+active ID and generation zero. Pass the returned strip to the next operation.
+Treat its public fields as read-only snapshots.
+
+| Call | Result on success |
+| --- | --- |
+| `add_desk(strip, tab)` | Appends a tab in display order and selects it |
+| `select_desk(strip, id)` | Selects an existing tab by its stable ID |
+| `active_desk(strip)` | Returns a copy of the active tab, including its UNIBAR metadata |
+| `rename_desk(strip, id, title)` | Changes the display title and keeps the selection and bindings |
+
+The host supplies a unique, nonblank `id` and a nonblank `title`. Titles may
+repeat. The host also supplies `package_id`, `application`, `view_id` and
+`personal`. An empty desk can leave all application and action strings empty.
+If an application offers an action, supply both `action_id` and
+`action_title`. Optional strings use `""` for absence. Whitespace alone
+is invalid. The `personal` flag describes the desk and confers no rights.
+
+Each change copies the tabs and advances `generation` by one. Selecting the
+active tab or keeping a title leaves the generation unchanged. Unknown IDs,
+duplicate IDs, missing labels and generation exhaustion return an error.
+Reading an empty strip also returns an error.
+
+Keep one current strip per canvas. Capture its generation and active ID
+when presenting an action. Compare both against the current strip before
+dispatch, even if the user has switched away and back to the same desk.
+The host must check authority again for the requested action.
+
+## Drawer and system inlays
+
+`drawer_in_unibar(setting)` takes a `drawer_setting` with a lowercase
+`edge` and an integer `anchor` in thousandths of that edge. Measure from
+the left along a horizontal edge and from the top along a vertical edge.
+
+| Edge | Anchors that place the drawer in the UNIBAR |
+| --- | --- |
+| `top` | 0 through 1000 |
+| `left`, `right` | 0 through 499 |
+| `bottom` | None |
+
+All edges accept anchors from 0 through 1000 inclusive. Unknown edges or
+out-of-range anchors return an error. Keep the original preference when the drawer folds into the menu. A lower
+placement slides out from its own edge. The host draws one trigger.
+
+`system_inlay(id)` resolves the exact IDs `activity`, `settings` and
+`terminal` to the labels Activity, Settings and Terminal. Any other ID
+returns an error. An inlay hosts the selected system tool on the Uniscreen without opening
+another window or desk. Resolving a label has no effect on a running application.
+
+## Verify the source preview
+
+Run from the kit root with jq and a flat Linux NIL SDK with LLVM.
+
+```sh
+export NIL_SDK=/absolute/path/to/host-sdk
+code/anomalous.desk/tests/contract.sh
+```
+
+The check compares the compiler's public functions with the manifest,
+then builds and runs [Ny](tests/desk.ny) and [Matrix](tests/desk.matrix)
+consumers on the VM and as native executables. It compares each pair of
+outputs. To use the preview, supply [open.ny](open.ny) alongside the
+consumer and `import anomalous.desk` in Ny or
+`read everything from anomalous.desk` in Matrix.

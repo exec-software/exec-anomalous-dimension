@@ -1,0 +1,34 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.desk"
+  title is "Desk tabs, UNIBAR actions, drawer placement and system inlays"
+  version is "v1-rc.1"
+  opens is an array
+    item is "desk"
+  end array
+  reach is an object
+    comment is "Opt-in presentation model for a single desktop canvas. Ny and Matrix clients exercise these functions on the Linux host VM and native runtime."
+    proven is an array
+      item is "empty_strip"
+      item is "add_desk"
+      item is "select_desk"
+      item is "active_desk"
+      item is "rename_desk"
+      item is "drawer_in_unibar"
+      item is "system_inlay"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host owns package authorization, stale input checks, action dispatch and persistence."
+      item is "Drawing the desktop, positioning live controls and hosting system inlays belong to the shell."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

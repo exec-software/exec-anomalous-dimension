@@ -1,0 +1,27 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.desk_matrix
+
+read nil.std.core
+read nil.std.testing
+read everything from anomalous.desk
+
+main returns number begin paragraph
+    value example-tab is build desk-tab with id being "review", title being "Review",
+        package-id being "sample.paint", application being "Paint", view-id being "layers",
+        action-id being "inspect", action-title being "Inspect layers", personal being false
+    value opened is require-ok of desk-strip, text with (add-desk with (empty-strip with nothing), example-tab), "add"
+    value selected is require-ok of desk-strip, text with (select-desk with opened, "review"), "select"
+    value renamed is require-ok of desk-strip, text with (rename-desk with selected, "review", "Proof"), "rename"
+    value current is require-ok of desk-tab, text with (active-desk with renamed), "active"
+    expect renamed.generation equals 2
+    expect current.title equals "Proof"
+    expect current.action-title equals "Inspect layers"
+    expect current.id equals "review"
+    value drawer is build drawer-setting with edge being "right", anchor being 500
+    expect not (require-ok of boolean, text with (drawer-in-unibar with drawer), "drawer")
+    expect (require-ok of text, text with (system-inlay with "settings"), "inlay") equals "Settings"
+    say "Matrix desk checks passed"
+    give 0
+end paragraph
