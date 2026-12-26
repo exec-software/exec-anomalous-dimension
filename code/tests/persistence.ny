@@ -52,6 +52,14 @@ fn verify_store(store: settings_store)
     let editor = bind_settings(store, scope("work"), "private", "read_write")
     let other = bind_settings(store, scope("home"), "preference", "read")
     let wrong = bind_settings(store, scope("work"), "preference", "read_write")
+    let only = bind_setting(store, scope("work"), "private", "theme", "read_write")
+    check(settings_current(only) and read_setting(only, "theme").version == 2, "narrow reopen")
+    let hidden = read_setting(only, "title")
+    check(hidden.status == "denied" and hidden.setting.kind == "" and hidden.version == 0, "sibling read")
+    check(write_setting(only, "zoom", integer_setting(9), 1).status == "denied", "sibling update")
+    check(write_setting(only, "new", boolean_setting(true), 0).status == "denied", "sibling create")
+    close_settings(only)
+    check(not settings_current(only), "freshness on closed binding")
     let theme = read_setting(reader, "theme")
     check(theme.status == "ok" and theme.version == 2 and theme.setting.content == "blue", "lost update")
     check(theme.label == "private" and theme.setting.kind == "text", "lost metadata")
@@ -81,12 +89,19 @@ fn main() -> i32
     check(opened.status == "ok", "could not recover: " + opened.status)
     let store = opened.store
     verify_store(store)
-    if action == "changed" then
+    if action == "changed" or action == "stale-read" or action == "preflight" then
         let writer = bind_settings(store, scope("work"), "private", "read_write")
         let path = directory + "/settings.bin"
         check(write_text(path, "unexpected").unwrap(), "fixture change failed")
-        let result = write_setting(writer, "theme", text_setting("bad"), 2)
-        check(result.status == "storage_changed" and result.version == 0, "overwrote a modified store")
+        if action == "preflight" then
+            check(not settings_current(writer), "preflight accepted changed bytes")
+        else
+            let result = if action == "stale-read" then read_setting(writer, "theme")
+                         else write_setting(writer, "theme", text_setting("bad"), 2) end if
+            check(result.status == "storage_changed" and result.version == 0 and
+                  result.setting.kind == "" and result.label == "", "stale data exposed")
+        end if
+        check(not settings_current(writer), "invalidated store still current")
         check(read_setting(writer, "theme").status == "denied", "continued from stale state")
         check(read_text(path).unwrap() == "unexpected", "overwrote unexpected state")
     else

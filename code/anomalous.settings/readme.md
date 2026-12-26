@@ -18,7 +18,13 @@ no history and cannot substitute for a journal.
 Create one store with `new_settings_store()`. Each call makes an independent,
 empty store in memory. The host supplies a `settings_scope` with `package_id`,
 `module_id` and `context_id`, an exact record label and the access mode
-`read` or `read_write`. Bind once per client. An unknown mode, invalid scope
+`read` or `read_write`. Use `bind_setting` for one exact property. It rejects
+an empty name. A sibling lookup or write returns `denied` even when the
+sibling is absent or carries the same label. Reserve `bind_settings` for
+a host that needs every property under the given scope and label.
+For an application declaration and a live caller, use
+[session-bound properties](../anomalous.properties/readme.md).
+Bind once per client. An unknown mode, invalid scope
 or label, or exhausted session table produces an inert session.
 
 ```ny
@@ -26,8 +32,8 @@ let store = new_settings_store()
 let scope = settings_scope {
     package_id: "org.example", module_id: "editor", context_id: "work"
 }
-let editor = bind_settings(store, scope, "preference", "read_write")
-let preview = bind_settings(store, scope, "preference", "read")
+let editor = bind_setting(store, scope, "preference", "theme", "read_write")
+let preview = bind_setting(store, scope, "preference", "theme", "read")
 let saved = write_setting(editor, "theme", text_setting("dark"), 0)
 close_settings(editor)
 let theme = read_setting(preview, "theme")
@@ -59,8 +65,17 @@ Linux adapter. The key stays a package, module, context and property tuple.
    after an error. Closing revokes every binding on that store and releases
    its advisory lock. A second close is safe.
 
+`settings_current(session)` is a host preflight for companion objects such as
+an Oculus layout file. For a memory store it checks binding liveness. For a
+persistent store it also checks the directory, private files, retained lock
+token and snapshot digest. A failed storage check retires the whole store.
+A closed or stale binding fails without affecting a replacement. Always
+check the result of the subsequent write. Preflight reserves no version.
+
 The host owns `settings.bin` and `settings.lock`. Do not move, delete or
-replace the lock file. All writers must observe this protocol. A competing
+replace the lock file. All writers must observe this protocol. The runtime can
+confirm it holds a token but cannot establish that another process has
+left the same lock inode at the path. A competing
 open returns `lock_unavailable`. `already_exists` means exclusive creation
 refused to replace an existing snapshot. After `create_uncertain`, check
 the destination by opening with `false` before any retry. An invalid
@@ -80,6 +95,9 @@ protection against restoring an older valid snapshot.
 
 Check `status` before using a result. On `ok`, `setting.kind` selects the
 active field. A read returns a snapshot along with its label and version.
+Durable reads verify the retained digest before returning a cached value.
+The first read or publication that detects changed storage returns
+`storage_changed`. Further calls refuse access until the host reopens.
 
 | Constructor | Kind | Field |
 | --- | --- | --- |

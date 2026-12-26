@@ -84,6 +84,36 @@ fn exercise_scope(store: settings_store)
     expect_denied(read_setting(bind_settings(store, requested, "", "read"), "theme"))
 end fn
 
+fn exercise_property(scope: settings_scope)
+    let store = new_settings_store()
+    let owner = bind_settings(store, scope, "private", "read_write")
+    check(write_setting(owner, "secret", text_setting("private"), 0).version == 1, "sibling")
+    let theme = bind_setting(store, scope, "private", "theme", "read_write")
+    check(settings_current(theme), "new binding")
+    for key in ["secret", "missing", "Theme", "theme.dark", "", "*"]
+        expect_denied(read_setting(theme, key))
+        expect_denied(write_setting(theme, key, text_setting("other"), 0))
+    end for
+    expect_denied(write_setting(theme, "secret", text_setting("other"), 1))
+    check(read_setting(owner, "secret").setting.content == "private", "sibling changed")
+    check(read_setting(owner, "missing").status == "missing", "created sibling")
+    check(write_setting(theme, "theme", text_setting("dark"), 0).version == 1, "exact create")
+    let reader = bind_setting(store, scope, "private", "theme", "read")
+    check(read_setting(reader, "theme").setting.content == "dark", "narrow read")
+    expect_denied(write_setting(reader, "theme", text_setting("light"), 1))
+    close_settings(theme)
+    let sibling = bind_setting(store, scope, "private", "secret", "read")
+    check(not settings_current(theme) and settings_current(sibling), "stale slot revived")
+    expect_denied(read_setting(theme, "secret"))
+    expect_denied(read_setting(sibling, "theme"))
+    for key in ["", "a..b", ".", "*", "theme/child"]
+        let bad = bind_setting(store, scope, "private", key, "read_write")
+        check(not settings_current(bad), "invalid property became wildcard")
+        expect_denied(read_setting(bad, "secret"))
+        expect_denied(write_setting(bad, "theme", text_setting("bad"), 1))
+    end for
+end fn
+
 fn exercise_limits(scope: settings_scope)
     let store = new_settings_store()
     let writer = bind_settings(store, scope, "preference", "read_write")
@@ -131,6 +161,7 @@ fn main() -> i32
     let scope = scope_for("org.example", "editor", "work")
     exercise_access(store, scope)
     exercise_scope(store)
+    exercise_property(scope)
     exercise_limits(scope)
     println("settings checks passed")
     return 0

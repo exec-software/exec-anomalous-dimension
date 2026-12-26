@@ -10,10 +10,10 @@ main returns number begin paragraph
     value store is new-settings-store with nothing
     value scope is build settings-scope with
         package-id being "org.example", module-id being "editor", context-id being "work"
-    value writer is bind-settings with store being store, scope being scope,
-        label being "preference", access being "read_write"
-    value reader is bind-settings with store being store, scope being scope,
-        label being "preference", access being "read"
+    value writer is bind-setting with store being store, scope being scope,
+        label being "preference", property-name being "theme", access being "read_write"
+    value reader is bind-setting with store being store, scope being scope,
+        label being "preference", property-name being "theme", access being "read"
     value dark is text-setting with content being "dark"
     value saved is write-setting with session being writer, property-name being "theme",
         setting being dark, expected-version being 0

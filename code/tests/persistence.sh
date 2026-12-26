@@ -27,10 +27,12 @@ cmp "$snapshot" "$work/saved"
 if command -v flock >/dev/null; then
     (flock -xn 9 && run_store reject) 9<>"$lock"
 fi
-run_store changed
-run_store reject
-[[ $(cat "$snapshot") == unexpected ]]
-cp -p "$work/saved" "$snapshot"
+for operation in changed stale-read preflight; do
+    run_store "$operation"
+    run_store reject
+    [[ $(cat "$snapshot") == unexpected ]]
+    cp -p "$work/saved" "$snapshot"
+done
 
 # Never reset or normalize damaged data on startup, even under a valid lock.
 printf 'X' | dd of="$snapshot" bs=1 seek=10 conv=notrunc status=none

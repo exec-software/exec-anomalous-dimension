@@ -18,8 +18,8 @@ fn choose_view(store: settings_store, app: Value, profile: text, requested: text
         package_id: "example.shell", module_id: "example.shell.reactor", context_id: profile
     }
     let access = if requested == "" then "read" else "read_write" end if
-    let session = bind_settings(store, scope, "personal", access)
     let package_id = text_value(object_get(app, "id").unwrap().unwrap()).unwrap()
+    let session = bind_setting(store, scope, "personal", package_id, access)
     let previous = read_setting(session, package_id)
     if previous.status != "ok" and previous.status != "missing" then
         return Result.Error(previous.status)

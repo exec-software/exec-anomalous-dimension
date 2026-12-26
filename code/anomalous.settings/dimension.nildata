@@ -14,6 +14,8 @@ object
       item is "open_persistent_settings"
       item is "close_settings_store"
       item is "bind_settings"
+      item is "bind_setting"
+      item is "settings_current"
       item is "close_settings"
       item is "text_setting"
       item is "integer_setting"

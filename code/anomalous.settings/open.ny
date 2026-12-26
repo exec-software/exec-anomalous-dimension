@@ -33,6 +33,7 @@ struct settings_binding
     scope: settings_scope
     label: text
     access: text
+    property_name: text
     generation: i64
 end struct
 
@@ -146,6 +147,27 @@ pub fn open_persistent_settings(directory: text, create: bool) -> settings_open_
     return settings_open_result { status: "ok", store: store }
 end fn
 
+# The directory and lock pathname must stay under the trusted host's
+# control. A live token alone does not inspect the lock pathname.
+fn storage_current(store: settings_store) -> bool
+    if not store_live(store) then return false end if
+    if store.directory == "" then return true end if
+    let file = store.directory + "/settings.bin"
+    if is_private_directory(store.directory).unwrap_or(false) and
+       is_private_regular_file(store.directory + "/settings.lock").unwrap_or(false) and
+       is_private_regular_file(file).unwrap_or(false) then
+        let current = read_regular_bytes(file, 262144)
+        if current.is_ok() and sha256_hex(current.unwrap()).unwrap_or("") == store.digest then
+            return true
+        end if
+    end if
+    # Terminal even if the files are subsequently restored. The host must
+    # still close to release the token before investigating or reopening.
+    let mut held = store
+    held.closed = true
+    return false
+end fn
+
 # Prepare a complete candidate before publishing. Unexpected replacement,
 # failed publication or uncertain directory sync requires a new store.
 fn persist_row(store: settings_store, index: i32, row: settings_row) -> text
@@ -166,16 +188,7 @@ fn persist_row(store: settings_store, index: i32, row: settings_row) -> text
     if digest.is_error() then return "encode_failed" end if
     let mut held = store
     let file = store.directory + "/settings.bin"
-    if not is_private_directory(store.directory).unwrap_or(false) or
-       not is_private_regular_file(file).unwrap_or(false) then
-        held.closed = true
-        return "storage_changed"
-    end if
-    let current = read_regular_bytes(file, 262144)
-    if current.is_error() or sha256_hex(current.unwrap()).unwrap_or("") != store.digest then
-        held.closed = true
-        return "storage_changed"
-    end if
+    if not storage_current(store) then return "storage_changed" end if
     if not write_bytes_durable(file, encoded.unwrap(), true).unwrap_or(false) then
         held.closed = true
         return "uncertain"
@@ -210,6 +223,20 @@ end fn
 # Host-only provisioning in the model. Invalid or exhausted bindings
 # yield an inert session. Slot reuse advances the generation.
 pub fn bind_settings(store: settings_store, scope: settings_scope, label: text, access: text) -> settings_session
+    return bind_scope(store, scope, label, "", access)
+end fn
+
+# An empty name can never turn this narrower entry point into a broad one.
+pub fn bind_setting(store: settings_store, scope: settings_scope, label: text,
+                    property_name: text, access: text) -> settings_session
+    if not valid_id(property_name) then
+        return settings_session { owner: store, slot: -1, generation: 0 }
+    end if
+    return bind_scope(store, scope, label, property_name, access)
+end fn
+
+fn bind_scope(store: settings_store, scope: settings_scope, label: text,
+              property_name: text, access: text) -> settings_session
     let denied = settings_session { owner: store, slot: -1, generation: 0 }
     if not store_live(store) then return denied end if
     if access != "read" and access != "read_write" then return denied end if
@@ -230,7 +257,8 @@ pub fn bind_settings(store: settings_store, scope: settings_scope, label: text, 
     let bound = settings_scope {
         package_id: scope.package_id, module_id: scope.module_id, context_id: scope.context_id
     }
-    let binding = settings_binding { scope: bound, label: label, access: access, generation: generation }
+    let binding = settings_binding { scope: bound, label: label, access: access,
+                                     property_name: property_name, generation: generation }
     if slot == store.bindings.len() then
         store.bindings.push(binding)
     else
@@ -247,11 +275,17 @@ fn live(session: settings_session) -> bool
            (binding.access == "read" or binding.access == "read_write")
 end fn
 
+# Host preflight for publishing a companion object. A successful observation
+# never reserves a write. Publication checks storage and the version again.
+pub fn settings_current(session: settings_session) -> bool
+    return live(session) and storage_current(session.owner)
+end fn
+
 pub fn close_settings(session: settings_session)
     if not live(session) then return end if
     let binding = session.owner.bindings[session.slot]
     session.owner.bindings[session.slot] = settings_binding {
-        scope: binding.scope, label: binding.label, access: "", generation: binding.generation
+        scope: binding.scope, label: binding.label, access: "", property_name: "", generation: binding.generation
     }
 end fn
 
@@ -306,8 +340,10 @@ end fn
 
 pub fn read_setting(session: settings_session, property_name: text) -> setting_result
     if not live(session) then return failure("denied") end if
-    if not valid_id(property_name) then return failure("invalid") end if
     let binding = session.owner.bindings[session.slot]
+    if binding.property_name != "" and binding.property_name != property_name then return failure("denied") end if
+    if not valid_id(property_name) then return failure("invalid") end if
+    if not storage_current(session.owner) then return failure("storage_changed") end if
     let index = locate(session.owner, binding.scope, property_name)
     if index < 0 then return failure("missing") end if
     let row = session.owner.rows[index]
@@ -322,6 +358,7 @@ pub fn write_setting(session: settings_session, property_name: text, setting: se
     if not live(session) then return failure("denied") end if
     let binding = session.owner.bindings[session.slot]
     if binding.access != "read_write" then return failure("denied") end if
+    if binding.property_name != "" and binding.property_name != property_name then return failure("denied") end if
     if not valid_id(property_name) or expected_version < 0 or not valid_value(setting) then
         return failure("invalid")
     end if
