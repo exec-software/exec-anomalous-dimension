@@ -6,13 +6,15 @@ module anomalous.html
 import nil.std.core
 import nil.std.text
 import nilwebview
+import nilwebview.mount
+import nil.std.ui.types
 import nilweb.template.context
 import nilweb.template.render
 
 # One UI-thread owner, one native view. Keep it across page changes.
 # A load completes only on the matching operation, never on a page message.
 pub struct html_control
-    surface: Window
+    surface: nilwebview::Window
     ready: bool
     pending: i64
     terminal: bool
@@ -22,7 +24,18 @@ end struct
 pub fn open_html(provider: text, title: text, width: i64, height: i64) -> Result<html_control, text>
     let configured = configure(provider)
     if configured.is_error() then return Result.Error(configured.unwrap_error()) end if
-    let created = create_window(title, width, height)
+    return new_control(create_window(title, width, height))
+end fn
+
+# The caller owns the UI window. Dedicated rows and columns can be reused
+# after close_html. Destroying the parent also invalidates the browser handle.
+pub fn mount_html(provider: text, parent: Widget) -> Result<html_control, text>
+    let configured = configure(provider)
+    if configured.is_error() then return Result.Error(configured.unwrap_error()) end if
+    return new_control(mount_view(parent))
+end fn
+
+fn new_control(created: Result<nilwebview::Window, text>) -> Result<html_control, text>
     if created.is_error() then return Result.Error(created.unwrap_error()) end if
     return Result.Ok(html_control {
         surface: created.unwrap(), ready: false, pending: 0, terminal: false, closed: false
@@ -90,7 +103,7 @@ end fn
 
 # Copy the provider event to the host. The control never follows a requested
 # navigation or interprets a page message as permission to perform an action.
-pub fn poll_html(view: html_control) -> Result<Option<Event>, text>
+pub fn poll_html(view: html_control) -> Result<Option<nilwebview::Event>, text>
     if view.closed or view.terminal then return Result.Error(unavailable(view)) end if
     let mut state = view
     let result = poll_event(view.surface)
@@ -107,12 +120,12 @@ pub fn poll_html(view: html_control) -> Result<Option<Event>, text>
     end match
     let mut completion = false
     match event.kind
-        EventKind.Ready -> state.ready = true
-        EventKind.InitializationFailed -> state.terminal = true
-        EventKind.ProviderFailed -> state.terminal = true
-        EventKind.CloseRequested -> state.terminal = true
-        EventKind.NavigationCompleted -> completion = true
-        EventKind.NavigationFailed -> completion = true
+        nilwebview::EventKind.Ready -> state.ready = true
+        nilwebview::EventKind.InitializationFailed -> state.terminal = true
+        nilwebview::EventKind.ProviderFailed -> state.terminal = true
+        nilwebview::EventKind.CloseRequested -> state.terminal = true
+        nilwebview::EventKind.NavigationCompleted -> completion = true
+        nilwebview::EventKind.NavigationFailed -> completion = true
         _ -> return Result.Ok(pending)
     end match
     if completion then
@@ -148,7 +161,7 @@ pub fn load_nyhtml(view: html_control, root: text, name: text, model: render_con
     let issue = unavailable(view)
     if issue != "" then return Result.Error(issue) end if
     if view.pending != 0 then return Result.Error("A document is already loading") end if
-    let page = render_file(name, model, root)
+    let page = render_isolated(name, model, root)
     if not page.rendered then return Result.Error(page.complaint) end if
     return load_document(view, page.text_out)
 end fn

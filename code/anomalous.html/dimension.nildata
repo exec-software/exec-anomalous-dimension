@@ -8,9 +8,10 @@ object
     item is "html"
   end array
   reach is an object
-    comment is "Linux host preview with GTK4 and WebKitGTK. The NIL VM renders NYHTML. Both the VM and native client can navigate to a local application server."
+    comment is "Linux host preview with GTK4 and WebKitGTK. VM and native clients can mount one child in a NIL UI container, render HTML and NYHTML, or use a local application server."
     proven is an array
       item is "open_html"
+      item is "mount_html"
       item is "poll_html"
       item is "show_html"
       item is "load_document"
@@ -22,8 +23,7 @@ object
     specified is an array
     end array
     open is an array
-      item is "The v1 provider owns a top-level window. Anomalous guest hosting and child-surface embedding remain open."
-      item is "The native compiler cannot lower the nil-web template cache. Use a server for dynamic content in a compiled client."
+      item is "Child embedding requires the GTK4 extension. Anomalous guest hosting remains open."
       item is "The caller must verify the local server. Page messages do not grant privileges or authenticate their sender."
     end array
   end object
