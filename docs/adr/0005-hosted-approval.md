@@ -27,6 +27,19 @@ from leaving authority available for replay. Expiration is exclusive. A
 business operation that fails after consumption still spends its approval.
 Keep grants out of package data, preferences, snapshots and IPC.
 
+## Host session lifetime
+
+A long-lived desk holds a separate session per authenticated binding.
+The provider replaces its opaque generation before reusing a guest slot.
+The host chooses an unrelated unique public tag. One sequence identifies
+the pending use. Replacing it discards the previous use, so a delayed
+reply cannot spend a fresh decision. Revocation closes all aliases and
+a provider generation mismatch retires the binding even if every subject
+field still matches. The host can compare the last receipt against its
+own record. That comparison authenticates neither the caller nor the
+guest and grants no authority. A receipt discloses only the tag, sequence
+and decision. A status result requires its own authorized channel.
+
 ## Separate kernel path
 
 On Anomalous the supervised Ny demonstration now makes six launches. A

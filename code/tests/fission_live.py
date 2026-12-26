@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import secrets
 import select
 import shutil
 import signal
@@ -119,6 +120,9 @@ def run(work, image):
     traces = []
     with child(policy, work, env) as host:
         for session in SESSIONS:
+            # The private host allocates a new opaque generation before
+            # placing a child in the same slot. No application supplies it.
+            host.stdin.write(secrets.token_hex(16).encode("ascii") + b"\n")
             expect(host, "start")
             states = []
             with child(launcher, work, env) as guest:

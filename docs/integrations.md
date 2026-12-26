@@ -165,8 +165,12 @@ Neither the application nor a guest passes a media path to the host.
 
 The [Ny controller](../code/tests/fission_live.ny) simulates separate
 person and assistant sessions, independent approvals and a logical clock.
-The [test driver](../code/tests/fission_live.py) observes real state through
-Fission. It accepts exactly ten actions across two guests, checking each
+The [test driver](../code/tests/fission_live.py) gives the host a fresh
+opaque generation before each launch and observes real state through
+Fission. The [session API](../code/anomalous.admission/readme.md#bind-a-session-and-check-a-receipt)
+keeps a single pending approval per binding. Each recorded decision is
+checked without placing guest state in the receipt. The driver accepts
+exactly ten actions across two guests, checking each
 response before continuing. Seven refused attempts must emit no command.
 They cover cancellation, the wrong principal, an incompatible operation,
 replay, lost attendance, expiry and an unused shutdown approval for the

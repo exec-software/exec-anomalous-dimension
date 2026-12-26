@@ -13,6 +13,11 @@ object
       item is "issue_admission"
       item is "consume_admission"
       item is "revoke_admission"
+      item is "start_admission_session"
+      item is "issue_session_admission"
+      item is "consume_session_admission"
+      item is "check_admission_receipt"
+      item is "revoke_admission_session"
     end array
     specified is an array
     end array

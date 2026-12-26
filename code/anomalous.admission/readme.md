@@ -54,6 +54,44 @@ and refuses replay.
    grant returns true. Further closes return false. After a failed provider
    action obtain a new decision before retrying.
 
+## Bind a session and check a receipt
+
+Use this alternative when the host tracks a person or agent across actions.
+The [test controller](../tests/fission_live.ny) shows the complete sequence.
+
+1. Call `start_admission_session(subject, generation, tag)` inside the host.
+   Allocate one binding per authenticated caller, placement and target.
+   The provider supplies a fresh, private, opaque generation for every
+   incarnation of the resource in addition to the subject's numeric revision.
+   Supply an independent, opaque public tag unique across bindings, including
+   restarts. Never derive it from private data. Both strings use 1–128 ASCII
+   letters, digits, dots, underscores, colons or dashes, starting with a
+   letter or digit. Invalid bindings are closed. A tag equal to the provider
+   generation or a subject identifier is refused. The host owns uniqueness.
+2. After authorization, call
+   `issue_session_admission(session, source, rule, arguments, now, expires)`.
+   Keep the returned request private. Check its verdict. Every issue attempt
+   replaces the previous pending use and forgets the last receipt, even if
+   the new issue fails. Sequence numbers never wrap.
+3. Resolve the current provider generation, subject, declaration, arguments,
+   time and attendance in the dispatch turn. Call
+   `consume_session_admission(session, request, generation, source, subject, module_id, verb_id, arguments, now, attended)`.
+   Only the immediate result's `allowed` bit can trigger the preselected
+   operation. A generation change closes the session. Stale or foreign
+   references never spend a newer request. A matching attempt consumes its
+   approval even when denied.
+4. The receipt contains only the public tag, sequence and decision. Sequence
+   zero is an unrecorded refusal. Inside the trusted host,
+   `check_admission_receipt(session, receipt)` compares the last recorded
+   decision, including a denial. Authenticate and authorize any reader of
+   that decision separately. Verification conveys no right to dispatch and
+   says nothing about the provider outcome. Receipts are neither signed nor
+   durable. Do not accept session objects or requests from clients.
+5. Call `revoke_admission_session(session)` on disconnect, sign-out,
+   cancellation, policy change or replacement. This closes all aliases and
+   invalidates the outstanding request and receipt. Start a fresh binding
+   after reauthentication.
+
 ## Limits
 
 The host must pin executable identity separately, verify any destination or

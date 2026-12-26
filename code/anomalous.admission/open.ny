@@ -116,15 +116,19 @@ fn check_rule(source: text, who: admission_subject, rule: admission_rule,
     return ""
 end fn
 
-# Host only, after an independent policy or person has authorized this exact
-# action. Failure returns a permanently closed handle alongside the reason.
-pub fn issue_admission(source: text, subject: admission_subject, rule: admission_rule,
-                       arguments: Value, now: i64, expires: i64) -> admission_result
-    let snapshot = admission_subject {
+fn snapshot_subject(subject: admission_subject) -> admission_subject
+    return admission_subject {
         principal_id: subject.principal_id, session_id: subject.session_id, actor: subject.actor,
         context_id: subject.context_id, instance_id: subject.instance_id,
         target_id: subject.target_id, target_generation: subject.target_generation
     }
+end fn
+
+# Host only, after an independent policy or person has authorized this exact
+# action. Failure returns a permanently closed handle alongside the reason.
+pub fn issue_admission(source: text, subject: admission_subject, rule: admission_rule,
+                       arguments: Value, now: i64, expires: i64) -> admission_result
+    let snapshot = snapshot_subject(subject)
     let mut grant = admission {
         source: "", subject: snapshot, module_id: rule.module_id, verb_id: rule.verb_id,
         arguments: "", consequence: rule.consequence, issued: now, expires: expires, live: false
@@ -178,4 +182,103 @@ pub fn consume_admission(grant: admission, source: text, subject: admission_subj
         return decision(false, "Action arguments changed.")
     end if
     return decision(true, "The host consumed one matching approval.")
+end fn
+
+# The host supplies fresh opaque identifiers for each guest incarnation
+# and each binding. Only the latter may be public.
+pub class admission_session
+    subject: admission_subject
+    generation: text
+    tag: text
+    active: bool
+    sequence: i64
+    pending: admission
+    recorded: bool
+    allowed: bool
+end class
+
+pub struct admission_request
+    tag: text
+    sequence: i64
+    verdict: Verdict
+end struct
+
+pub struct admission_receipt
+    tag: text
+    sequence: i64
+    allowed: bool
+end struct
+
+pub fn start_admission_session(subject: admission_subject, generation: text, tag: text) -> admission_session
+    let valid = valid_subject(subject) and identity_part(generation) and identity_part(tag) and
+        tag != generation and tag != subject.principal_id and tag != subject.session_id and
+        tag != subject.context_id and tag != subject.instance_id and tag != subject.target_id
+    let pending = admission {
+        source: "", subject: snapshot_subject(subject), module_id: "", verb_id: "",
+        arguments: "", consequence: 0, issued: 0, expires: 0, live: false
+    }
+    return admission_session {
+        subject: snapshot_subject(subject), generation: generation, tag: tag, active: valid,
+        sequence: 0, pending: pending, recorded: false, allowed: false
+    }
+end fn
+
+pub fn revoke_admission_session(session: admission_session) -> bool
+    let mut held = session
+    let active = held.active
+    held.active = false
+    held.recorded = false
+    held.allowed = false
+    held.generation = ""
+    revoke_admission(held.pending)
+    return active
+end fn
+
+# Replace the previous request even when preparing the new one fails.
+pub fn issue_session_admission(session: admission_session, source: text, rule: admission_rule,
+                               arguments: Value, now: i64, expires: i64) -> admission_request
+    let mut held = session
+    if not held.active or held.sequence == 9223372036854775807 then
+        revoke_admission_session(held)
+        return admission_request { tag: "", sequence: 0, verdict: decision(false, "Session is closed.") }
+    end if
+    held.recorded = false
+    held.allowed = false
+    revoke_admission(held.pending)
+    let result = issue_admission(source, held.subject, rule, arguments, now, expires)
+    if not result.verdict.allowed then
+        return admission_request { tag: "", sequence: 0, verdict: result.verdict }
+    end if
+    held.pending = result.grant
+    held.sequence = held.sequence + 1
+    return admission_request { tag: held.tag, sequence: held.sequence, verdict: result.verdict }
+end fn
+
+# Wrong references never spend a newer approval. The current generation
+# comes from the provider. Losing that binding retires the whole session.
+pub fn consume_session_admission(session: admission_session, request: admission_request,
+                                 generation: text, source: text, subject: admission_subject,
+                                 module_id: text, verb_id: text, arguments: Value,
+                                 now: i64, attended: bool) -> admission_receipt
+    let empty = admission_receipt { tag: "", sequence: 0, allowed: false }
+    let mut held = session
+    if not held.active then return empty end if
+    if held.generation != generation then
+        revoke_admission_session(held)
+        return empty
+    end if
+    if request.tag != held.tag or request.sequence != held.sequence or not held.pending.live then
+        return empty
+    end if
+    let verdict = consume_admission(held.pending, source, subject, module_id, verb_id, arguments, now, attended)
+    held.allowed = verdict.allowed
+    held.recorded = true
+    return admission_receipt { tag: held.tag, sequence: held.sequence, allowed: held.allowed }
+end fn
+
+# This is an online history check only. A matching denial is valid too.
+# No receipt can be redeemed or used to dispatch another operation.
+pub fn check_admission_receipt(session: admission_session, receipt: admission_receipt) -> bool
+    return session.active and session.recorded and receipt.tag == session.tag and
+        receipt.sequence == session.sequence and receipt.allowed == session.allowed
 end fn

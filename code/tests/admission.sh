@@ -9,12 +9,15 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/test-admission.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
-for language in ny matrix; do
+for fixture in admission.ny admission.matrix session.ny; do
+    language=${fixture#admission.}
     binary="$work/check-$language.nil"
-    ./dimension build "code/tests/admission.$language" "$binary" anomalous.admission >/dev/null
+    ./dimension build "code/tests/$fixture" "$binary" anomalous.admission >/dev/null
     "$sdk/nilinterpreter" --no-ai --strict-bounds "$binary" > "$work/vm"
     if [[ $language == ny ]]; then
         grep -Fx 'Hosted approval, identity, target, expiry, revocation and replay checks passed' "$work/vm"
+    elif [[ $fixture == session.ny ]]; then
+        grep -Fx 'Hosted admission session and receipt checks passed' "$work/vm"
     else
         grep -Fx 'Matrix approved Studio export once and refused replay' "$work/vm"
     fi

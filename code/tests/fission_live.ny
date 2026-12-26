@@ -42,20 +42,22 @@ fn action(verb: text, capability: text, cost: i64) -> admission_rule
     }
 end fn
 
-fn approve(source: text, subject: admission_subject, rule: admission_rule) -> admission
-    let issued = issue_admission(source, subject, rule, new_object().unwrap(), 10, 20)
-    if not is_allowed(issued.verdict) then panic(issued.verdict.because) end if
-    return issued.grant
+fn approve(host: admission_session, source: text, rule: admission_rule) -> admission_request
+    let request = issue_session_admission(host, source, rule, new_object().unwrap(), 10, 20)
+    if not is_allowed(request.verdict) then panic(request.verdict.because) end if
+    return request
 end fn
 
-# This is the only place that writes to the private control pipe. A denial
-# emits nothing. The test driver independently checks the exact command
-# sequence and requires a matching state observed through Fission.
-fn dispatch(source: text, subject: admission_subject, rule: admission_rule,
-            grant: admission, attended: bool) -> text
-    let verdict = consume_admission(grant, source, subject, rule.module_id, rule.verb_id,
-                                    new_object().unwrap(), 10, attended)
-    if not is_allowed(verdict) then return "denied" end if
+# Only the fresh result of this call can cause a write. The receipt records
+# the decision, never the response subsequently read from the provider.
+fn dispatch(host: admission_session, request: admission_request, generation: text,
+            source: text, subject: admission_subject, rule: admission_rule, attended: bool) -> text
+    let receipt = consume_session_admission(host, request, generation, source, subject,
+                        rule.module_id, rule.verb_id, new_object().unwrap(), 10, attended)
+    if receipt.sequence != 0 and not check_admission_receipt(host, receipt) then
+        panic("Missing dispatch receipt")
+    end if
+    if not receipt.allowed then return "denied" end if
     writeln(rule.verb_id)
     flush()
     return read_line()
@@ -65,8 +67,10 @@ fn expect(actual: text, wanted: text)
     if actual != wanted then panic("Expected " + wanted + ", got " + actual) end if
 end fn
 
-fn run(source: text, subject: admission_subject, rule: admission_rule, wanted: text)
-    expect(dispatch(source, subject, rule, approve(source, subject, rule), true), wanted)
+fn run(host: admission_session, generation: text, source: text, subject: admission_subject,
+       rule: admission_rule, wanted: text)
+    let request = approve(host, source, rule)
+    expect(dispatch(host, request, generation, source, subject, rule, true), wanted)
 end fn
 
 fn main() -> i32
@@ -81,35 +85,46 @@ fn main() -> i32
     let stop = action("shutdown", "fission.vm.shutdown", consequence_destructive)
     let human = caller(false, 1)
     let assistant = caller(true, 1)
-    # One fixed logical instant. This older approval expires exactly now.
-    let expired = issue_admission(source, assistant, resume, new_object().unwrap(), 9, 10)
+    let first = read_line()
+    let operator = start_admission_session(human, first, "receipt-1")
+    let revoked = start_admission_session(assistant, first, "receipt-2")
+    run(operator, first, source, human, start, "running")
+    let withdrawn = approve(revoked, source, pause)
+    if not revoke_admission_session(revoked) then return 3 end if
+    expect(dispatch(revoked, withdrawn, first, source, assistant, pause, true), "denied")
+
+    let agent = start_admission_session(assistant, first, "receipt-3")
+    expect(dispatch(agent, approve(agent, source, pause), first, source, human, pause, true), "denied")
+    expect(dispatch(agent, approve(agent, source, read), first, source, assistant, pause, true), "denied")
+    run(agent, first, source, assistant, read, "running")
+    let one_pause = approve(agent, source, pause)
+    expect(dispatch(agent, one_pause, first, source, assistant, pause, true), "paused")
+    expect(dispatch(agent, one_pause, first, source, assistant, pause, true), "denied")
+    expect(dispatch(agent, approve(agent, source, resume), first, source, assistant, resume, false), "denied")
+    # The host clock is fixed at tick 10. This older approval expires exactly now.
+    let expired = issue_session_admission(agent, source, resume, new_object().unwrap(), 9, 10)
     if not is_allowed(expired.verdict) then return 4 end if
-    run(source, human, start, "running")
-    let stale = approve(source, assistant, stop)
-    let withdrawn = approve(source, assistant, pause)
-    if not revoke_admission(withdrawn) then return 3 end if
-    expect(dispatch(source, assistant, pause, withdrawn, true), "denied")
-    expect(dispatch(source, human, pause, approve(source, assistant, pause), true), "denied")
-    expect(dispatch(source, assistant, pause, approve(source, assistant, read), true), "denied")
-    run(source, assistant, read, "running")
+    expect(dispatch(agent, expired, first, source, assistant, resume, true), "denied")
+    run(operator, first, source, human, read, "paused")
+    run(operator, first, source, human, resume, "running")
+    run(agent, first, source, assistant, read, "running")
+    let stale = approve(agent, source, stop)
+    run(operator, first, source, human, stop, "stopped")
+    if not revoke_admission_session(operator) then return 5 end if
 
-    let one_pause = approve(source, assistant, pause)
-    expect(dispatch(source, assistant, pause, one_pause, true), "paused")
-    expect(dispatch(source, assistant, pause, one_pause, true), "denied")
-    expect(dispatch(source, assistant, resume, approve(source, assistant, resume), false), "denied")
-    expect(dispatch(source, assistant, resume, expired.grant, true), "denied")
-    run(source, human, read, "paused")
-    run(source, human, resume, "running")
-    run(source, assistant, read, "running")
-    run(source, human, stop, "stopped")
-
-    # A new child occupies the same slot. Keep an old, unused approval to
-    # prove that generation matching alone prevents its use on the new child.
+    # Simulate delayed notification of guest replacement. Even if all
+    # previous subject fields are replayed, the provider generation differs.
+    let second = read_line()
+    if first == second then return 6 end if
     let replacement = caller(false, 2)
     let other = caller(true, 2)
-    run(source, replacement, start, "running")
-    expect(dispatch(source, other, stop, stale, true), "denied")
-    run(source, other, read, "running")
-    run(source, replacement, stop, "stopped")
+    let owner = start_admission_session(replacement, second, "receipt-4")
+    let reader = start_admission_session(other, second, "receipt-5")
+    run(owner, second, source, replacement, start, "running")
+    expect(dispatch(agent, stale, second, source, assistant, stop, true), "denied")
+    if revoke_admission_session(agent) then return 7 end if
+    run(reader, second, source, other, read, "running")
+    run(owner, second, source, replacement, stop, "stopped")
+    if not revoke_admission_session(reader) or not revoke_admission_session(owner) then return 8 end if
     return 0
 end fn

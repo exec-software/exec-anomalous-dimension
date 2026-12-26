@@ -29,7 +29,7 @@ trap 'rm -rf -- "$stage"' EXIT
         .execute/toolchain/execute-project-graph
     printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny} code/bridges/lambda.ny \
-        code/tests/{admission.ny,admission.matrix,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
+        code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
