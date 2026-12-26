@@ -126,6 +126,25 @@ pub fn drawer_in_unibar(setting: drawer_setting) -> Result<bool, text>
     return Result.Error("Unknown drawer edge")
 end fn
 
+# A single read of the current strip and host-supplied presentation state.
+pub struct unibar_frame
+    tab: desk_tab
+    generation: i64
+    layer: text
+    drawer_in_menu: bool
+end struct
+
+pub fn describe_unibar(strip: desk_strip, setting: drawer_setting, layer: text) -> Result<unibar_frame, text>
+    if layer != "desktop" and layer != "wiring" then return Result.Error("Unknown UNIBAR layer") end if
+    let tab = active_desk(strip)
+    if tab.is_error() then return Result.Error(tab.unwrap_error()) end if
+    let folded = drawer_in_unibar(setting)
+    if folded.is_error() then return Result.Error(folded.unwrap_error()) end if
+    return Result.Ok(unibar_frame {
+        tab: tab.unwrap(), generation: strip.generation, layer: layer, drawer_in_menu: folded.unwrap()
+    })
+end fn
+
 # Resolve display labels only. The desktop host owns each live inlay.
 pub fn system_inlay(id: text) -> Result<text, text>
     if id == "activity" then return Result.Ok("Activity") end if

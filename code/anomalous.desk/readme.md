@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 # anomalous.desk
 
 The Uniscreen is the single root desktop surface. Its tabs select a live desk.
-Read the selected application and its UNIBAR action from the same frame.
+Read the selected application, action, layer and drawer placement from one UNIBAR frame.
 
 **Hosted preview · v1-rc.1.** The kit includes this module in its pinned
 catalog. Use `./dimension show anomalous.desk` from the kit root. [The manifest](dimension.nildata) records its
@@ -40,6 +40,18 @@ Keep one current strip per canvas. Capture its generation and active ID
 when presenting an action. Compare both against the current strip before
 dispatch, even if the user has switched away and back to the same desk.
 The host must check authority again for the requested action.
+
+## UNIBAR snapshot
+
+Call `describe_unibar(strip, setting, layer)` with a `drawer_setting` and
+either `"desktop"` or `"wiring"`. The returned `unibar_frame` contains
+a detached copy of the active `tab`, the strip's `generation`, the supplied
+`layer` and a `drawer_in_menu` flag. Read `frame.tab.application` and
+`frame.tab.action_title` for the current labels. An empty strip, invalid
+drawer setting or unknown layer returns an error.
+
+The host chooses the layer and draws the controls. Changing only the
+layer or drawer position leaves the strip's generation unchanged.
 
 ## Drawer and system inlays
 

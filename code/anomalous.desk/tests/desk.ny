@@ -34,6 +34,30 @@ fn test_edge(edge: text, upper: bool, lower: bool)
     check(drawer_in_unibar(drawer_setting { edge: edge, anchor: 1001 }).is_error(), edge + " past end")
 end fn
 
+fn test_unibar(strip: desk_strip, selected: desk_strip)
+    let upper = drawer_setting { edge: "left", anchor: 499 }
+    let lower = drawer_setting { edge: "right", anchor: 500 }
+    let frame = describe_unibar(strip, upper, "desktop").unwrap()
+    check(frame.tab.id == "studio" and frame.tab.action_id == "inspect"
+          and frame.generation == strip.generation and frame.layer == "desktop"
+          and frame.drawer_in_menu, "active UNIBAR snapshot")
+    let wiring = describe_unibar(selected, lower, "wiring").unwrap()
+    check(wiring.tab.id == "home" and wiring.tab.action_id == ""
+          and wiring.generation == selected.generation and wiring.layer == "wiring"
+          and not wiring.drawer_in_menu, "blank desk wiring snapshot")
+    let mut detached = frame.tab
+    detached.action_title = "Edited copy"
+    check(strip.tabs[1].action_title == "Inspect layers", "UNIBAR tab is detached")
+    check(describe_unibar(empty_strip(), upper, "desktop").is_error(), "no UNIBAR without a desk")
+    check(describe_unibar(strip, drawer_setting { edge: "side", anchor: 0 }, "wiring").is_error(),
+          "UNIBAR rejects unknown drawer edge")
+    check(describe_unibar(strip, drawer_setting { edge: "top", anchor: 1001 }, "desktop").is_error(),
+          "UNIBAR rejects invalid drawer anchor")
+    for layer in ["", "Desktop", "wiring ", "other"]
+        check(describe_unibar(strip, upper, layer).is_error(), "UNIBAR rejects invalid layer")
+    end for
+end fn
+
 fn main() -> i64
     let empty = empty_strip()
     check(empty.generation == 0 and empty.active == "" and empty.tabs.len() == 0, "initial state")
@@ -67,6 +91,7 @@ fn main() -> i64
     let selected = select_desk(pair, "home").unwrap()
     check(selected.generation == 3 and selected.active == "home" and pair.active == "studio", "select by ID")
     check(active_desk(selected).unwrap().action_title == "", "previous action cleared")
+    test_unibar(pair, selected)
     let named = rename_desk(selected, "studio", "Atelier λ").unwrap()
     check(named.generation == 4 and named.active == "home", "background rename")
     check(named.tabs[1].title == "Atelier λ" and selected.tabs[1].title == "Studio", "preserved title")

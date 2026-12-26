@@ -21,6 +21,18 @@ main returns number begin paragraph
     expect current.id equals "review"
     value drawer is build drawer-setting with edge being "right", anchor being 500
     expect not (require-ok of boolean, text with (drawer-in-unibar with drawer), "drawer")
+    value frame is require-ok of unibar-frame, text with (describe-unibar with renamed, drawer, "desktop"), "bar"
+    expect frame.tab.id equals "review"
+    expect frame.tab.action-title equals "Inspect layers"
+    expect frame.generation equals renamed.generation
+    expect frame.layer equals "desktop"
+    expect not frame.drawer-in-menu
+    value top is build drawer-setting with edge being "top", anchor being 500
+    value wires is require-ok of unibar-frame, text with (describe-unibar with renamed, top, "wiring"), "wires"
+    expect wires.drawer-in-menu
+    expect wires.layer equals "wiring"
+    value unknown is describe-unibar with renamed, top, "Wiring"
+    expect unknown.is-error with nothing
     expect (require-ok of text, text with (system-inlay with "settings"), "inlay") equals "Settings"
     say "Matrix desk checks passed"
     give 0
