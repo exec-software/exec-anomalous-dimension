@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# Contributing to {project.title}
+# Contributing to Anomalous Dimension
 
 Read [`seed.md`](seed.md) first. It records what is built, what is unfinished,
 and why — most proposed changes turn out to be an argument with something
@@ -20,7 +20,10 @@ explicit.
 
 ## Checks
 
-{project.checks}
+[Build both interfaces](readme.md#build-the-interfaces) with the NIL SDK.
+Run the [permission example](readme.md#try-a-permission-check) and compare
+the output with the two lines shown. For changes to host calls, report which
+operations you exercised on Anomalous.
 
 Keep generated artifacts under ignored directories. Do not commit build output,
 binaries, local editor state, credentials, or test databases. The project

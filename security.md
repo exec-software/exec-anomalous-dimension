@@ -11,18 +11,12 @@ Include the affected revision, the component involved, your platform, and a
 minimal reproduction. Do not test against another person's machine or
 infrastructure.
 
-## Specified behaviour that is not a vulnerability
+## Permission checks
 
-Some deliberate contracts look like findings. List them here so a reporter can
-tell the difference, and state for each what *would* make it a real issue.
-
-{project.specified_behaviours}
-
-<!-- Entry format:
-- **The behaviour, stated plainly.** Why it is deliberate, how to get the
-  stricter behaviour if there is a switch, and where it is recorded. Then: what
-  would defeat it, which *is* a security issue and worth reporting.
--->
+The [warrant module](code/anomalous.warrant/readme.md) helps an application
+interpret a decision. The host checks authority for each operation. A local
+prediction alone grants no access. Report any case in which a caller can
+use that prediction to bypass a host decision.
 
 ## What is in scope
 

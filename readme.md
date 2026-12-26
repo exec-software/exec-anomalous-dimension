@@ -1,68 +1,89 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# exec-anomalous-dimension
+# Anomalous Dimension
 
-**The Anomalous application development kit.** Everything a developer outside
-this organization needs to build applications on Anomalous: the public,
-developer-facing interfaces to the kernel and to the backend systems that run
-on it.
+Dimension is the application development kit for
+[Anomalous](https://github.com/exec-software/exec-anomalous). It gives Ny
+programs names for kernel operations and a way to interpret permission
+decisions without hard-coding the operating system’s internal operation numbers.
 
-Comparable to the Windows SDK rather than to Linux headers — not only the
-declarations, but the tools, the records, and the explanation of what each
-interface is for.
+A **dimension** groups related interfaces, a manifest, and a guide. The
+current pre-alpha kit includes two.
 
-## What a dimension is
+| Interface | Use it to | Where it runs |
+| --- | --- | --- |
+| [`anomalous.rite`](code/anomalous.rite/readme.md) | Request console output, read input, yield a task, or update a display | The Anomalous host supplies the operations and checks the caller’s rights. |
+| [`anomalous.warrant`](code/anomalous.warrant/readme.md) | Name an action’s consequences and interpret an approval or refusal | Local Ny helpers can run in the NIL interpreter. The host retains authority. |
 
-A **dimension** is a collection of APIs and code that a program enters to gain
-capability. It is what other systems call a library, a framework or an SDK,
-static or dynamic, and it replaces all three words here.
+## Try a permission check
 
-The word was chosen for the verbs, because the verbs are what those three
-words never had:
+An unattended agent can rearrange a window, but starting a program requires
+approval. An application can check this rule before offering to queue a launch.
 
-```text
-open a dimension      bind to it, reflect over it, load it at run time
-close a dimension     release it, and everything reached through it
+With the [NIL SDK](https://github.com/exec-software/exec-nil-framework)
+installed, set `NIL_SDK` to the directory containing `nilcompiler` and
+`nilinterpreter`. From the repository root, create `build/` with
+`mkdir -p build` and save this example as `build/example.ny`.
+
+```ny
+module warrant_demo
+import anomalous.warrant
+
+fn main() -> i32
+    println(link_name(link_connect))
+    if not unattended_may(consequence_execute) then
+        println("Wait for approval")
+    end if
+    return 0
+end fn
 ```
 
-You open a dimension and what it describes becomes sayable. You close it and
-it stops being sayable. A library is a book you read from; a dimension is a
-space you enter, and leave. That difference is not decoration: a dimension is
-reflective by construction, so what a program may say after opening one is
-discoverable at run time rather than fixed when it was compiled.
+Compile the example with the [warrant module](code/anomalous.warrant/open.ny)
+and run it locally. No Anomalous guest is required.
 
-It also follows from how Anomalous thinks about data. Data here is a **shape**
-rather than a pile of individual units, and the question worth asking of a
-thing is not what fields it has but what it gives you and where else it can be
-used. A dimension is the same idea applied to capability: not a list of
-symbols to link against, but a region of what can be said.
-
-## What is in here
-
-Each dimension is a directory under `code/`, named for what it opens onto.
-Every one carries its own manifest, its interfaces in Ny, Matrix or both, the
-records that say why it is shaped as it is, and whatever interop a foreign
-language needs to reach it.
-
-The kit is built **alongside** the system rather than after it. A kernel
-capability is not finished when the kernel can perform it; it is finished when
-somebody outside this organization can reach it, which means it lands here in
-the same breath. See the standing rule in `exec-anomalous/AGENTS.md`.
-
-## Status
-
-Pre-alpha, like everything else in the Anomalous tree, and honest about it:
-what is here is what the kernel can actually do and has proofs for, not a
-roadmap written as though it were already true. Where an interface is
-specified but not yet reachable, it says so in its own manifest.
-
-## Layout
-
-```text
-code/                 the dimensions
-.execute/             the Execute project runtime: toolchain, pages, runtime
-seed.md               how to reconstruct the picture after a context cutoff
+```sh
+"$NIL_SDK/nilcompiler" --no-bundle -o build/example.nil \
+    code/anomalous.warrant/open.ny build/example.ny
+"$NIL_SDK/nilinterpreter" --no-ai --strict-bounds build/example.nil
 ```
 
-Clone with `--recurse-submodules` and run `setup.sh` once.
+```text
+connect
+Wait for approval
+```
+
+The result is a prediction. Only the host can grant permission. If the host
+refuses a request, display the verdict’s `because` field and offer its `remedy`
+when `is_grantable` returns true.
+
+## Build the interfaces
+
+To compile both Ny modules as NIL libraries, run the following from the
+repository root.
+
+```sh
+mkdir -p build
+for name in rite warrant; do
+    "$NIL_SDK/nilcompiler" --emit-library --emit-binary-nil --no-bundle \
+        -o "build/$name.nillib" "code/anomalous.$name/open.ny"
+done
+```
+
+The [rite declarations](code/anomalous.rite/open.ny) depend on host bindings.
+The [rite manifest](code/anomalous.rite/dimension.nildata) distinguishes
+operations exercised by shipped services from the three calls still awaiting
+integration, `port_declare`, `endpoint_send`, and `endpoint_receive`.
+The [warrant manifest](code/anomalous.warrant/dimension.nildata) records
+the limits of local checks. Matrix bindings and C interoperability are
+planned. This release supplies Ny source.
+
+For the optional Execute development tools, run
+`./setup.sh --no-clone --project-type nil-module` with `NIL_SDK` set to
+a complete SDK. This installs a local copy and builds the Execute CLI under
+`.execute/toolchain/`. Run `.execute/toolchain/execute/scripts/execute.sh --help`
+to see its commands.
+
+## Project information
+
+[Contributing](contributing.md) · [Security](security.md) · [Contributors](contributors.md) · [MIT License](license) · [Notices](notice.md)

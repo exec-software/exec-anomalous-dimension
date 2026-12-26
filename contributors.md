@@ -1,6 +1,6 @@
 # Contributors
 
-{project.title} is made by **Execute Software**, a family-owned and operated
+Anomalous Dimension is made by **Execute Software**, a family-owned and operated
 company, with its supporting team and the community.
 
 Roles below are credited the way they are credited on the work itself. A person
@@ -31,7 +31,7 @@ Entry format: - Name — reason (optional profile link)
 
 ## Community contributors
 
-Contributions to {project.contribution_areas} are welcome. See
+Contributions to the Ny interfaces, examples and guides are welcome. See
 [contributing.md](contributing.md) for the development workflow.
 
 When submitting a contribution, you may add your preferred name below, with an
@@ -44,7 +44,7 @@ Entry format: - Name — contribution (optional profile link)
 
 ## Third-party work
 
-Work made by others that {project.title} includes or depends on is credited with
+Work made by others that Anomalous Dimension includes or depends on is credited with
 its author and licence in [`notice.md`](notice.md), and the licence texts are
 bundled under [`licenses/`](licenses/). A project that ships an about or credits
 surface renders that surface from these same two sources, so the repository and
