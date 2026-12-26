@@ -47,12 +47,16 @@ publishes `importPaths`. None of these build fields authorizes a verb.
   compilation of the same bridge requires record arrays. With Lambda at
   `4d53730`, Linux host SDKs `d4441ae` and `dfd0800` both matched the VM.
   Set `DIMENSION_LAMBDA_NATIVE=1` and `NIL_SDK` for the native comparison.
-- `make consumers` additionally reads Monitor and Antimatter Next from
+- `make consumers` additionally reads Monitor, Signal and Antimatter Next from
   their own checkouts. It checks the CPU and memory cards, metric access
   requests, three Next layouts, conversation ports and the headless
   interface preference. It refuses an undeclared send action. Only package
   data crosses this boundary. These checks neither run the worker nor
-  start a chat. The two applications remain independently versioned.
+  start a chat. The [wire example](../code/examples/monitor_wire.ny)
+  supplies synthetic readings and host approvals. It checks the two
+  Lambda v1 descriptors as unescaped ASCII files of at most 8192 bytes.
+  Set `DIMENSION_WIRING_NATIVE=1` with a compatible host SDK to compare
+  native and interpreted wire delivery.
 - A tab's `id` identifies a live desk. A package ID and view ID identify a
   reusable layout. A title is mutable. A host must recheck desk generation
   and active ID before routing an action. Drawer settings use an edge and
@@ -72,6 +76,32 @@ From the kit root, supply either checkout override if it is not a sibling.
 ```sh
 LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next make consumers
 ```
+
+## Headless Oculus wiring
+
+`make oculus-wiring` exports trusted Git revisions of the two projects,
+compiles the Oculus desk with Lambda's host code, and drives permission
+and cable controls in memory. Both revisions default to their respective
+`HEAD`. This requires the newer Linux host SDK. The pinned kit compiler
+can run `make wiring` and the declaration example independently.
+
+```sh
+export ANOMALOUS_ROOT=/path/to/exec-anomalous LAMBDA_ROOT=/path/to/exec-lambda
+export NIL_SDK=/path/to/compatible/linux/sdk
+OCULUS_REVISION=c0e6304 LAMBDA_REVISION=ffa31a5 DIMENSION_WIRING_NATIVE=1 make oculus-wiring
+```
+
+This combination passed with NIL development build `b4003ee`. Use local
+clones containing those commits or select compatible revisions. Build
+fresh NIL files with a matching compiler, VM and native tools. Some older
+binary NIL editions lack the typed array metadata the newer VM requires.
+
+The fixture compares independent Lambda and Dimension deliveries of a
+synthetic 614-permille reading. It parks the connection by withdrawing
+Monitor access, then exercises deletion on a fresh desk. Both paths
+withhold a pending sample. The comparison uses the real desk code and
+synthetic sessions. It neither installs a provider nor changes the running
+desktop. Hosts must call the API themselves at their delivery boundary.
 
 ## Private preferences on a Linux host
 
@@ -155,7 +185,10 @@ signing identity and read-only grant, then requires refusal of an unapproved
 Linux probe. The guest checks Fission's state predictions, unattended
 action policy and two desks sharing one title. After switching desks, the
 display must carry the new generation, layer and drawer placement without
-carrying forward the previous desk's guest action. It does not run the full host approval service or
+carrying forward the previous desk's guest action. Both roles distinguish
+a saved usage wire from a connected one, keep the snapshots independent
+and reject absent or mistyped endpoints. This checks metadata only. It
+does not run the full host approval service, deliver a live value or
 admit Fission as a standalone A2E application. That path still requires
 support for the emitted NIL version, file access, regular expressions and
 class updates. An unsupported instruction is a runtime failure. Only a

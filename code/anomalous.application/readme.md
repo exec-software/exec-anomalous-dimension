@@ -81,8 +81,9 @@ card requests `system.metrics.read`. The host still needs to authorize the
 specific worker and establish any bond. The content type alone says
 nothing about permission. For headless work, `surface` is empty and the
 same module planning rules apply. A verb can add requirements without
-changing the base module plan. `make consumers` checks the real Monitor
-and Antimatter Next declarations with [Lambda](../../docs/integrations.md).
+changing the base module plan. For a trusted host, [wiring](../anomalous.wiring/readme.md)
+checks a direct connection between two card instances. `make consumers`
+checks Monitor, Signal and Antimatter Next with [Lambda](../../docs/integrations.md).
 
 ## Preview declaration
 

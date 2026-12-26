@@ -57,7 +57,11 @@ git diff --check
   native comparison. `make fission` reads the real package declaration.
   `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
-- `make consumers` exercises Monitor and Antimatter Next through Lambda.
+- `make wiring` checks the Studio preview with staged dependencies.
+  `make oculus-wiring` drives the real connection controls in a headless
+  host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for
+  the additional native comparison on either target.
+- `make consumers` exercises Monitor, Signal and Antimatter Next through Lambda.
   `make hivemind` runs a typed graph call with a graph-enabled SDK.
   See the [integration guide](docs/integrations.md) for the optional inputs.
 - `make package` checks the working sources and produces a source archive

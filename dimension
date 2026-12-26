@@ -99,9 +99,10 @@ if [[ $command == check || $command == build || $command == stage ]]; then
     inspect=yes
     # Resolve composites from the outside in. Explicit imports always win
     # their original position and each dependency is included exactly once.
-    for composite in anomalous.properties anomalous.admission; do
+    for composite in anomalous.wiring anomalous.properties anomalous.admission; do
         [[ -v direct[$composite] ]] || continue
         case "$composite" in
+            anomalous.wiring) dependencies=(anomalous.admission anomalous.desk) ;;
             anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
             anomalous.admission) dependencies=(anomalous.application anomalous.warrant) ;;
         esac

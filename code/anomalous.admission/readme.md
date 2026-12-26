@@ -109,7 +109,8 @@ media binding, and invalidate pending grants on changes. Changing declaration
 text even without a version change invalidates the approval. Arguments must
 match the declaration and have the same JSON encoding on both calls.
 Reordering fields can cause a refusal. An operation requiring a live port
-is refused until a host can establish the connection independently.
+is refused by this API. [Wiring](../anomalous.wiring/readme.md) separately
+supports delivering a typed value to a card. A bond never unlocks a verb.
 
 A Ny class shares state across references in one process. It cannot isolate
 untrusted code in that process. The caller must never be able to manufacture

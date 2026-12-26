@@ -110,7 +110,7 @@ def run(work):
                 or type(result["value"]) is not int or result["value"] != reference.returncode
                 or result["stdout"].encode() != reference.stdout or result["reads"] < 1):
             raise RuntimeError("A2E result differs from the signed edition or reference VM")
-        print(f"A2E {role} matched Fission transitions, desk context and warrant policy on {result['sha256']}")
+        print(f"A2E {role} matched Fission transitions, desk context, typed wires and warrant policy on {result['sha256']}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.wiring"
+  title is "Typed connections between live desk cards"
+  version is "v1-rc.1"
+  opens is an array
+    item is "wiring"
+  end array
+  reach is an object
+    comment is "A trusted host binds one declared output to one input, queues one value and checks its purpose before use."
+    proven is an array
+      item is "open_bond"
+      item is "emit_value"
+      item is "use_value"
+      item is "revoke_bond"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host authenticates the caller, approves each flow, supplies current desk metadata and withdraws stale policy."
+      item is "Local text and usage values only. No kernel binding, forwarding, executable admission or durable ledger."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+  end array
+  interop is an array
+  end array
+end object

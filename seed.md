@@ -85,6 +85,10 @@ application host has been qualified.
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
   Linux process checks and the remaining authentication boundary.
+- `anomalous.wiring` is the trusted host's one-slot delivery API for
+  two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
+  covers the attended connection, scoped purpose, session withdrawal and
+  separate Oculus and A2E checks. Verb admission remains independent.
 - `anomalous.settings` supports in-memory and durable settings on a trusted
   Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission

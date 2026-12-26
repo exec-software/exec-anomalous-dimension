@@ -7,6 +7,30 @@ import anomalous.warrant
 import anomalous.desk
 import fission
 
+# Metadata only. An inactive saved connection carries no reading or grant.
+fn inspect_usage(strip: desk_strip) -> i32
+    let cpu = desk_shape { card_id: "card-0", atom_id: "atom-0", module_id: "org.anomalous.monitor.cpu",
+        package_id: "org.anomalous.monitor", title: "CPU", state: "waiting", selected: false, staged: false }
+    let peak = desk_shape { card_id: "card-2", atom_id: "atom-2", module_id: "org.anomalous.signal.peak",
+        package_id: "org.anomalous.signal", title: "Peak", state: "waiting", selected: true, staged: false }
+    let usage = "application/vnd.anomalous.usage-permille.v1"
+    let output = shape_port { atom_id: cpu.atom_id, port_id: "usage", direction: "out", content_type: usage }
+    let input = shape_port { atom_id: peak.atom_id, port_id: "usage", direction: "in", content_type: usage }
+    let mut link = desk_wire { source_atom: cpu.atom_id, source_port: "usage",
+        target_atom: peak.atom_id, target_port: "usage", connected: false }
+    let saved = inspect_desk(strip, 4, 0, [cpu, peak], [output, input], [link]).unwrap()
+    link.connected = true
+    let live = inspect_desk(strip, 4, 1, [cpu, peak], [output, input], [link]).unwrap()
+    if saved.wires[0].connected or not live.wires[0].connected then return 18 end if
+    if live.revision != saved.revision or live.link_revision != saved.link_revision + 1 then return 19 end if
+    let wrong = shape_port { atom_id: peak.atom_id, port_id: "usage", direction: "in", content_type: "text/plain" }
+    if inspect_desk(strip, 4, 2, [cpu, peak], [output, wrong], [link]).is_ok() then return 20 end if
+    link.target_port = "absent"
+    if inspect_desk(strip, 4, 2, [cpu, peak], [output, input], [link]).is_ok() then return 21 end if
+    if live.wires[0].target_port != "usage" or live.ports[1].content_type != usage then return 22 end if
+    return 0
+end fn
+
 # Run main on both runtimes to initialize the real warrant constants.
 # These are predictions. No provider, disk image or guest is available.
 fn main() -> i32
@@ -43,5 +67,5 @@ fn main() -> i32
     if current.tab.id != "home" or current.tab.action_id != "" or not current.tab.personal then return 15 end if
     if current.generation != 3 or current.layer != "wiring" or current.drawer_in_menu then return 16 end if
     if strip.active != "guest" or active.generation == current.generation then return 17 end if
-    return 0
+    return inspect_usage(switched)
 end fn

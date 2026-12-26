@@ -6,15 +6,22 @@ SPDX-License-Identifier: MIT -->
 The [catalog](kit/catalog) selects one exact rolling version per dimension
 for this kit. Each line contains a module name and a version separated by
 one space. An optional third field, `hosted`, requires the NIL host
-runtime and prevents freestanding object builds. Hosted reflection filters
-imported standard-library declarations by the compiler's source path.
+runtime and prevents freestanding object builds.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
-`anomalous.properties` adds settings and admission, including admission's
-two dependencies. The compiler resolves these checked sources ahead of
-project imports. If a compiler truncates a hosted report, the CLI retries
-with the same sources and standard library under a short private path.
-An incomplete report still fails verification.
+`anomalous.properties` adds settings and admission. `anomalous.wiring`
+adds desk and admission. Both include admission's dependencies. The
+compiler resolves these checked sources ahead of project imports.
+
+When the compiler advertises `--reflection-primary`, the CLI requests
+it for hosted analysis. The primary scope and every declaration's
+source path must match the requested unit. NIL still checks imports.
+Older SDKs report all units together. The CLI filters that report by
+source path and retries truncation with identical sources and standard
+library under a short private path. Both paths require successful,
+semantically checked and complete reflection. A failed primary report
+cannot trigger the legacy fallback.
+
 The catalog controls the CLI. The source archive separately includes
 the optional [HTML module](anomalous.html/readme.md) for a compatible
 Linux WebView host. Other unlisted directories are excluded.

@@ -82,6 +82,20 @@ the first attempt, including a refused attempt. Linux A2E can separately
 The kernel can also withdraw a right on a running supervised channel.
 There is no automatic connection between these hosts and kernel grants.
 
+## Connect two cards
+
+```sh
+make wiring
+LAMBDA_ROOT=/path/to/exec-lambda DIMENSION_CONSUMERS=1 ./code/tests/wiring.sh
+```
+
+A host can approve a Studio draft for Preview, or the CPU card's usage
+reading for Signal's Peak card. A saved layout cannot authorize either
+transfer. [The wiring API](code/anomalous.wiring/readme.md) checks the
+live connection and both endpoint sessions again before releasing a value.
+[The Oculus test](docs/integrations.md#headless-oculus-wiring) drives
+the real desk controls without opening a display.
+
 ## Share one property with an assistant
 
 ```sh
@@ -142,6 +156,7 @@ desktop and language checks.
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes, typed ports and wires, select desk tabs and resolve UNIBAR actions | Ny and Matrix · hosted preview |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
+| [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
 | [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
 | [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |
 | [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
