@@ -39,9 +39,10 @@ def run(work):
     for path in (KIT / "code/tests/a2e.ny", FISSION / "code/fission.ny"):
         shutil.copyfile(path, work / path.name)
     shutil.copyfile(KIT / "code/anomalous.warrant/open.ny", work / "warrant.ny")
+    shutil.copyfile(KIT / "code/anomalous.desk/open.ny", work / "desk.ny")
     edition = work / "check.nil"
     subprocess.run([SDK / "nilcompiler", "-q", "--no-bundle", "--emit-binary-nil",
-                    "-I", SDK, "-o", edition, "a2e.ny", "fission.ny", "warrant.ny"],
+                    "-I", SDK, "-o", edition, "a2e.ny", "fission.ny", "warrant.ny", "desk.ny"],
                    cwd=work, check=True, timeout=90)
     reference = subprocess.run([SDK / "nilinterpreter", "--strict-bounds", "--no-ai", edition],
                                cwd=work, check=True, timeout=30, stdout=subprocess.PIPE)
@@ -72,14 +73,35 @@ def run(work):
     receipt, _, _ = reliquary.admit(bundle, public)
     archive = work / "test.re"
     archive.write_bytes(bundle)
-    if reliquary.POLICY["grants"] != ["edition_read"]:
-        raise RuntimeError("Unexpected ANPG grants")
-    for role in reliquary.ROLES:
-        process = subprocess.run(
-            [sys.executable, "-B", work / "a2e", "call", archive, role, "main"],
+
+    def invoke(*args, check=True):
+        return subprocess.run(
+            [sys.executable, "-B", work / "a2e", *args],
             cwd=work, env={"PATH": os.defpath, "HOME": str(work), "TMPDIR": str(work)},
-            text=True, stdout=subprocess.PIPE, check=True, timeout=30,
+            text=True, stdout=subprocess.PIPE, stderr=None if check else subprocess.PIPE,
+            check=check, timeout=30,
         )
+
+    # Check the public receipt against our own inputs before executing. The
+    # signed test envelope uses Antimatter's existing two-role profile.
+    identity = json.loads(invoke("inspect", archive).stdout)
+    if (identity["event"] != "reliquary.admitted" or identity["executed"] is not False
+            or identity["application"] != "antimatter-next" or identity["profile"] != "A2E1"
+            or identity["architecture"] != "x86_64" or identity["abi"] != "ANPG-v1"
+            or identity["signature"] != "Ed25519" or identity["native_anomalous_execution"] is not False
+            or identity["sha256"] != sha256(bundle).hexdigest()
+            or identity["key_sha256"] != sha256(public).hexdigest()
+            or identity["image_sha256"] != sha256(files[reliquary.ENTRY]).hexdigest()
+            or identity["roles"] != {role: sha256(raw).hexdigest() for role in ("server", "desktop")}
+            or identity["grants"] != ["edition_read"]):
+        raise RuntimeError("Unexpected A2E identity or authority")
+    # Edition reads alone cannot activate optional Linux host services.
+    refused = invoke("probe", archive, "server", "fresh", check=False)
+    if refused.returncode != 1 or refused.stdout or "no Linux probe policy" not in refused.stderr:
+        raise RuntimeError("A2E did not refuse an unapproved Linux probe")
+    print("Verified A2E identity, read-only grant and Linux probe refusal")
+    for role in reliquary.ROLES:
+        process = invoke("call", archive, role, "main")
         result = json.loads(process.stdout)
         if (result["event"] != "nil.executed" or result["execution"] != "anpg-native-nil"
                 or result["role"] != role or result["function"] != "main"
@@ -88,7 +110,7 @@ def run(work):
                 or type(result["value"]) is not int or result["value"] != reference.returncode
                 or result["stdout"].encode() != reference.stdout or result["reads"] < 1):
             raise RuntimeError("A2E result differs from the signed edition or reference VM")
-        print(f"A2E {role} matched Fission transitions and warrant policy on {result['sha256']}")
+        print(f"A2E {role} matched Fission transitions, desk context and warrant policy on {result['sha256']}")
 
 
 if __name__ == "__main__":

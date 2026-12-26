@@ -73,6 +73,19 @@ From the kit root, supply either checkout override if it is not a sibling.
 LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next make consumers
 ```
 
+## Private preferences on a Linux host
+
+`make properties` checks a real editor process and a read-only assistant
+against [a Ny preferences host](../code/examples/property_host.ny).
+The supervisor checks Linux credentials and selects the corresponding
+authority for each request. A single-property binding also serves a
+trusted host that stores an opaque pointer. For example, Oculus can use
+`bind_setting(store, scope, "private", "layout", "read_write")` for its
+two-slot layout pointer. Before publishing a spare it can call
+`settings_current(session)` and verify the selected companion object.
+A successful versioned write commits the new pointer. These calls do
+not make the two objects an atomic filesystem transaction.
+
 ## Native Linux presentation
 
 The optional [HTML preview](../code/anomalous.html/readme.md) ships as
@@ -137,8 +150,12 @@ only `edition_read`. The direct `main` call initializes warrant constants.
 The test verifies the program digest, signed envelope identity, return
 value and output. No account, installed key, display or running guest is used.
 
-The guest checks Fission's state predictions and the default rules for
-unattended actions. It does not run the full host approval service or
+The test checks the public package inspection result, role digests,
+signing identity and read-only grant, then requires refusal of an unapproved
+Linux probe. The guest checks Fission's state predictions, unattended
+action policy and two desks sharing one title. After switching desks, the
+display must carry the new generation, layer and drawer placement without
+carrying forward the previous desk's guest action. It does not run the full host approval service or
 admit Fission as a standalone A2E application. That path still requires
 support for the emitted NIL version, file access, regular expressions and
 class updates. An unsupported instruction is a runtime failure. Only a
