@@ -109,3 +109,71 @@ compatibility launch does not confer Anomalous kernel grants. The host
 must resolve the image, actor, allowed services and lifetime independently.
 The kit has no API for trusting a suffix, claiming a signer or choosing
 a loader through an application declaration.
+
+## Fission and A2E
+
+`make fission` checks the exported `org.anomalous.fission` declaration.
+The public summary is separate from `fission.vm.status.read`. Start,
+pause, resume and shutdown each require the corresponding `fission.vm.*`
+right. The [host example](../code/examples/fission.ny) uses sample approvals
+and a simulated paused state. Its control checks never start a provider.
+
+For the compatibility comparison use trusted local source trees on x86-64
+Linux with Python 3, cryptography, GNU build tools, liblz4 and the pinned
+Linux NIL SDK. This target compiles Fission's Ny module and runs source
+from the A2E checkout. Set the paths explicitly if the projects are not
+siblings of this kit.
+
+```sh
+export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
+export A2E_ROOT=/path/to/exec-anomalous-linux-a2eruntime
+make fission a2e
+```
+
+`make a2e` checks the same binary NIL edition on the Linux interpreter and
+the experimental A2E ANPG runtime. It signs a disposable test envelope in
+memory, uses both roles of the existing Antimatter profile and requires
+only `edition_read`. The direct `main` call initializes warrant constants.
+The test verifies the program digest, signed envelope identity, return
+value and output. No account, installed key, display or running guest is used.
+
+The guest checks Fission's state predictions and the default rules for
+unattended actions. It does not run the full host approval service or
+admit Fission as a standalone A2E application. That path still requires
+support for the emitted NIL version, file access, regular expressions and
+class updates. An unsupported instruction is a runtime failure. Only a
+completed policy evaluation can report a permission refusal.
+
+## Live Fission guests
+
+The optional live checks use the project's trusted Linux development
+launcher, QEMU TCG, GNU `as` and `ld`, and the Linux NIL SDK. They copy the
+launcher and sources to a private directory. No active desktop, existing VM
+session or installed guest disk is used.
+
+```sh
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission-live
+# For a native OS boot, first run make image in the Anomalous OS checkout.
+export ANOMALOUS_IMAGE=/path/to/exec-anomalous/build/anomalous.img
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission-anomalous
+```
+
+The first command builds the disposable BIOS fixture. The second copies a
+trusted 16 MiB raw Anomalous build artifact and waits for `boot.ready` on
+the serial channel in each VM. The image path is a test operator input.
+Neither the application nor a guest passes a media path to the host.
+
+The [Ny controller](../code/tests/fission_live.ny) simulates separate
+person and assistant sessions, independent approvals and a logical clock.
+The [test driver](../code/tests/fission_live.py) observes real state through
+Fission. It accepts exactly ten actions across two guests, checking each
+response before continuing. Seven refused attempts must emit no command.
+They cover cancellation, the wrong principal, an incompatible operation,
+replay, lost attendance, expiry and an unused shutdown approval for the
+previous generation of the same guest slot. Both guests must exit and
+leave the original image unchanged and their scratch directory empty.
+
+This private pipe is test infrastructure. A production provider must own
+the authenticated session, policy, media and guest lifetime, and serialize
+the final check with dispatch. The example does not authenticate a person
+or assistant or turn the Linux provider into a kernel service.

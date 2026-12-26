@@ -19,6 +19,13 @@ infrastructure.
 - Application plans carry the caller's requested capabilities and context.
   Only a trusted host may resolve those claims. A port match or a visible
   Reactor entry supplies no permission to run a verb or read data.
+- Hosted approvals live in trusted process memory. A caller with direct
+  access to the issuer or its class fields could supply its own policy.
+  Keep both private. Bind each operation to a live authenticated principal,
+  session, package edition, target generation and host rule. Serialize
+  cancellation, checking and dispatch. Treat replay, acceptance after
+  expiry or targeting a replacement guest through the documented host
+  path as security issues. The tests simulate identity and approval input.
 - The local settings model assumes a single trusted host. Its fields are
   accessible to same-process code. Keep secrets and untrusted modules out
   of this model. Closing a session invalidates that local binding only.

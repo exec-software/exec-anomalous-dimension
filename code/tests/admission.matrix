@@ -1,0 +1,41 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.admission
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from nil.std.nildata
+read everything from anomalous.admission
+read everything from anomalous.warrant
+
+!!! The host supplies its own approval for one export of the selected note.
+!!! This check never calls an exporter.
+main returns number begin paragraph
+    value file is read-text with path being "code/examples/studio.nildata"
+    when file.is-error with nothing then give 1 end when
+    value source is file.unwrap with nothing
+    value args is (new-object with nothing).unwrap with nothing
+    value who is build admission-subject with
+        principal-id being "writer", session-id being "session-1", actor being actor_person,
+        context-id being "workflow", instance-id being "export-1",
+        target-id being "note-1", target-generation being 1
+    value rule is build admission-rule with
+        package-id being "example.studio", package-version being "1.0.0",
+        module-id being "example.studio.export", verb-id being "export-text",
+        capabilities being ["note.read", "text.export"], gives being "text/plain",
+        consequence being consequence_outward
+
+    value issued is issue-admission with source being source, subject being who,
+        rule being rule, arguments being args, `now` being 10, expires being 20
+    when not (is-allowed with verdict being issued.verdict) then give 2 end when
+    value first is consume-admission with grant being issued.grant, source being source,
+        subject being who, module-id being rule.module-id, verb-id being rule.verb-id,
+        arguments being args, `now` being 11, attended being true
+    when not (is-allowed with verdict being first) then give 3 end when
+    value replay is consume-admission with grant being issued.grant, source being source,
+        subject being who, module-id being rule.module-id, verb-id being rule.verb-id,
+        arguments being args, `now` being 12, attended being true
+    when is-allowed with verdict being replay then give 4 end when
+    say "Matrix approved Studio export once and refused replay"
+    give 0
+end paragraph

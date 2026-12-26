@@ -48,6 +48,38 @@ expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent
 
+# The composite supplies its two imports once, even if a caller names them
+# too. Direct duplicates remain errors, and hosting is required.
+expect_error 'duplicate dimension' ./dimension stage "$work/duplicate" anomalous.warrant anomalous.warrant
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/bad.o" anomalous.admission
+[[ ! -e $work/duplicate && ! -e $work/bad.o ]]
+cat >"$work/composite.ny" <<'NY'
+module tests.composite
+import anomalous.admission
+import anomalous.application
+import anomalous.warrant
+
+fn main() -> i32
+    if not open_application("").is_error() then return 1 end if
+    if link_name(link_expose) != "expose" then return 2 end if
+    return 0
+end fn
+NY
+# A caller's adjacent module cannot replace a checked kit dependency.
+mkdir "$work/anomalous"
+echo 'invalid shadow module' > "$work/anomalous/warrant.ny"
+./dimension build "$work/composite.ny" "$work/app.nil" anomalous.warrant anomalous.admission anomalous.application
+"$NIL_SDK/nilinterpreter" --no-ai --strict-bounds "$work/app.nil"
+includes="$work/composite imports"
+./dimension stage "$includes" anomalous.admission
+for name in admission application warrant; do
+    cmp "code/anomalous.$name/open.ny" "$includes/anomalous/$name.ny"
+    cmp "code/anomalous.$name/dimension.nildata" "$includes/manifests/anomalous.$name.nildata"
+done
+[[ ! -e $includes/anomalous/rite.ny ]]
+"$NIL_SDK/nilcompiler" -q --no-bundle -I "$includes" -I "$NIL_SDK" -o "$work/staged.nil" "$work/composite.ny"
+"$NIL_SDK/nilinterpreter" --no-ai --strict-bounds "$work/staged.nil"
+
 # Check the public build command as an external developer, including spaces
 # in paths and keeping the previous output when compilation fails.
 cp code/examples/hello.matrix "$work/my app.matrix"

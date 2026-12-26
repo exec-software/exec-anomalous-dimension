@@ -27,9 +27,10 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings}.md docs/integrations.md code/readme.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny} code/bridges/lambda.ny \
-        code/examples/{studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
+        code/tests/{admission.ny,admission.matrix,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
+        code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
         code/tests/{backend,c,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \

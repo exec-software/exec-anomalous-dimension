@@ -49,6 +49,11 @@ git diff --check
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.
   See the [application guide](code/anomalous.application/readme.md).
+- `make admission` checks one-use approvals in Ny and Matrix. With a Linux
+  SDK that lowers record arrays, set `DIMENSION_ADMISSION_NATIVE=1` for a
+  native comparison. `make fission` reads the real package declaration.
+  `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
+  `make a2e` tests the supported Fission and warrant functions on Linux A2E.
 - `make consumers` exercises Monitor and Antimatter Next through Lambda.
   `make hivemind` runs a typed graph call with a graph-enabled SDK.
   See the [integration guide](docs/integrations.md) for the optional inputs.

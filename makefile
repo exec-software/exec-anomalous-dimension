@@ -5,8 +5,8 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c vessel package verify-package hivemind consumers
-check: kit languages document applications c
+.PHONY: check kit languages document applications lambda c vessel package verify-package hivemind consumers admission fission fission-live fission-anomalous a2e
+check: kit languages document applications admission c
 
 kit:
 	./code/tests/kit.sh
@@ -16,6 +16,16 @@ document:
 	./code/tests/backend.sh
 applications:
 	./code/tests/applications.sh
+admission:
+	./code/tests/admission.sh
+fission:
+	./code/tests/fission.sh
+fission-live:
+	python3 -B code/tests/fission_live.py
+fission-anomalous:
+	python3 -B code/tests/fission_live.py "$${ANOMALOUS_IMAGE:?Set ANOMALOUS_IMAGE to a trusted Anomalous boot image}"
+a2e:
+	python3 -B code/tests/a2e.py
 hivemind:
 	./code/tests/hivemind.sh
 consumers:

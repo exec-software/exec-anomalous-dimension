@@ -61,6 +61,11 @@ and one purpose. The port reference is valid only within that launch.
 The host assigns the agent's attendance. A program cannot grant itself
 permission by setting a flag or presenting a package declaration.
 
+A supervisor can also withdraw a held right between calls on an idle
+channel. In the sixth Ny run, an attended agent opens its port, loses
+`endpoint_send` and gets a refusal with zero bytes queued. Its exit right
+still works. There is no guest operation that changes a grant.
+
 The demonstration uses local loopback. It provides no external network
 access, persistent identity, or general application admission. The
 [manifest](dimension.nildata) keeps physical input, explicit exit,

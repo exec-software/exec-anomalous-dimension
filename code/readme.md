@@ -8,6 +8,9 @@ for this kit. Each line contains a module name and a version separated by
 one space. An optional third field, `hosted`, requires the NIL host
 runtime and prevents freestanding object builds. Hosted reflection filters
 imported standard-library declarations by the compiler's source path.
+The CLI checks, stages and builds `anomalous.admission` with the
+catalogued editions of `anomalous.application` and `anomalous.warrant`.
+The compiler resolves these checked sources ahead of project imports.
 The catalog controls the CLI. The source archive separately includes
 the optional [HTML module](anomalous.html/readme.md) for a compatible
 Linux WebView host. Other unlisted directories are excluded.

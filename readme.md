@@ -62,6 +62,26 @@ The [Matrix example](code/examples/settings.matrix) keeps settings in
 memory. A trusted Linux host can also opt into
 [durable settings](code/anomalous.settings/readme.md).
 
+## Authorize a hosted action
+
+A trusted host can approve **one use of one verb** for a principal, session,
+placement and target generation. See the [Fission example](code/examples/fission.ny)
+for separate rules for guest status, start, pause, resume and shutdown.
+The example reads a declaration and exercises decisions without starting a VM.
+The optional [live checks](docs/integrations.md#live-fission-guests) boot
+two disposable guests and verify that an approval cannot follow a replaced guest.
+
+```sh
+make admission
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission
+```
+
+The [host API](code/anomalous.admission/readme.md) spends the approval on
+the first attempt, including a refused attempt. Linux A2E can separately
+[compare Fission transitions and warrant checks](docs/integrations.md#fission-and-a2e).
+The kernel can also withdraw a right on a running supervised channel.
+There is no automatic connection between these hosts and kernel grants.
+
 ## Restore a desk in an external project
 
 [Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
@@ -103,6 +123,7 @@ desktop and language checks.
 
 | Dimension | What you can use | Where it runs |
 | --- | --- | --- |
+| [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Select desk tabs, inspect UNIBAR actions, place a drawer and resolve inlays | Ny and Matrix · hosted preview |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
