@@ -142,6 +142,63 @@ fn test_inspection(strip: desk_strip)
         and snapshot.wires[0].connected, "detached arrays and rows")
 end fn
 
+fn entry(id: text, title: text, key: i64) -> desk_command
+    return desk_command { id: id, title: title, group: "Desktop", keywords: "",
+        enabled: true, key: key, mods: 0 }
+end fn
+
+fn remap(id: text, key: i64, mods: i64) -> desk_binding
+    return desk_binding { id: id, key: key, mods: mods }
+end fn
+
+fn test_commands()
+    let drawer = entry("drawer", "Show drawer", 100)
+    drawer.keywords = "panel quick"
+    let desk = entry("desk", "New desk", 110)
+    desk.enabled = false
+    let settings = entry("settings", "Settings", 115)
+    let commands = [drawer, desk, settings, entry("view", "Settings view", 0), entry("open", "Open settings", 0)]
+    let none: array<desk_binding> = []
+    let bound = bind_commands(commands, [remap("drawer", 115, 0), remap("settings", 100, 0)]).unwrap()
+    check(command_for(bound, 100, 0) == "settings" and command_for(bound, 115, 0) == "drawer", "atomic swap")
+    check(command_for(bound, 0, 0) == "" and command_for(bound, 110, 0) == ""
+        and command_for(bound, 100, 1) == "", "unbound, disabled and wrong modifiers")
+    bound[1].title = "Changed"
+    check(desk.title == "New desk" and drawer.key == 100 and settings.key == 115, "detached bindings")
+    let cleared = bind_commands(commands, [remap("drawer", 0, 0), remap("settings", 100, 1)]).unwrap()
+    check(command_for(cleared, 100, 0) == "" and command_for(cleared, 100, 1) == "settings", "unbind and Shift")
+    let clash = bind_commands(commands, [remap("drawer", 110, 0)])
+    check(clash.is_error() and clash.unwrap_error() == "N is assigned to New desk", "disabled shortcut stays taken")
+    check(bind_commands(commands, [remap("drawer", 97, 0), remap("ghost", 98, 0)]).is_error()
+        and drawer.key == 100, "unknown override leaves defaults intact")
+    check(bind_commands(commands, [remap("drawer", 97, 0), remap("drawer", 98, 0)]).is_error(), "repeated override")
+    check(bind_commands([drawer, entry("drawer", "Other", 99)], none).is_error(), "duplicate command")
+    check(bind_commands([drawer, entry("other", "Other", 100)], none).is_error(), "duplicate shortcut")
+    check(bind_commands([entry(" ", "Other", 99)], none).is_error(), "missing command ID")
+    check(bind_commands([entry("other", "", 99)], none).is_error(), "missing command title")
+    for rejected in [remap("drawer", 0, 1), remap("drawer", 47, 0), remap("drawer", 112, 3),
+                     remap("drawer", 65, 0), remap("drawer", 9, 0), remap("drawer", 42, 0),
+                     remap("drawer", 97, -1), remap("drawer", 97, 16), remap("drawer", 97, 6),
+                     remap("drawer", 97, 15)]
+        check(bind_commands(commands, [rejected]).is_error(), "invalid or reserved override")
+    end for
+    check(shortcut_label(0, 0) == "" and shortcut_label(97, 6) == ""
+        and shortcut_label(112, 3) == "Ctrl+Shift+P" and shortcut_label(96, 8) == "Meta+`"
+        and shortcut_label(47, 1) == "Shift+/" and shortcut_label(57, 4) == "Alt+9", "shortcut labels")
+
+    let found = search_commands([commands[4], commands[3], desk, settings, drawer], " SeTTings ")
+    check(found.len() == 3 and found[0].id == "settings" and found[1].id == "view"
+        and found[2].id == "open", "rank exact and prefix before substring")
+    found[0].enabled = false
+    check(settings.enabled, "detached search result")
+    let mixed = search_commands(commands, "QUICK\tDesk  dra")
+    check(mixed.len() == 1 and mixed[0].id == "drawer", "words across group, title and keywords")
+    let all = search_commands(commands, "  \n")
+    check(all.len() == 5 and all[0].id == "drawer" and not all[1].enabled and all[4].id == "open",
+        "blank query retains order and disabled rows")
+    check(search_commands(commands, "drawer missing").len() == 0, "all words required")
+end fn
+
 fn main() -> i64
     let empty = empty_strip()
     check(empty.generation == 0 and empty.active == "" and empty.tabs.len() == 0, "initial state")
@@ -177,6 +234,7 @@ fn main() -> i64
     check(active_desk(selected).unwrap().action_title == "", "previous action cleared")
     test_unibar(pair, selected)
     test_inspection(pair)
+    test_commands()
     let named = rename_desk(selected, "studio", "Atelier λ").unwrap()
     check(named.generation == 4 and named.active == "home", "background rename")
     check(named.tabs[1].title == "Atelier λ" and selected.tabs[1].title == "Studio", "preserved title")

@@ -2,7 +2,7 @@ nildata 1
 object
   schema is "anomalous.dimension.v1"
   name is "anomalous.desk"
-  title is "Desk tabs, UNIBAR actions, inlays and shape snapshots"
+  title is "Desk tabs, commands, shortcuts, UNIBAR actions and shape snapshots"
   version is "v1-rc.1"
   opens is an array
     item is "desk"
@@ -20,6 +20,10 @@ object
       item is "system_inlay"
       item is "inspect_desk"
       item is "inspect_shape"
+      item is "bind_commands"
+      item is "command_for"
+      item is "search_commands"
+      item is "shortcut_label"
     end array
     specified is an array
     end array

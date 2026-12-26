@@ -274,3 +274,128 @@ pub fn inspect_shape(snapshot: desk_snapshot, atom_id: text) -> Result<desk_shap
     if index < 0 then return Result.Error("Unknown atom ID") end if
     return Result.Ok(copy_shape(snapshot.shapes[index]))
 end fn
+
+# The host supplies the catalogue, checks availability and dispatches IDs.
+# Only metadata and normalized shortcuts travel through this module.
+pub struct desk_command
+    id: text
+    title: text
+    group: text
+    keywords: text
+    enabled: bool
+    key: i64
+    mods: i64
+end struct
+
+pub struct desk_binding
+    id: text
+    key: i64
+    mods: i64
+end struct
+
+fn copy_command(row: desk_command) -> desk_command
+    return desk_command { id: row.id, title: row.title, group: row.group, keywords: row.keywords,
+        enabled: row.enabled, key: row.key, mods: row.mods }
+end fn
+
+# Shift 1, Ctrl 2, Alt 4, Meta 8. Leave Ctrl+Alt available for text entry.
+fn valid_shortcut(key: i64, mods: i64) -> bool
+    if key == 0 then return mods == 0 end if
+    if mods < 0 or mods > 15 or (mods / 2) % 4 == 3 then return false end if
+    return (key >= 97 and key <= 122) or (key >= 48 and key <= 57) or key == 47 or key == 96
+end fn
+
+pub fn shortcut_label(key: i64, mods: i64) -> text
+    if key == 0 or not valid_shortcut(key, mods) then return "" end if
+    let mut label = ""
+    if (mods / 2) % 2 == 1 then label = label + "Ctrl+" end if
+    if (mods / 4) % 2 == 1 then label = label + "Alt+" end if
+    if mods % 2 == 1 then label = label + "Shift+" end if
+    if mods >= 8 then label = label + "Meta+" end if
+    return label + to_upper(from_byte(key))
+end fn
+
+pub fn bind_commands(commands: array<desk_command>, overrides: array<desk_binding>)
+        -> Result<array<desk_command>, text>
+    let rows: array<desk_command> = []
+    let changed: array<bool> = []
+    for row in commands
+        if is_blank(row.id) or is_blank(row.title) then return Result.Error("A command needs an ID and title") end if
+        if not valid_shortcut(row.key, row.mods) then return Result.Error("Invalid shortcut for " + row.title) end if
+        for previous in rows
+            if previous.id == row.id then return Result.Error("Duplicate command ID") end if
+        end for
+        rows.push(copy_command(row))
+        changed.push(false)
+    end for
+    for binding in overrides
+        let mut i: i64 = 0
+        while i < rows.len() and rows[i].id != binding.id
+            i = i + 1
+        end while
+        if i == rows.len() then return Result.Error("Unknown command ID") end if
+        if changed[i] then return Result.Error("Duplicate binding for " + rows[i].title) end if
+        if not valid_shortcut(binding.key, binding.mods) then return Result.Error("Unsupported shortcut") end if
+        if (binding.key == 47 and binding.mods == 0) or (binding.key == 112 and binding.mods == 3) then
+            return Result.Error(shortcut_label(binding.key, binding.mods) + " is reserved")
+        end if
+        changed[i] = true
+        let row = rows[i]
+        row.key = binding.key
+        row.mods = binding.mods
+    end for
+    # Check the final assignment so two commands can exchange shortcuts.
+    # A disabled command keeps its shortcut when the current desk changes.
+    let mut i: i64 = 0
+    while i < rows.len()
+        let row = rows[i]
+        let mut j: i64 = 0
+        while row.key != 0 and j < i
+            let prior = rows[j]
+            if row.key == prior.key and row.mods == prior.mods then
+                let mut owner = prior.title
+                if changed[j] and not changed[i] then owner = row.title end if
+                return Result.Error(shortcut_label(row.key, row.mods) + " is assigned to " + owner)
+            end if
+            j = j + 1
+        end while
+        i = i + 1
+    end while
+    return Result.Ok(rows)
+end fn
+
+pub fn command_for(commands: array<desk_command>, key: i64, mods: i64) -> text
+    if key == 0 or not valid_shortcut(key, mods) then return "" end if
+    for row in commands
+        if row.enabled and row.key == key and row.mods == mods then return row.id end if
+    end for
+    return ""
+end fn
+
+pub fn search_commands(commands: array<desk_command>, query: text) -> array<desk_command>
+    let words = split_whitespace(to_lower(query))
+    let phrase = join(words, " ")
+    let exact: array<desk_command> = []
+    let prefix: array<desk_command> = []
+    let other: array<desk_command> = []
+    for row in commands
+        let title = to_lower(row.title)
+        if phrase == "" or title == phrase then exact.push(copy_command(row))
+        else if starts_with(title, phrase) then prefix.push(copy_command(row))
+        else
+            let haystack = title + " " + to_lower(row.group + " " + row.keywords)
+            let mut i: i32 = 0
+            while i < words.length() and contains(haystack, words.get(i).unwrap())
+                i = i + 1
+            end while
+            if i == words.length() then other.push(copy_command(row)) end if
+        end if
+    end for
+    for item in prefix
+        exact.push(item)
+    end for
+    for item in other
+        exact.push(item)
+    end for
+    return exact
+end fn
