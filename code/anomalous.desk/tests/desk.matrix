@@ -1,0 +1,86 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.desk_matrix
+
+read nil.std.core
+read nil.std.testing
+read everything from anomalous.desk
+
+main returns number begin paragraph
+    value example-tab is build desk-tab with id being "review", title being "Review",
+        package-id being "sample.paint", application being "Paint", view-id being "layers",
+        action-id being "inspect", action-title being "Inspect layers", personal being false
+    value opened is require-ok of desk-strip, text with (add-desk with (empty-strip with nothing), example-tab), "add"
+    value selected is require-ok of desk-strip, text with (select-desk with opened, "review"), "select"
+    value renamed is require-ok of desk-strip, text with (rename-desk with selected, "review", "Proof"), "rename"
+    value current is require-ok of desk-tab, text with (active-desk with renamed), "active"
+    expect renamed.generation equals 2
+    expect current.title equals "Proof"
+    expect current.action-title equals "Inspect layers"
+    expect current.id equals "review"
+    value drawer is build drawer-setting with edge being "right", anchor being 500
+    expect not (require-ok of boolean, text with (drawer-in-unibar with drawer), "drawer")
+    value frame is require-ok of unibar-frame, text with (describe-unibar with renamed, drawer, "desktop"), "bar"
+    expect frame.tab.id equals "review"
+    expect frame.tab.action-title equals "Inspect layers"
+    expect frame.generation equals renamed.generation
+    expect frame.layer equals "desktop"
+    expect not frame.drawer-in-menu
+    value top is build drawer-setting with edge being "top", anchor being 500
+    value wires is require-ok of unibar-frame, text with (describe-unibar with renamed, top, "wiring"), "wires"
+    expect wires.drawer-in-menu
+    expect wires.layer equals "wiring"
+    value unknown is describe-unibar with renamed, top, "Wiring"
+    expect unknown.is-error with nothing
+    expect (require-ok of text, text with (system-inlay with "settings"), "inlay") equals "Settings"
+    variable meter is build desk-shape with card-id being "panel", atom-id being "cpu",
+        module-id being "monitor.cpu", package-id being "monitor", title being "CPU",
+        state being "ready", selected being true, staged being false
+    value peak is build desk-shape with card-id being "panel", atom-id being "peak",
+        module-id being "signal.peak", package-id being "signal", title being "Peak",
+        state being "waiting", selected being false, staged being true
+    value shapes as array of desk-shape is [meter, peak]
+    value producer is build shape-port with atom-id being "cpu", port-id being "usage",
+        direction being "out", content-type being "usage.v1"
+    value receiver is build shape-port with atom-id being "peak", port-id being "usage",
+        direction being "in", content-type being "usage.v1"
+    value ports as array of shape-port is [producer, receiver]
+    value proposed is build desk-wire with source-atom being "cpu", source-port being "usage",
+        target-atom being "peak", target-port being "usage", connected being false
+    variable links as array of desk-wire is [proposed]
+    value snapshot is require-ok of desk-snapshot, text with
+        (inspect-desk with renamed, 7, 2, shapes, ports, links), "inspect"
+    set meter.title to "Edited after capture"
+    value captured is require-ok of desk-shape, text with (inspect-shape with snapshot, "cpu"), "lookup"
+    expect captured.title equals "CPU"
+    expect captured.selected
+    expect snapshot.tab.id equals "review"
+    expect snapshot.revision equals 7
+    expect snapshot.link-revision equals 2
+    value absent is inspect-shape with snapshot, "missing"
+    expect absent.is-error with nothing
+    append proposed to links
+    value repeated is inspect-desk with renamed, 7, 3, shapes, ports, links
+    expect repeated.is-error with nothing
+    value open-panel is build desk-command with id being "open", title being "Open panel",
+        group being "Desktop", keywords being "drawer", enabled being true, key being 111, mods being 0
+    value find-panel is build desk-command with id being "find", title being "Find panel",
+        group being "Desktop", keywords being "search", enabled being false, key being 102, mods being 0
+    value catalogue as array of desk-command is [open-panel, find-panel]
+    value chosen-key is build desk-binding with id being "open", key being 112, mods being 2
+    value mappings as array of desk-binding is [chosen-key]
+    value effective is require-ok of array of desk-command, text with
+        (bind-commands with catalogue, mappings), "bindings"
+    expect (command-for with effective, 112, 2) equals "open"
+    expect (command-for with effective, 102, 0) equals ""
+    expect (shortcut-label with 112, 2) equals "Ctrl+P"
+    value matches is search-commands with effective, "DraW desK"
+    expect (command-for with matches, 112, 2) equals "open"
+    value conflict is build desk-binding with id being "open", key being 102, mods being 0
+    value collisions as array of desk-binding is [conflict]
+    value refused is bind-commands with catalogue, collisions
+    expect refused.is-error with nothing
+    say "Matrix desk checks passed"
+    give 0
+end paragraph

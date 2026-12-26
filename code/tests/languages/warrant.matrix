@@ -1,0 +1,19 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.warrant
+read everything from anomalous.warrant
+
+main returns number begin paragraph
+    value result is build Verdict with
+        allowed being false, because being "Absent.", remedy being "Ask.", grantable being true
+    when is_allowed with verdict being result then give 1 end when
+    when not (is_grantable with verdict being result) then give 2 end when
+    when (link_name with link being link_connect) does not equal "connect" then give 3 end when
+    when (consequence_name with consequence being consequence_interrupt) does not equal "interrupt" then
+        give 4
+    end when
+    when unattended_may with consequence being consequence_count then give 5 end when
+    say "Matrix warrant checks passed"
+    give 0
+end paragraph

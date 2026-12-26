@@ -18,6 +18,36 @@ interpret a decision. The host checks authority for each operation. A local
 prediction alone grants no access. Report any case in which a caller can
 use that prediction to bypass a host decision.
 
+- A manifest is descriptive. A program can author a different manifest
+  or modify its local view. Host authorization must be independent of
+  these values. A metadata change that confers rights is a security issue.
+- Application plans carry the caller's requested capabilities and context.
+  Only a trusted host may resolve those claims. A port match or a visible
+  Reactor entry supplies no permission to run a verb or read data.
+- Hosted approvals live in trusted process memory. A caller with direct
+  access to the issuer or its class fields could supply its own policy.
+  Keep both private. Bind each operation to a live authenticated principal,
+  session, package edition, target generation and host rule. Serialize
+  cancellation, checking and dispatch. Treat replay, acceptance after
+  expiry or targeting a replacement guest through the documented host
+  path as security issues. The tests simulate identity and approval input.
+- The local settings model assumes a single trusted host. Its fields are
+  accessible to same-process code. Keep secrets and untrusted modules out
+  of this model. Closing a session invalidates that local binding only.
+  The optional Linux snapshot requires an owner-only directory with
+  trusted ancestors and cooperating writers. Its checksum detects damage.
+  Anyone who can replace both the content and checksum can change values.
+  Never use preferences to authenticate a caller, grant rights or load code.
+- A closed C handle must stop dispatch through that handle and every
+  copy. Keep the scope alive, at its original address, and serialize calls
+  as documented. Calling a host symbol directly is outside the adapter's
+  lifetime contract. The host must enforce its own rights.
+- The standalone VM refuses native host calls. This is expected. Report
+  a refusal that still performs the requested effect.
+- Run the build tools and setup script only from a trusted checkout with
+  a trusted SDK. The command reads source files and executes compiler and
+  interpreter binaries. It does not sandbox applications.
+
 ## What is in scope
 
 A tool that compiles, assembles, links, interprets, or debugs is handed code,

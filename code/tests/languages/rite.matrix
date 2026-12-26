@@ -1,0 +1,21 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.rite
+read everything from anomalous.rite
+
+main returns override long begin paragraph
+    value oversize is display_fill with x being 0, y being 0, width being 1339, height being 1, colour being 0
+    when oversize does not equal -1 then give 2 end when
+    value written is console_write with message being "probe"
+    value heard is session_input_read with nothing
+    value count is task_yield with nothing
+    value drawn is display_fill with x being 0, y being 0, width being 1, height being 1, colour being 0
+    value port is port_declare with endpoint_slot being 1, tags being 1
+    when port is less than 0 then give 4 end when
+    value sent is endpoint_send with bond_slot being 0, message being "hello"
+    when sent does not equal 1 then give 5 end when
+    evaluate endpoint_receive with endpoint_slot being 0, purpose being 7
+    value echoed is console_write with message being heard
+    give written plus count plus drawn plus echoed
+end paragraph

@@ -1,0 +1,233 @@
+<!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+SPDX-License-Identifier: MIT -->
+
+# Building against other Anomalous projects
+
+Use the [external workbench](../readme.md#restore-a-desk-in-an-external-project)
+to exercise application discovery, desk selection and durable preferences
+together. The compatibility checks below use separate runtimes. None
+changes the installed SDK or grants an application permission to run.
+
+## Execute and Djinn
+
+The [project manifest](../code/examples/nil.project.nildata) uses
+`nil.project.v1` with a project name, entry point, `includePaths` and
+`outputDirectory`. Stage a new include directory from the kit root.
+
+```sh
+./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
+```
+
+Use regular files. The module resolver maps a dotted module name to a
+nested path. The kit's authoring directories use a different layout.
+The staging command checks the requested pins and compiler reflection
+before copying. Choosing a fresh output directory prevents accidental
+mixing of editions.
+
+For a development project already managed by Djinn with a local
+`.execute` directory, point `DJINN` at the trusted CLI and run the checks
+on a synthetic project.
+
+```sh
+"$DJINN" check --project "$project"
+"$DJINN" build --project "$project"
+```
+
+The Djinn check used a separate synthetic Matrix entry and a Ny module
+under `dimensions/anomalous/sample.ny`. Its audit refused an in-project
+symlink. The shipped workbench uses `nilbuild` directly. A project can
+use `projectReferences` for local projects. Git dependencies identify
+the name, Git source and one tag or commit. A `nil.package.v1` library
+publishes `importPaths`. None of these build fields authorizes a verb.
+
+## Lambda, desk and profiles
+
+- `make lambda` checks the projected manifest and Reactor search against
+  Lambda's own sources. The interpreter at `167ae3a` passed. Native
+  compilation of the same bridge requires record arrays. With Lambda at
+  `4d53730`, Linux host SDKs `d4441ae` and `dfd0800` both matched the VM.
+  Set `DIMENSION_LAMBDA_NATIVE=1` and `NIL_SDK` for the native comparison.
+- `make consumers` additionally reads Monitor, Signal and Antimatter Next from
+  their own checkouts. It checks the CPU and memory cards, metric access
+  requests, three Next layouts, conversation ports and the headless
+  interface preference. It refuses an undeclared send action. Only package
+  data crosses this boundary. These checks neither run the worker nor
+  start a chat. The [wire example](../code/examples/monitor_wire.ny)
+  supplies synthetic readings and host approvals. It checks the two
+  Lambda v1 descriptors as unescaped ASCII files of at most 8192 bytes.
+  Set `DIMENSION_WIRING_NATIVE=1` with a compatible host SDK to compare
+  native and interpreted wire delivery.
+- A tab's `id` identifies a live desk. A package ID and view ID identify a
+  reusable layout. A title is mutable. A host must recheck desk generation
+  and active ID before routing an action. Drawer settings use an edge and
+  an anchor from 0 through 1000. See [desk](../code/anomalous.desk/readme.md).
+- For independent modules such as system monitor cards, let the trusted
+  host resolve and supervise the worker. A discovery record cannot specify
+  the executable, restart policy or permission to inspect another process.
+- The workbench uses separate contexts for `default`, `a2e` and
+  `named.review`. Antimatter Next can isolate its own profiles the same
+  way. It should keep a large layout in private storage and save a compact
+  versioned reference in a setting. Check the reference and the caller's
+  access again on every resolution. This is an integration pattern. The
+  workbench does not load Antimatter or verify a Reliquary.
+
+From the kit root, supply either checkout override if it is not a sibling.
+
+```sh
+LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next make consumers
+```
+
+## Headless Oculus wiring
+
+`make oculus-wiring` exports trusted Git revisions of the two projects,
+compiles the Oculus desk with Lambda's host code, and drives permission
+and cable controls in memory. Both revisions default to their respective
+`HEAD`. This requires the newer Linux host SDK. The pinned kit compiler
+can run `make wiring` and the declaration example independently.
+
+```sh
+export ANOMALOUS_ROOT=/path/to/exec-anomalous LAMBDA_ROOT=/path/to/exec-lambda
+export NIL_SDK=/path/to/compatible/linux/sdk
+OCULUS_REVISION=c0e6304 LAMBDA_REVISION=ffa31a5 DIMENSION_WIRING_NATIVE=1 make oculus-wiring
+```
+
+This combination passed with NIL development build `b4003ee`. Use local
+clones containing those commits or select compatible revisions. Build
+fresh NIL files with a matching compiler, VM and native tools. Some older
+binary NIL editions lack the typed array metadata the newer VM requires.
+
+The fixture compares independent Lambda and Dimension deliveries of a
+synthetic 614-permille reading. It parks the connection by withdrawing
+Monitor access, then exercises deletion on a fresh desk. Both paths
+withhold a pending sample. The comparison uses the real desk code and
+synthetic sessions. It neither installs a provider nor changes the running
+desktop. Hosts must call the API themselves at their delivery boundary.
+
+## Private preferences on a Linux host
+
+`make properties` checks a real editor process and a read-only assistant
+against [a Ny preferences host](../code/examples/property_host.ny).
+The supervisor checks Linux credentials and selects the corresponding
+authority for each request. A single-property binding also serves a
+trusted host that stores an opaque pointer. For example, Oculus can use
+`bind_setting(store, scope, "private", "layout", "read_write")` for its
+two-slot layout pointer. Before publishing a spare it can call
+`settings_current(session)` and verify the selected companion object.
+A successful versioned write commits the new pointer. These calls do
+not make the two objects an atomic filesystem transaction.
+
+## Native Linux presentation
+
+The optional [HTML preview](../code/anomalous.html/readme.md) ships as
+source. It needs the mount-capable host SDK, external web sources and a
+trusted WebKitGTK provider. The tested combination was Oculus host
+`d4441ae`, web `082af3a` and WebView `90f953f`. The VM and native client
+both passed standalone and embedded browser checks on an isolated Linux
+display. No provider binaries are distributed. A host must verify the
+private server before calling `load_local`. A page message is never proof
+of caller identity.
+
+## Hivemind
+
+Run `HIVE_SDK=/path/to/Hivemind/sdk make hivemind` with the graph-enabled
+development SDK. The pinned default compiler cannot read `.hvb`. The
+[Ny host](../code/tests/hivemind/main.ny) owns three sample warrant
+verdicts and a 64-bit count. A typed graph function receives just the count
+and a boolean. It counts one refusal eligible for review. Only a trusted
+decision maker can actually approve it.
+
+The binary graph source can be regenerated from
+[author.py](../code/tests/hivemind/author.py) using the matching SDK's
+`hive.zip`. No Python runtime is needed for the test. Consumers tracking
+live probes should retain source, function, node ID and generation together.
+A regenerated graph may renumber nodes. The fixture tests the typed call
+only. Hot reload and migration belong to the graph host.
+
+## OS and compatibility runtimes
+
+[The Ny vessel](adr/0003-vessel-links.md) checks a single supervised
+image and host-provisioned loopback. A2E separately verifies experimental
+signed A2E1 packages and their runtime identities on Linux. A successful
+compatibility launch does not confer Anomalous kernel grants. The host
+must resolve the image, actor, allowed services and lifetime independently.
+The kit has no API for trusting a suffix, claiming a signer or choosing
+a loader through an application declaration.
+
+## Fission and A2E
+
+`make fission` checks the exported `org.anomalous.fission` declaration.
+The public summary is separate from `fission.vm.status.read`. Start,
+pause, resume and shutdown each require the corresponding `fission.vm.*`
+right. The [host example](../code/examples/fission.ny) uses sample approvals
+and a simulated paused state. Its control checks never start a provider.
+
+For the compatibility comparison use trusted local source trees on x86-64
+Linux with Python 3, cryptography, GNU build tools, liblz4 and the pinned
+Linux NIL SDK. This target compiles Fission's Ny module and runs source
+from the A2E checkout. Set the paths explicitly if the projects are not
+siblings of this kit.
+
+```sh
+export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
+export A2E_ROOT=/path/to/exec-anomalous-linux-a2eruntime
+make fission a2e
+```
+
+`make a2e` checks the same binary NIL edition on the Linux interpreter and
+the experimental A2E ANPG runtime. It signs a disposable test envelope in
+memory, uses both roles of the existing Antimatter profile and requires
+only `edition_read`. The direct `main` call initializes warrant constants.
+The test verifies the program digest, signed envelope identity, return
+value and output. No account, installed key, display or running guest is used.
+
+The test checks the public package inspection result, role digests,
+signing identity and read-only grant, then requires refusal of an unapproved
+Linux probe. The guest checks Fission's state predictions, unattended
+action policy and two desks sharing one title. After switching desks, the
+display must carry the new generation, layer and drawer placement without
+carrying forward the previous desk's guest action. Both roles distinguish
+a saved usage wire from a connected one, keep the snapshots independent
+and reject absent or mistyped endpoints. This checks metadata only. It
+does not run the full host approval service, deliver a live value or
+admit Fission as a standalone A2E application. That path still requires
+support for the emitted NIL version, file access, regular expressions and
+class updates. An unsupported instruction is a runtime failure. Only a
+completed policy evaluation can report a permission refusal.
+
+## Live Fission guests
+
+The optional live checks use the project's trusted Linux development
+launcher, QEMU TCG, GNU `as` and `ld`, and the Linux NIL SDK. They copy the
+launcher and sources to a private directory. No active desktop, existing VM
+session or installed guest disk is used.
+
+```sh
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission-live
+# For a native OS boot, first run make image in the Anomalous OS checkout.
+export ANOMALOUS_IMAGE=/path/to/exec-anomalous/build/anomalous.img
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission-anomalous
+```
+
+The first command builds the disposable BIOS fixture. The second copies a
+trusted 16 MiB raw Anomalous build artifact and waits for `boot.ready` on
+the serial channel in each VM. The image path is a test operator input.
+Neither the application nor a guest passes a media path to the host.
+
+The [Ny controller](../code/tests/fission_live.ny) simulates separate
+person and assistant sessions, independent approvals and a logical clock.
+The [test driver](../code/tests/fission_live.py) gives the host a fresh
+opaque generation before each launch and observes real state through
+Fission. The [session API](../code/anomalous.admission/readme.md#bind-a-session-and-check-a-receipt)
+keeps a single pending approval per binding. Each recorded decision is
+checked without placing guest state in the receipt. The driver accepts
+exactly ten actions across two guests, checking each
+response before continuing. Seven refused attempts must emit no command.
+They cover cancellation, the wrong principal, an incompatible operation,
+replay, lost attendance, expiry and an unused shutdown approval for the
+previous generation of the same guest slot. Both guests must exit and
+leave the original image unchanged and their scratch directory empty.
+
+This private pipe is test infrastructure. A production provider must own
+the authenticated session, policy, media and guest lifetime, and serialize
+the final check with dispatch. The example does not authenticate a person
+or assistant or turn the Linux provider into a kernel service.

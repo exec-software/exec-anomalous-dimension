@@ -1,0 +1,36 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.application"
+  title is "Reactor packages, module discovery, views and invocation plans"
+  version is "v1-rc.1"
+  opens is an array
+    item is "application"
+  end array
+  reach is an object
+    comment is "Hosted preview of the Lambda package contract. All return values describe declarations. No method runs a verb or grants access."
+    proven is an array
+      item is "open_application"
+      item is "discover_modules"
+      item is "select_view"
+      item is "compatible_ports"
+      item is "plan_module"
+      item is "plan_property"
+      item is "plan_port"
+      item is "plan_invocation"
+      item is "matches_arguments"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The guest kernel has no general package admission or ambient authority for these declarations."
+      item is "Binding a plan to authenticated code, making a bond and placing a live card require a host."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

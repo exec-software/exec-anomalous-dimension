@@ -10,7 +10,8 @@ explicit.
 
 ## Local workflow
 
-1. Run `./setup.sh` once. It builds the runtime around your clone.
+1. Set `NIL_SDK` to a complete NIL SDK or install a local copy with
+   `NIL_SDK=/path/to/sdk ./setup.sh --offline`.
 2. Make the change, with a focused reproducer for anything that alters
    behaviour.
 3. Run the checks below.
@@ -20,10 +21,68 @@ explicit.
 
 ## Checks
 
-[Build both interfaces](readme.md#build-the-interfaces) with the NIL SDK.
+Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
+Python 3, a C11 compiler and the NIL SDK described in [the quick start](readme.md).
+Packaging also needs a kit Git checkout, GNU tar and gzip.
+
+[Build the rite and warrant interfaces](readme.md#build-the-interfaces) with the NIL SDK.
 Run the [permission example](readme.md#try-a-permission-check) and compare
 the output with the two lines shown. For changes to host calls, report which
 operations you exercised on Anomalous.
+
+```sh
+make check
+ANOMALOUS_ROOT=/path/to/exec-anomalous make check
+ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
+LAMBDA_ROOT=/path/to/exec-lambda make lambda
+make verify-package
+git diff --check
+```
+
+- `make check` runs the manifest and CLI tests, Ny and Matrix consumers,
+  freestanding object inspection, document checks, C11 tests, application
+  and settings checks, desk restoration in an external NIL project, and examples.
+  Set `CC=clang` to choose another C compiler.
+- Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
+  checkout with a populated `runtime/` and a compatible kit SDK.
+- `make vessel` boots the kit wrappers under QEMU. It needs the OS build
+  dependencies including its pinned Rust toolchain. It exports the OS
+  commit to an isolated directory, uses that host's pinned runtime, and
+  retains the passing transcript at `build/qemu_ny_vessel.log`. See the
+  [decision and evidence](docs/adr/0003-vessel-links.md).
+- `make lambda` checks Reactor search and builds real Lambda lattices with
+  the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
+  to an SDK with record array lowering to also compare a Linux executable.
+  See the [application guide](code/anomalous.application/readme.md).
+- `make properties` checks a staged Ny client and a private Linux host with
+  two separate senders. To also test the client as a native binary use
+  `DIMENSION_PROPERTIES_NATIVE=1` and an SDK with record array support.
+- `make admission` checks one-use approvals in Ny and Matrix. With a Linux
+  SDK that lowers record arrays, set `DIMENSION_ADMISSION_NATIVE=1` for a
+  native comparison. `make fission` reads the real package declaration.
+  `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
+  `make a2e` tests the supported Fission and warrant functions on Linux A2E.
+- `make wiring` checks the Studio preview with staged dependencies.
+  `make oculus-wiring` drives the real connection controls in a headless
+  host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for
+  the additional native comparison on either target.
+- `make consumers` exercises Monitor, Signal and Antimatter Next through Lambda.
+  `make hivemind` runs a typed graph call with a graph-enabled SDK.
+  See the [integration guide](docs/integrations.md) for the optional inputs.
+- `make package` checks the working sources and produces a source archive
+  under `build/`. `make verify-package` compares two archives byte for byte,
+  extracts one, installs the supplied SDK twice offline and runs the
+  extracted checks. Neither command publishes or tags a release.
+
+### Adding a dimension
+
+Follow [the manifest contract](code/readme.md). Pin the module in
+`code/kit/catalog` and document the scope of each claim. Include the
+consumer checks in the makefile and list any new files in
+`code/tests/package.sh`. The v1 source distribution supports one shared
+Ny module per dimension, with optional C headers. Public Ny functions
+must match the proven list exactly. Keep speculative operations in the
+specified list until a real consumer reaches them.
 
 Keep generated artifacts under ignored directories. Do not commit build output,
 binaries, local editor state, credentials, or test databases. The project

@@ -1,0 +1,17 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.hello
+read everything from anomalous.warrant
+
+!!! A local preview for an unattended agent. Only the host can authorize it.
+main returns number begin paragraph
+    value cost is consequence_outward
+    value label is consequence_name with consequence being cost
+    when unattended_may with consequence being cost then
+        say "Request the " plus label plus " action."
+    otherwise
+        say "Queue the " plus label plus " action for review."
+    end when
+    give 0
+end paragraph

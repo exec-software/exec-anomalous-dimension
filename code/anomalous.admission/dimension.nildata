@@ -1,0 +1,36 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.admission"
+  title is "One-use approval for a hosted application action"
+  version is "v1-rc.1"
+  opens is an array
+    item is "admission"
+  end array
+  reach is an object
+    comment is "A trusted host checks a declaration against its own rule and consumes one approval at dispatch."
+    proven is an array
+      item is "issue_admission"
+      item is "consume_admission"
+      item is "revoke_admission"
+      item is "start_admission_session"
+      item is "admission_session_current"
+      item is "issue_session_admission"
+      item is "consume_session_admission"
+      item is "check_admission_receipt"
+      item is "revoke_admission_session"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host authenticates its caller, package, target, approval and clock. The kit alone cannot establish these facts."
+      item is "Serial use within one trusted process. No native grant, live port, media handle or hypervisor is supplied."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

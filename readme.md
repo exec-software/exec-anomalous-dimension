@@ -4,17 +4,46 @@ SPDX-License-Identifier: MIT -->
 # Anomalous Dimension
 
 Dimension is the application development kit for
-[Anomalous](https://github.com/exec-software/exec-anomalous). It gives Ny
-programs names for kernel operations and a way to interpret permission
-decisions without hard-coding the operating system’s internal operation numbers.
+[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix and
+C developers can use named operations and interpret permission decisions
+without hard-coding kernel operation numbers or binary layouts. Each
+**dimension** groups related interfaces, a manifest and a guide. The
+manifest distinguishes tested operations from specifications.
 
-A **dimension** groups related interfaces, a manifest, and a guide. The
-current pre-alpha kit includes two.
+**Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
+Seven kernel operations have been exercised in the x86-64 Ny vessel
+(supervised service) under QEMU. The OS currently admits that specific
+fixture. There is no general application installer or production host.
 
-| Interface | Use it to | Where it runs |
-| --- | --- | --- |
-| [`anomalous.rite`](code/anomalous.rite/readme.md) | Request console output, read input, yield a task, or update a display | The Anomalous host supplies the operations and checks the caller’s rights. |
-| [`anomalous.warrant`](code/anomalous.warrant/readme.md) | Name an action’s consequences and interpret an approval or refusal | Local Ny helpers can run in the NIL interpreter. The host retains authority. |
+## Build your first program
+
+Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nil-framework)
+SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
+`nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
+SDK. The kit was tested with the clean SDK built at NIL Framework
+revision `167ae3a`. With Bash 5, GNU coreutils and jq, run these commands
+from the kit root.
+
+```sh
+export NIL_SDK=/path/to/sdk
+./dimension list
+mkdir -p build
+./dimension build code/examples/hello.matrix build/hello.nil anomalous.warrant
+"$NIL_SDK/nilinterpreter" --no-ai build/hello.nil
+```
+
+The [example](code/examples/hello.matrix) asks whether an unattended
+agent should take an action visible to others. It prints
+`Queue the outward action for review.` No kernel or network is involved.
+
+To install a private copy of the SDK in this checkout, run
+`./setup.sh --offline` with `NIL_SDK` set. Setup checks the catalog and
+builds the bundled Execute project tool. Subsequent kit commands can run
+with `NIL_SDK` unset. The installed interpreter is
+`.execute/toolchain/nil-sdk/bin/nilinterpreter`. The equivalent explicit setup
+command is `./setup.sh --no-clone --project-type nil-module`. Run
+`.execute/toolchain/execute/scripts/execute.sh --help` to see the Execute
+commands.
 
 ## Try a permission check
 
@@ -59,7 +88,7 @@ when `is_grantable` returns true.
 
 ## Build the interfaces
 
-To compile both Ny modules as NIL libraries, run the following from the
+To compile the rite and warrant modules as NIL libraries, run this from the
 repository root.
 
 ```sh
@@ -71,19 +100,195 @@ done
 ```
 
 The [rite declarations](code/anomalous.rite/open.ny) depend on host bindings.
-The [rite manifest](code/anomalous.rite/dimension.nildata) distinguishes
-operations exercised by shipped services from the three calls still awaiting
-integration, `port_declare`, `endpoint_send`, and `endpoint_receive`.
-The [warrant manifest](code/anomalous.warrant/dimension.nildata) records
-the limits of local checks. Matrix bindings and C interoperability are
-planned. This release supplies Ny source.
+The [rite manifest](code/anomalous.rite/dimension.nildata) records seven
+operations exercised by the [QEMU fixture](docs/adr/0003-vessel-links.md),
+including `port_declare`, `endpoint_send` and `endpoint_receive`. The
+[warrant manifest](code/anomalous.warrant/dimension.nildata) records the
+limits of local checks. See [Choose a dimension](#choose-a-dimension) for
+Matrix and C support and the other modules.
 
-For the optional Execute development tools, run
-`./setup.sh --no-clone --project-type nil-module` with `NIL_SDK` set to
-a complete SDK. This installs a local copy and builds the Execute CLI under
-`.execute/toolchain/`. Run `.execute/toolchain/execute/scripts/execute.sh --help`
-to see its commands.
+## Build a package for Reactor
+
+An application can offer several independent modules. In the
+[Studio declaration](code/examples/studio.nildata), a person can place the
+editor and preview together, place the editor alone, or find an export verb
+with no card. A second [package](code/examples/tools.nildata) has no view at
+all. These hosted previews use the Lambda package model. The guest ABI,
+normal launch and system-wide settings service remain in development.
+
+```sh
+./dimension reactor code/examples/studio.nildata
+./dimension reactor code/examples/studio.nildata proofread
+./dimension build code/examples/tools.ny build/tools.nil anomalous.application
+"$NIL_SDK/nilinterpreter" --no-ai build/tools.nil -- "one two three"
+```
+
+The last command prints `3`. See the [application guide](code/anomalous.application/readme.md)
+for typed inputs, context, capabilities and the optional Lambda checks.
+The [Matrix example](code/examples/settings.matrix) keeps settings in
+memory. A trusted Linux host can also opt into
+[durable settings](code/anomalous.settings/readme.md).
+
+## Authorize a hosted action
+
+A trusted host can approve **one use of one verb** for a principal, session,
+placement and target generation. See the [Fission example](code/examples/fission.ny)
+for separate rules for guest status, start, pause, resume and shutdown.
+The example reads a declaration and exercises decisions without starting a VM.
+The optional [live checks](docs/integrations.md#live-fission-guests) boot
+two disposable guests and verify that an approval cannot follow a replaced guest.
+
+```sh
+make admission
+FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission make fission
+```
+
+The [host API](code/anomalous.admission/readme.md) spends the approval on
+the first attempt, including a refused attempt. Linux A2E can separately
+[compare Fission transitions and warrant checks](docs/integrations.md#fission-and-a2e).
+The kernel can also withdraw a right on a running supervised channel.
+There is no automatic connection between these hosts and kernel grants.
+
+The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
+lets a shell search action titles and keywords, show disabled commands
+and validate shortcut changes together. Resolve the enabled ID on the
+current desk and check authorization again before dispatch.
+
+## Connect two cards
+
+```sh
+make wiring
+LAMBDA_ROOT=/path/to/exec-lambda DIMENSION_CONSUMERS=1 ./code/tests/wiring.sh
+```
+
+A host can approve a Studio draft for Preview, or the CPU card's usage
+reading for Signal's Peak card. A saved layout cannot authorize either
+transfer. [The wiring API](code/anomalous.wiring/readme.md) checks the
+live connection and both endpoint sessions again before releasing a value.
+[The Oculus test](docs/integrations.md#headless-oculus-wiring) drives
+the real desk controls without opening a display.
+
+## Share one property with an assistant
+
+```sh
+./dimension reactor code/examples/studio.nildata theme
+make properties
+```
+
+Reactor finds the editor's public theme declaration. The Linux check
+runs a Ny host, a writer and a read-only assistant in separate processes.
+It checks sender credentials, a disconnected writer's queued edit, expiry
+and reopening a saved value with fresh authorization. See the
+[properties guide](code/anomalous.properties/readme.md) for the API,
+test policy and host responsibilities. This check uses Python 3 on Linux.
+
+## Restore a desk in an external project
+
+[Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
+the desk API and a persistent preference. Each launch creates a new desk.
+The shell remembers the view by package and profile. Try the following
+commands with `NIL_SDK` set to an absolute SDK directory.
+
+```sh
+mkdir -p build
+project=$(mktemp -d "$PWD/build/workbench.XXXXXXXX")
+mkdir -p "$project/code/examples"
+cp code/examples/workbench.ny code/examples/studio.nildata "$project/code/examples/"
+cp code/examples/nil.project.nildata "$project/"
+./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
+(
+    cd "$project"
+    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK"
+    mkdir -m 700 state
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- create "$PWD/state" default
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- select "$PWD/state" a2e focus
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- show "$PWD/state" default
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- show "$PWD/state" a2e
+)
+```
+
+The last two processes report `edit` for `default` and `focus` for `a2e`.
+These names represent sample contexts. The example runs entirely on the
+Linux host. It never starts a compatibility runtime. An unknown or removed
+view is refused without replacing the saved preference.
+
+`stage` checks the selected exports and creates a **new** include directory
+with regular Ny sources, manifests, license and notice. It refuses an existing
+destination. The [project](code/examples/nil.project.nildata) sets `includePaths`
+to `dimensions` so `nilbuild` resolves `anomalous.desk` as `anomalous/desk.ny`.
+The [integration guide](docs/integrations.md) covers Djinn and the optional
+desktop and language checks.
+
+## Choose a dimension
+
+| Dimension | What you can use | Where it runs |
+| --- | --- | --- |
+| [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
+| [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
+| [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
+| [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
+| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
+| [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |
+| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
+
+The optional [anomalous.html](code/anomalous.html/readme.md) source preview
+requires a separate Linux host SDK, WebView provider and web sources.
+Its dependencies are outside the pinned catalog.
+
+Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
+uses a local console callback and needs only a C11 compiler.
+
+```sh
+mkdir -p build
+cc -std=c11 -Wall -Wextra -Werror -Icode code/examples/hello.c -o build/hello
+./build/hello
+```
+
+## Check what exists before depending on it
+
+```sh
+./dimension show anomalous.rite
+./dimension reach anomalous.rite endpoint_send
+./dimension reach anomalous.rite input_read
+./dimension json anomalous.document
+./dimension check
+```
+
+The two reach queries print `proven` and `specified` respectively.
+**Proven** describes the documented test environment. **Specified** identifies
+a contract whose operation the kit cannot perform. A manifest also lists
+limitations under `reach.open`. None of these claims grants permission.
+The kernel decides which calls an admitted vessel may make.
+
+`reach` exits 0 for either known classification, 1 for `unknown` or an error.
+Check the returned word when selecting a feature. `json` emits the validated
+manifest for tooling. `check` compares each version pin and public function
+with compiler reflection. `build` accepts a Ny or Matrix entry point, an
+output path and one or more dimension names. Choose a `.nil` file for a
+hosted program. Include `--reflect` before the names to add the runtime
+manifest reader, or use that switch alone for a metadata tool.
+
+For a freestanding x86-64 vessel object, choose a `.o` file.
+Hosted dimensions require `.nil` output. The following
+builds the same Matrix probe used in the native link checks.
+
+```sh
+./dimension build code/tests/languages/rite.matrix build/probe.o anomalous.rite
+```
+
+The object still requires the native runtime, a vessel entry point and host
+admission. The hosted reader relies on the standard library, so `--reflect`
+is available only for `.nil` output.
+
+## Verification and support
+
+- [Build, test and package the kit](contributing.md)
+- [Manifest contract and runtime reflection](code/readme.md)
+- [Design and qualification evidence](docs/adr/0001-verify-dimension-reach.md)
+- [Guest permission checks](docs/adr/0003-vessel-links.md) · [Settings recovery](docs/adr/0004-hosted-settings.md)
 
 ## Project information
 
-[Contributing](contributing.md) · [Security](security.md) · [Contributors](contributors.md) · [MIT License](license) · [Notices](notice.md)
+[Contributing](contributing.md) · [Report a security issue](security.md) · [Contributors](contributors.md) · [MIT license](license) · [Notices](notice.md)

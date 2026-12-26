@@ -31,7 +31,8 @@ Entry format: - Name — reason (optional profile link)
 
 ## Community contributors
 
-Contributions to the Ny interfaces, examples and guides are welcome. See
+Contributions to the Ny and Matrix interfaces, C bindings, examples, tools
+and guides are welcome. See
 [contributing.md](contributing.md) for the development workflow.
 
 When submitting a contribution, you may add your preferred name below, with an

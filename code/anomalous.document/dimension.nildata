@@ -1,0 +1,28 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.document"
+  title is "Documents: validate bounded text and match a save reply"
+  version is "v1"
+  opens is an array
+    item is "document"
+  end array
+  reach is an object
+    comment is "Local checks for a decoded save reply. The caller supplies the authenticated route, reply status and pending state."
+    proven is an array
+      item is "valid_text"
+      item is "matches_save"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "A match alone cannot authenticate a sender, detect a replay after the caller discards its pending state, or prove durable storage."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

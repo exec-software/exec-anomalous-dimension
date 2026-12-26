@@ -1,0 +1,36 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.html"
+  title is "HTML and NYHTML in one native WebView"
+  version is "v1-rc.1"
+  opens is an array
+    item is "html"
+  end array
+  reach is an object
+    comment is "Linux host preview with GTK4 and WebKitGTK. VM and native clients can mount one child in a NIL UI container, render HTML and NYHTML, or use a local application server."
+    proven is an array
+      item is "open_html"
+      item is "mount_html"
+      item is "poll_html"
+      item is "show_html"
+      item is "load_document"
+      item is "load_nyhtml"
+      item is "local_address"
+      item is "load_local"
+      item is "close_html"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "Child embedding requires the GTK4 extension. Anomalous guest hosting remains open."
+      item is "The caller must verify the local server. Page messages do not grant privileges or authenticate their sender."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object
