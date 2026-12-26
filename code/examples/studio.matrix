@@ -1,0 +1,42 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.studio
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from nil.std.nildata
+read everything from anomalous.application
+
+!!! Inspect the headless export from the repository root. Planning grants
+!!! no capabilities and leaves the note untouched.
+main returns number begin paragraph
+    value file is read-text with path being "code/examples/studio.nildata"
+    when file.is-error with nothing then
+        say file.unwrap-error with nothing
+        give 1
+    end when
+    value opened is open-application with source being (file.unwrap with nothing)
+    when opened.is-error with nothing then
+        say opened.unwrap-error with nothing
+        give 1
+    end when
+
+    value result is plan-invocation with
+        application being (opened.unwrap with nothing),
+        module-id being "example.studio.export",
+        verb-id being "export-text",
+        context-id being "workflow",
+        instance-id being "export-1"
+    when result.is-error with nothing then
+        say result.unwrap-error with nothing
+        give 1
+    end when
+
+    value plan is result.unwrap with nothing
+    say plan.module-id plus " / " plus plan.verb-id plus " -> " plus plan.gives
+    repeat for each capability in plan.requires
+        say "Requires " plus capability
+    end repeat
+    say "Plan only. No capabilities granted."
+    give 0
+end paragraph

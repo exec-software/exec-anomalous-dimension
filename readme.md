@@ -1,68 +1,168 @@
-<!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
+<!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# exec-anomalous-dimension
+# Anomalous Dimension
 
-**The Anomalous application development kit.** Everything a developer outside
-this organization needs to build applications on Anomalous: the public,
-developer-facing interfaces to the kernel and to the backend systems that run
-on it.
+The Anomalous application development kit lets Ny, Matrix and C developers
+build against named operations without depending on the kernel's binary
+layout. A **dimension** is a library you can inspect to see which operations
+have been exercised and which are still specifications.
 
-Comparable to the Windows SDK rather than to Linux headers — not only the
-declarations, but the tools, the records, and the explanation of what each
-interface is for.
+**Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
+Seven kernel operations have been exercised in the x86-64 Ny vessel
+(supervised service) under QEMU. The OS currently admits that specific
+fixture. There is no general application installer or production host.
 
-## What a dimension is
+## Build your first program
 
-A **dimension** is a collection of APIs and code that a program enters to gain
-capability. It is what other systems call a library, a framework or an SDK,
-static or dynamic, and it replaces all three words here.
+Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nil-framework)
+SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
+`nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
+SDK. The kit was tested with the clean SDK built at NIL Framework
+revision `167ae3a`. With Bash 5, GNU coreutils and jq, run these commands
+from the kit root.
 
-The word was chosen for the verbs, because the verbs are what those three
-words never had:
-
-```text
-open a dimension      bind to it, reflect over it, load it at run time
-close a dimension     release it, and everything reached through it
+```sh
+export NIL_SDK=/path/to/sdk
+./dimension list
+mkdir -p build
+./dimension build code/examples/hello.matrix build/hello.nil anomalous.warrant
+"$NIL_SDK/nilinterpreter" --no-ai build/hello.nil
 ```
 
-You open a dimension and what it describes becomes sayable. You close it and
-it stops being sayable. A library is a book you read from; a dimension is a
-space you enter, and leave. That difference is not decoration: a dimension is
-reflective by construction, so what a program may say after opening one is
-discoverable at run time rather than fixed when it was compiled.
+The [example](code/examples/hello.matrix) asks whether an unattended
+agent should take an action visible to others. It prints
+`Queue the outward action for review.` No kernel or network is involved.
 
-It also follows from how Anomalous thinks about data. Data here is a **shape**
-rather than a pile of individual units, and the question worth asking of a
-thing is not what fields it has but what it gives you and where else it can be
-used. A dimension is the same idea applied to capability: not a list of
-symbols to link against, but a region of what can be said.
+To install a private copy of the SDK in this checkout, run
+`./setup.sh --offline` with `NIL_SDK` set. Setup checks the catalog and
+builds the bundled Execute project tool. Subsequent kit commands can run
+with `NIL_SDK` unset. The installed interpreter is
+`.execute/toolchain/nil-sdk/bin/nilinterpreter`.
 
-## What is in here
+## Build a package for Reactor
 
-Each dimension is a directory under `code/`, named for what it opens onto.
-Every one carries its own manifest, its interfaces in Ny, Matrix or both, the
-records that say why it is shaped as it is, and whatever interop a foreign
-language needs to reach it.
+An application can offer several independent modules. In the
+[Studio declaration](code/examples/studio.nildata), a person can place the
+editor and preview together, place the editor alone, or find an export verb
+with no card. A second [package](code/examples/tools.nildata) has no view at
+all. These hosted previews use the Lambda package model. The guest ABI,
+normal launch and system-wide settings service remain in development.
 
-The kit is built **alongside** the system rather than after it. A kernel
-capability is not finished when the kernel can perform it; it is finished when
-somebody outside this organization can reach it, which means it lands here in
-the same breath. See the standing rule in `exec-anomalous/AGENTS.md`.
-
-## Status
-
-Pre-alpha, like everything else in the Anomalous tree, and honest about it:
-what is here is what the kernel can actually do and has proofs for, not a
-roadmap written as though it were already true. Where an interface is
-specified but not yet reachable, it says so in its own manifest.
-
-## Layout
-
-```text
-code/                 the dimensions
-.execute/             the Execute project runtime: toolchain, pages, runtime
-seed.md               how to reconstruct the picture after a context cutoff
+```sh
+./dimension reactor code/examples/studio.nildata
+./dimension reactor code/examples/studio.nildata proofread
+./dimension build code/examples/tools.ny build/tools.nil anomalous.application
+"$NIL_SDK/nilinterpreter" --no-ai build/tools.nil -- "one two three"
 ```
 
-Clone with `--recurse-submodules` and run `setup.sh` once.
+The last command prints `3`. See the [application guide](code/anomalous.application/readme.md)
+for typed inputs, context, capabilities and the optional Lambda checks.
+The [Matrix example](code/examples/settings.matrix) keeps settings in
+memory. A trusted Linux host can also opt into
+[durable settings](code/anomalous.settings/readme.md).
+
+## Restore a desk in an external project
+
+[Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
+the desk API and a persistent preference. Each launch creates a new desk.
+The shell remembers the view by package and profile. Try the following
+commands with `NIL_SDK` set to an absolute SDK directory.
+
+```sh
+mkdir -p build
+project=$(mktemp -d "$PWD/build/workbench.XXXXXXXX")
+mkdir -p "$project/code/examples"
+cp code/examples/workbench.ny code/examples/studio.nildata "$project/code/examples/"
+cp code/examples/nil.project.nildata "$project/"
+./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
+(
+    cd "$project"
+    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK"
+    mkdir -m 700 state
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- create "$PWD/state" default
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- select "$PWD/state" a2e focus
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- show "$PWD/state" default
+    "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- show "$PWD/state" a2e
+)
+```
+
+The last two processes report `edit` for `default` and `focus` for `a2e`.
+These names represent sample contexts. The example runs entirely on the
+Linux host. It never starts a compatibility runtime. An unknown or removed
+view is refused without replacing the saved preference.
+
+`stage` checks the selected exports and creates a **new** include directory
+with regular Ny sources, manifests, license and notice. It refuses an existing
+destination. The [project](code/examples/nil.project.nildata) sets `includePaths`
+to `dimensions` so `nilbuild` resolves `anomalous.desk` as `anomalous/desk.ny`.
+The [integration guide](docs/integrations.md) covers Djinn and the optional
+desktop and language checks.
+
+## Choose a dimension
+
+| Dimension | What you can use | Where it runs |
+| --- | --- | --- |
+| [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Select desk tabs, inspect UNIBAR actions, place a drawer and resolve inlays | Ny and Matrix · hosted preview |
+| [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
+| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
+| [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |
+| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
+
+The optional [anomalous.html](code/anomalous.html/readme.md) source preview
+requires a separate Linux host SDK, WebView provider and web sources.
+Its dependencies are outside the pinned catalog.
+
+Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
+uses a local console callback and needs only a C11 compiler.
+
+```sh
+mkdir -p build
+cc -std=c11 -Wall -Wextra -Werror -Icode code/examples/hello.c -o build/hello
+./build/hello
+```
+
+## Check what exists before depending on it
+
+```sh
+./dimension show anomalous.rite
+./dimension reach anomalous.rite endpoint_send
+./dimension reach anomalous.rite input_read
+./dimension json anomalous.document
+./dimension check
+```
+
+The two reach queries print `proven` and `specified` respectively.
+**Proven** describes the documented test environment. **Specified** identifies
+a contract whose operation the kit cannot perform. A manifest also lists
+limitations under `reach.open`. None of these claims grants permission.
+The kernel decides which calls an admitted vessel may make.
+
+`reach` exits 0 for either known classification, 1 for `unknown` or an error.
+Check the returned word when selecting a feature. `json` emits the validated
+manifest for tooling. `check` compares each version pin and public function
+with compiler reflection. `build` accepts a Ny or Matrix entry point, an
+output path and one or more dimension names. Choose a `.nil` file for a
+hosted program. Include `--reflect` before the names to add the runtime
+manifest reader, or use that switch alone for a metadata tool.
+
+For a freestanding x86-64 vessel object, choose a `.o` file.
+Hosted dimensions require `.nil` output. The following
+builds the same Matrix probe used in the native link checks.
+
+```sh
+./dimension build code/tests/languages/rite.matrix build/probe.o anomalous.rite
+```
+
+The object still requires the native runtime, a vessel entry point and host
+admission. The hosted reader relies on the standard library, so `--reflect`
+is available only for `.nil` output.
+
+## Verification and support
+
+- [Build, test and package the kit](contributing.md)
+- [Manifest contract and runtime reflection](code/readme.md)
+- [Design and qualification evidence](docs/adr/0001-verify-dimension-reach.md)
+- [Guest permission checks](docs/adr/0003-vessel-links.md) · [Settings recovery](docs/adr/0004-hosted-settings.md)
+- [Report a security issue](security.md) · [MIT license](license) · [Contributors](contributors.md)

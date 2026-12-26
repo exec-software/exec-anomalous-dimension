@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# Contributing to {project.title}
+# Contributing to Anomalous Dimension
 
 Read [`seed.md`](seed.md) first. It records what is built, what is unfinished,
 and why — most proposed changes turn out to be an argument with something
@@ -10,7 +10,8 @@ explicit.
 
 ## Local workflow
 
-1. Run `./setup.sh` once. It builds the runtime around your clone.
+1. Set `NIL_SDK` to a complete NIL SDK or install a local copy with
+   `NIL_SDK=/path/to/sdk ./setup.sh --offline`.
 2. Make the change, with a focused reproducer for anything that alters
    behaviour.
 3. Run the checks below.
@@ -20,7 +21,51 @@ explicit.
 
 ## Checks
 
-{project.checks}
+Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
+a C11 compiler and the NIL SDK described in [the quick start](readme.md).
+Packaging also needs a kit Git checkout, GNU tar and gzip.
+
+```sh
+make check
+ANOMALOUS_ROOT=/path/to/exec-anomalous make check
+ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
+LAMBDA_ROOT=/path/to/exec-lambda make lambda
+make verify-package
+git diff --check
+```
+
+- `make check` runs the manifest and CLI tests, Ny and Matrix consumers,
+  freestanding object inspection, document checks, C11 tests, application
+  and settings checks, desk restoration in an external NIL project, and examples.
+  Set `CC=clang` to choose another C compiler.
+- Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
+  checkout with a populated `runtime/` and a compatible kit SDK.
+- `make vessel` boots the kit wrappers under QEMU. It needs the OS build
+  dependencies including its pinned Rust toolchain. It exports the OS
+  commit to an isolated directory, uses that host's pinned runtime, and
+  retains the passing transcript at `build/qemu_ny_vessel.log`. See the
+  [decision and evidence](docs/adr/0003-vessel-links.md).
+- `make lambda` checks Reactor search and builds real Lambda lattices with
+  the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
+  to an SDK with record array lowering to also compare a Linux executable.
+  See the [application guide](code/anomalous.application/readme.md).
+- `make consumers` exercises Monitor and Antimatter Next through Lambda.
+  `make hivemind` runs a typed graph call with a graph-enabled SDK.
+  See the [integration guide](docs/integrations.md) for the optional inputs.
+- `make package` checks the working sources and produces a source archive
+  under `build/`. `make verify-package` compares two archives byte for byte,
+  extracts one, installs the supplied SDK twice offline and runs the
+  extracted checks. Neither command publishes or tags a release.
+
+### Adding a dimension
+
+Follow [the manifest contract](code/readme.md). Pin the module in
+`code/kit/catalog` and document the scope of each claim. Include the
+consumer checks in the makefile and list any new files in
+`code/tests/package.sh`. The v1 source distribution supports one shared
+Ny module per dimension, with optional C headers. Public Ny functions
+must match the proven list exactly. Keep speculative operations in the
+specified list until a real consumer reaches them.
 
 Keep generated artifacts under ignored directories. Do not commit build output,
 binaries, local editor state, credentials, or test databases. The project

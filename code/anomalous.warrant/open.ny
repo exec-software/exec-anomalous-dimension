@@ -9,10 +9,10 @@ module anomalous.warrant
 #
 # ## Why this dimension exists at all
 #
-# `anomalous.rite` already carries the permission surface a program touches:
-# `port_declare(endpoint, emits)` names what everything leaving a port is
-# labelled with, and `endpoint_receive(endpoint, purpose)` states what a value
-# is wanted for. Both take an `i64`.
+# The rite manifest describes the permission surface a program will touch:
+# `port_declare` names what everything leaving a port is labelled with, and
+# `endpoint_receive` states what a value is wanted for. The Ny proof host
+# provides the link operations. Only the supervisor provisions the rules.
 #
 # exec-anomalous ADR 0175 records the consequence of that plainly, as a risk
 # rather than a detail: **purposes are opaque numbers to the kernel, and a layer
@@ -152,9 +152,9 @@ end fn
 # Execute, outward and destructive: no, because noticing afterwards does not undo
 # them. Interrupt: no, for the opposite reason -- noticing IS the entire effect.
 #
-# This mirrors the kernel's rule. If the two ever disagree the kernel is right
-# and this is a defect in the kit, which is the only direction that error can
-# run: a program cannot grant itself anything by believing this file.
+# The first five match the kernel's act policy. Interrupt is an additional
+# kit-level precaution. Unknown consequences also default to false. Only
+# the system can grant authority.
 pub fn unattended_may(consequence: i64) -> bool
     if consequence == consequence_arrangement then
         return true
@@ -176,6 +176,8 @@ end fn
 # a program that replaces it with "permission denied" has thrown away the only
 # part of the answer that helps.
 
+# A local view populated by the caller. The source of a verdict must supply
+# grantable explicitly. A remedy alone does not establish grantability.
 pub struct Verdict
     allowed: bool
     # Why, in a sentence a person can read. Never empty.

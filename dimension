@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+export LC_ALL=C NIL_STRICT_BOUNDS=1
+usage() {
+    cat <<'HELP'
+Usage: dimension list
+       dimension show NAME
+       dimension json NAME
+       dimension reach NAME MEMBER
+       dimension check
+       dimension stage NEW_INCLUDE_DIRECTORY NAME [NAME ...]
+       dimension reactor PACKAGE.nildata [SEARCH]
+       dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
+       dimension build SOURCE OUTPUT.o NAME [NAME ...]
+
+Build with at least one dimension or --reflect for the runtime reader.
+Use full names such as anomalous.warrant. A .o is a freestanding x86-64
+vessel object. It still needs the Anomalous host and runtime to link.
+Set NIL_SDK to the directory containing nilcompiler and nilinterpreter.
+HELP
+}
+fail() { printf 'dimension: %s\n' "$*" >&2; exit 1; }
+bad_usage() { usage >&2; exit 2; }
+command=${1:-help}
+if (( $# )); then shift; fi
+member=
+reader=no
+case "$command" in
+    help|-h|--help) usage; exit 0 ;;
+    list|check) [[ $# == 0 ]] || bad_usage ;;
+    show|json) [[ $# == 1 ]] || bad_usage ;;
+    reach) [[ $# == 2 ]] || bad_usage; member=$2; set -- "$1" ;;
+    stage)
+        [[ $# -ge 2 && -n $1 ]] || bad_usage
+        destination=$1
+        shift
+        [[ $destination == /* ]] || destination=$PWD/$destination
+        [[ ! -e $destination && ! -L $destination ]] || fail "include directory already exists"
+        ;;
+    reactor)
+        [[ $# == 1 || $# == 2 ]] || bad_usage
+        declaration=$1
+        [[ $declaration == /* ]] || declaration=$PWD/$declaration
+        [[ -f $declaration ]] || fail "missing application declaration: $declaration"
+        (( $(wc -c < "$declaration") <= 65536 )) || fail "application declaration exceeds 64 KiB"
+        query=${2:-}
+        set -- anomalous.application
+        ;;
+    build)
+        [[ $# -ge 3 && ( $1 == *.ny || $1 == *.matrix ) && ( $2 == *.nil || $2 == *.o ) ]] || bad_usage
+        source_file=$1; output=$2; shift 2
+        if [[ $1 == --reflect ]]; then
+            [[ $output == *.nil ]] || fail "--reflect requires the hosted NIL standard library"
+            reader=yes; shift
+        fi
+        [[ $source_file == /* ]] || source_file=$PWD/$source_file
+        [[ $output == /* ]] || output=$PWD/$output
+        [[ -f $source_file ]] || fail "missing source: $source_file"
+        [[ ! -e $output || -f $output ]] || fail "expected a file: $output"
+        ;;
+    *) bad_usage ;;
+esac
+
+root=$(cd "$(dirname "$0")" && pwd -P)
+sdk=${NIL_SDK:-$root/.execute/toolchain/nil-sdk/bin}
+[[ -x $sdk/nilcompiler && -x $sdk/nilinterpreter ]] || fail "set NIL_SDK to a complete SDK or run ./setup.sh"
+sdk=$(cd "$sdk" && pwd -P)
+cd "$root"
+# Pin the release set explicitly. A new directory in the working tree
+# must not silently become a distributed interface.
+declare -A versions=() profiles=()
+catalog=()
+while read -r name version profile extra || [[ -n $name ]]; do
+    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ && -n $version && -z $extra ]] || fail "invalid catalog entry"
+    [[ ! -v versions[$name] ]] || fail "duplicate catalog entry: $name"
+    [[ -z $profile || $profile == hosted ]] || fail "unknown build profile: $profile"
+    profiles[$name]=$profile
+    versions[$name]=$version
+    catalog+=("$name")
+done <code/kit/catalog
+(( ${#catalog[@]} )) || fail "empty catalog"
+if [[ $command == list || $command == check ]]; then
+    set -- "${catalog[@]}"
+fi
+
+mkdir -p build
+work=$(mktemp -d build/kit.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+modules=()
+selected=()
+for name in "$@"; do
+    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ ]] || fail "invalid dimension name"
+    [[ -v versions[$name] ]] || fail "unknown dimension: $name"
+    selected+=("$name" "${versions[$name]}")
+    unset 'versions[$name]'
+    dir=code/$name
+    [[ -d $dir && ! -L $dir ]] || fail "unknown dimension: $name"
+    for file in "$dir"/{dimension.nildata,open.ny,readme.md}; do
+        [[ -f $file && ! -L $file ]] || fail "missing regular file: $file"
+    done
+    if [[ -e $dir/open.h || -L $dir/open.h ]]; then
+        [[ -f $dir/open.h && ! -L $dir/open.h ]] || fail "expected a regular C header: $dir/open.h"
+    fi
+    (( $(wc -c < "$dir/dimension.nildata") <= 65536 )) || fail "$name: manifest exceeds 64 KiB"
+    modules+=("$dir/open.ny")
+    if [[ $command == build && $output == *.o && ${profiles[$name]} == hosted ]]; then
+        fail "$name requires the hosted NIL runtime"
+    fi
+    if [[ $command == check || $command == build || $command == stage ]]; then
+        if [[ ${profiles[$name]} == hosted ]]; then
+            # The compiler includes imported declarations. Reflect only the
+            # primary source, keeping the compiler's success/truncation flags.
+            command -v jq >/dev/null || fail "hosted API checks require jq"
+            "$sdk/nilcompiler" -I "$sdk" --analyze "$dir/open.ny" |
+                jq -ce '.source as $source | {success, reflection: (.reflection |
+                    .declarations |= map(select(.source_path == $source)))}' >"$work/$name.json" ||
+                fail "$name: hosted analysis failed"
+        else
+            "$sdk/nilcompiler" --no-stdlib --analyze "$dir/open.ny" >"$work/$name.json" ||
+                fail "$name: analysis failed (run nilcompiler --analyze $dir/open.ny for diagnostics)"
+        fi
+    fi
+done
+"$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/kit.nil" code/kit/cli.ny code/kit/manifest.ny
+run_kit() {
+    "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/kit.nil" -- "$1" "$member" "$work" "${selected[@]}"
+}
+if [[ $command == reactor ]]; then
+    run_kit show >/dev/null
+    "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/reactor.nil" \
+        code/kit/reactor.ny code/kit/manifest.ny "${modules[@]}"
+    "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/reactor.nil" -- "$declaration" "$query"
+elif [[ $command == stage ]]; then
+    run_kit check >/dev/null
+    # nilbuild resolves anomalous.foo at anomalous/foo.ny. Publish one
+    # self-contained include tree without changing an existing dependency.
+    parent=$(dirname -- "$destination")
+    staged=$(mktemp -d "$parent/.dimension.XXXXXXXX")
+    trap 'rm -rf -- "$work" "$staged"' EXIT
+    mkdir "$staged/manifests"
+    cp -- license notice.md "$staged/"
+    for name in "$@"; do
+        module_path=${name//./\/}
+        mkdir -p -- "$staged/$(dirname -- "$module_path")"
+        cp -- "code/$name/open.ny" "$staged/$module_path.ny"
+        cp -- "code/$name/dimension.nildata" "$staged/manifests/$name.nildata"
+    done
+    mv -nT -- "$staged" "$destination"
+    [[ ! -d $staged ]] || fail "include directory already exists"
+    trap 'rm -rf -- "$work"' EXIT
+    printf 'Staged %s\n' "$destination"
+elif [[ $command == build ]]; then
+    if (( $# )); then run_kit check >/dev/null; fi
+    if [[ $reader == yes ]]; then modules+=(code/kit/manifest.ny); fi
+    flags=(-I "$sdk")
+    if [[ $output == *.o ]]; then
+        [[ -x $sdk/nilassembler ]] || fail "native builds require nilassembler"
+        flags=(--no-stdlib)
+    fi
+    "$sdk/nilcompiler" -q --no-bundle "${flags[@]}" -I "$(dirname "$source_file")" \
+        -o "$work/program.nil" "$source_file" "${modules[@]}"
+    if [[ $output == *.o ]]; then
+        "$sdk/nilassembler" --freestanding --unmanaged --no-red-zone --code-model large \
+            -o "$work/program.o" "$work/program.nil" >/dev/null
+    fi
+    mv -fT "$work/program.${output##*.}" "$output"
+    printf 'Built %s\n' "$output"
+else
+    run_kit "$command"
+fi

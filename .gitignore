@@ -56,3 +56,5 @@ Thumbs.db
 /.execute/library/*
 !/.execute/library/readme.md
 
+# Local project identity created by setup.sh.
+/.execute/project.nildata

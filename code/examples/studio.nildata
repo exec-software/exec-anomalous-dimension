@@ -1,0 +1,125 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "example.studio"
+  title is "Studio"
+  by is "Example"
+  description is "Draft a note, preview it or export text from a workflow."
+  version is "1.0.0"
+  modules is an array
+    item is an object
+      id is "example.studio.editor"
+      kind is "card"
+      discovery is an object
+        title is "Editor"
+        description is "Write and revise a note."
+        keywords is an array
+          item is "draft"
+        end array
+      end object
+      properties is an object
+        theme is an object
+          type is "string"
+          description is "Preferred writing theme."
+        end object
+      end object
+      ports is an array
+        item is an object
+          id is "draft"
+          title is "Current draft"
+          direction is "out"
+          accepts is an array
+            item is "text/plain"
+          end array
+        end object
+      end array
+      verbs is an array
+        item is an object
+          id is "clear"
+          description is "Clear the current draft."
+          requires is an array
+            item is "draft.clear"
+          end array
+        end object
+      end array
+    end object
+    item is an object
+      id is "example.studio.preview"
+      kind is "card"
+      discovery is an object
+        title is "Preview"
+        description is "Read the note as it will appear."
+        keywords is an array
+          item is "proofread"
+        end array
+      end object
+      ports is an array
+        item is an object
+          id is "content"
+          title is "Text to preview"
+          direction is "in"
+          accepts is an array
+            item is "text/plain"
+          end array
+        end object
+      end array
+      requires is an object
+        requiresPort is true
+      end object
+    end object
+    item is an object
+      id is "example.studio.export"
+      discovery is an object
+        title is "Export"
+        description is "Prepare text for another program without opening a card."
+        keywords is an array
+          item is "publish"
+        end array
+      end object
+      requires is an object
+        capabilities is an array
+          item is "note.read"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "export-text"
+          description is "Export a note as plain text."
+          gives is "text/plain"
+          requires is an array
+            item is "text.export"
+          end array
+        end object
+      end array
+    end object
+  end array
+  views is an array
+    item is an object
+      id is "edit"
+      title is "Write and preview"
+      description is "Place the editor and its preview side by side."
+      default is true
+      tags is an array
+        item is "writing"
+      end array
+      lattice is an object
+        arrangement is "columns"
+        modules is an array
+          item is "example.studio.editor"
+          item is "example.studio.preview"
+        end array
+      end object
+    end object
+    item is an object
+      id is "focus"
+      title is "Focus"
+      description is "Keep only the editor on the page."
+      lattice is an object
+        arrangement is "stack"
+        modules is an array
+          item is "example.studio.editor"
+        end array
+      end object
+    end object
+  end array
+end object

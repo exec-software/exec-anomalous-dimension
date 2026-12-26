@@ -8,9 +8,8 @@ object
     item is "permission"
   end array
   reach is an object
-    comment is "This dimension supplies names and shapes, not calls. What is proven is that the vocabulary matches what enforces it; what is specified is enforcement this kit does not perform and cannot promise."
+    comment is "Proven functions interpret local values. The five named links describe policy decisions made outside this kit."
     proven is an array
-      comment is "Names bound to the values the policy uses, and the local predicates a program can read before it asks."
       item is "link_name"
       item is "consequence_name"
       item is "unattended_may"
@@ -18,7 +17,6 @@ object
       item is "is_grantable"
     end array
     specified is an array
-      comment is "Enforced elsewhere, declared here only so a program can name what it is asking."
       item is "link_expose"
       item is "link_emit"
       item is "link_connect"
@@ -26,7 +24,6 @@ object
       item is "link_act"
     end array
     open is an array
-      comment is "What this dimension does NOT guarantee, so a developer knows the strength of what they build on. Deliberately says what not to rely on rather than how anything fails: this repository is public, and that detail belongs in the private records with the people who can fix it."
       item is "attendance alone is not a security boundary; use it to choose default behaviour, not as the only thing standing between an agent and something that cannot be undone"
       item is "a value arriving with no label is not thereby safe; if what you receive matters, require the label rather than inferring permission from its absence"
       item is "what a program was admitted as, and what admitted it, are not joined by this dimension"

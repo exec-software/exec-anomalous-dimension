@@ -1,19 +1,72 @@
-<!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
+<!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# code
+# Dimension contracts
 
-The project's own source. Everything the project is made of lives here;
-`.execute/` beside it is the runtime that builds and runs it, and nothing in
-`.execute/` is this project's source.
+The [catalog](kit/catalog) selects one exact rolling version per dimension
+for this kit. Each line contains a module name and a version separated by
+one space. An optional third field, `hosted`, requires the NIL host
+runtime and prevents freestanding object builds. Hosted reflection filters
+imported standard-library declarations by the compiler's source path.
+The catalog controls the CLI. The source archive separately includes
+the optional [HTML module](anomalous.html/readme.md) for a compatible
+Linux WebView host. Other unlisted directories are excluded.
 
-Layout inside is the project's to choose, and `execute project init` scaffolds
-it from the project type:
+Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
+Matrix imports the same module using `read everything from anomalous.warrant`,
+for example. C interop requires `open.h`. The kit builds in the ignored
+`build/` directory. The project toolchain lives under `.execute/`.
 
-- `nil-module` — a NIL, Ny or Matrix module or tool.
-- `matrix-app` — a Matrix application.
-- `existing` — an existing-language project, which gets the shims under
-  `.execute/libraries/` for C, Rust or Python.
+The dimension manifest describes the kit API. An [application declaration](anomalous.application/readme.md)
+separately describes a package that a host can discover and arrange.
+Use `./dimension reactor PACKAGE.nildata` to inspect that declaration.
 
-Built output never belongs here. Builds go to `.execute/toolchain/` when they
-are installed tools, and to an ignored `build/` directory otherwise.
+## Manifest v1
+
+[The document manifest](anomalous.document/dimension.nildata) is a complete
+example. Use NILData 1. The kit accepts up to 64 KiB per manifest and
+256 unique, single-line text entries per array.
+
+| Field | Contract |
+| --- | --- |
+| `schema` | `anomalous.dimension.v1` |
+| `name` | `anomalous.` followed by a lowercase identifier, matching its directory |
+| `title` | Nonblank, single-line text |
+| `version` | Exact `vN` or `vN-rc.M`, with positive whole numbers |
+| `opens` | One or more named subsystems |
+| `languages` | Consumers supported by this source module, `ny` or `matrix` or both |
+| `interop` | Empty or `c` |
+| `reach.proven` | Public functions exercised in the documented environment |
+| `reach.specified` | Names of operations or decisions without a callable implementation here |
+| `reach.comment` | Optional summary of the evidence and its scope |
+| `reach.open` | Optional array of limitations, each stated as a complete observation |
+
+The two reach lists are required and disjoint. Names use ASCII lowercase
+letters, digits and underscores and begin with a letter. Unknown fields
+are rejected. Keep comments on the reach object. NILData arrays accept
+only `item is …` entries.
+
+## Runtime reflection in Ny
+
+Compile [the reader](kit/manifest.ny) alongside your application with the
+NIL standard library. Pass manifest text and the expected module name to
+`open_dimension`. The caller chooses the source and checks the version
+against its own pin. The CLI does both using the kit catalog.
+
+Build the [reflection example](examples/reflect.ny) from the kit root.
+
+```sh
+mkdir -p build
+./dimension build code/examples/reflect.ny build/reflect.nil --reflect
+"$NIL_SDK/nilinterpreter" --no-ai build/reflect.nil
+```
+
+`describe()` returns a checked NILData snapshot. `reflect(name)` returns
+`proven`, `specified`, `unknown` or `closed`. Closing twice is harmless.
+Aliases see the same close, while independent opens stay valid. Treat
+handle fields as internal. Previously copied metadata remains ordinary data.
+
+This handle controls access to the snapshot. Statically compiled functions
+have their own lifetime. The [C rite adapter](anomalous.rite/open.h)
+also checks each call against a live host binding. Closing either kind
+of handle has no effect on kernel rights.

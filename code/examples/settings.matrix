@@ -1,0 +1,29 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.settings
+
+read everything from anomalous.settings
+
+main returns number begin paragraph
+    !!! The host owns the store and supplies two different bindings.
+    value store is new-settings-store with nothing
+    value scope is build settings-scope with
+        package-id being "org.example", module-id being "editor", context-id being "work"
+    value writer is bind-settings with store being store, scope being scope,
+        label being "preference", access being "read_write"
+    value reader is bind-settings with store being store, scope being scope,
+        label being "preference", access being "read"
+    value dark is text-setting with content being "dark"
+    value saved is write-setting with session being writer, property-name being "theme",
+        setting being dark, expected-version being 0
+    evaluate close-settings with session being writer
+    when saved.status does not equal "ok" then give 1 end when
+
+    value result is read-setting with session being reader, property-name being "theme"
+    evaluate close-settings with session being reader
+    when result.status does not equal "ok" then give 1 end when
+    when result.setting.kind does not equal "text" then give 1 end when
+    say "Editor theme is " plus result.setting.content plus "."
+    give 0
+end paragraph

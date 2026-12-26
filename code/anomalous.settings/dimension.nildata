@@ -1,0 +1,37 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.settings"
+  title is "Scoped application settings"
+  version is "v1-rc.1"
+  opens is an array
+    item is "settings"
+  end array
+  reach is an object
+    comment is "Hosted settings with optional durable snapshots for one trusted Linux host. Tested under the NIL interpreter."
+    proven is an array
+      item is "new_settings_store"
+      item is "open_persistent_settings"
+      item is "close_settings_store"
+      item is "bind_settings"
+      item is "close_settings"
+      item is "text_setting"
+      item is "integer_setting"
+      item is "boolean_setting"
+      item is "read_setting"
+      item is "write_setting"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host supplies identities, labels and access. This model cannot authenticate clients or isolate untrusted code."
+      item is "The hosted snapshot needs a private directory and a cooperating single writer. No native settings service, rollback protection or change journal is connected."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

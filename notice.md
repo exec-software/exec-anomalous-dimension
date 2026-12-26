@@ -3,7 +3,7 @@ SPDX-License-Identifier: MIT -->
 
 # Notices
 
-{project.title} is copyright (C) 2008 - 2026 Execute Software and is released
+Anomalous Dimension is copyright (C) 2008 - 2026 Execute Software and is released
 under the MIT licence in [`license`](license).
 
 This file is the attribution register for work made by others. Record a

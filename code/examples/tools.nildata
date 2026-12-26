@@ -1,0 +1,33 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "example.tools"
+  title is "Tools"
+  version is "1"
+  description is "Count words."
+  by is "Example"
+  modules is an array
+    item is an object
+      id is "example.tools.count"
+      discovery is an object
+        title is "Count"
+        description is "Count words."
+        keywords is an array
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "count"
+          takes is an object
+            body is an object
+              type is "string"
+              description is "The text to count."
+            end object
+          end object
+          gives is "number"
+          description is "Count words."
+        end object
+      end array
+    end object
+  end array
+end object

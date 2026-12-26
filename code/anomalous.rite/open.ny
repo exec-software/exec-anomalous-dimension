@@ -1,114 +1,87 @@
 module anomalous.rite
 
-# Opening the rite dimension.
-#
-# What a program writes to reach the kernel. Every one of these is declared
-# @interop("host") and supplied by the Anomalous side at load time -- none of
-# them is implemented here, and that is deliberate rather than unfinished.
-#
-# ## Why there are no ABI numbers in this file
-#
-# A program never names an operation number, a right bit or a payload kind.
-# Those exist, they are in `anomalous-abi`, and they are **ours and unstable**:
-# the three link operations took numbers 9, 10 and 11 this month, and the
-# payload-kind range widened from 0..=10 to 0..=15 in the same change. A kit
-# that published those numbers would be publishing a promise it has no
-# intention of keeping.
-#
-# So what the dimension supplies is the *ability to reach* the kernel, not
-# bindings to its layout. A program says `console_write("hello")` and the host
-# knows what that costs; if the numbering changes underneath, the program does
-# not. This is the same position the shipped Ny vessel takes, and it is the
-# whole reason a dimension is opened rather than linked.
-#
-# ## Rights are not requested here either
-#
-# Each of these requires a right, and a program does not ask for one -- it is
-# granted rights when it is admitted, by somebody who decided what it may do.
-# Calling without the right is refused by the kernel, which is the correct
-# place for that refusal and not something a declaration can soften.
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
 
-# --- The eight proven rites ------------------------------------------------
+# Ny and Matrix share these public functions. The private host symbols are
+# supplied by the native Ny vessel. It owns the mailbox and all ABI layout.
+# Importing this module grants no rights. The host and kernel still check them.
 
-# Write bounded text to the visible console. Returns what was committed, which
-# is not always what was offered: a program that cares should read it back.
 @interop("host")
-fn console_write(message: text) -> i64
+fn anomalous_rite_console_write(message: text) -> i64
 end fn
 
-# Consume one bounded physical-input event, as text.
 @interop("host")
-fn input_read() -> text
+fn anomalous_rite_input_read() -> text
 end fn
 
-# Terminate this task with an explicit status.
 @interop("host")
-fn task_exit(status: i64)
+fn anomalous_rite_yield() -> i64
 end fn
 
-# Yield the processor without transferring ownership or authority.
-#
-# Nothing about what ran while you were away is observable from here, by
-# design. Everything the program holds is exactly as it left it.
 @interop("host")
-fn task_yield()
+fn anomalous_rite_display_fill(x: i64, y: i64, width: i64, height: i64, colour: i64) -> i64
 end fn
 
-# Submit a bounded display update to an authorized surface.
 @interop("host")
-fn display_update(surface: i64, bytes: text) -> i64
+fn anomalous_rite_port_declare(endpoint_slot: i64, tags: i64) -> i64
 end fn
 
-# Consume one semantic action from one authorized private session route.
 @interop("host")
-fn session_input_read() -> text
+fn anomalous_rite_endpoint_send(bond_slot: i64, value: text) -> i64
 end fn
 
-# Submit one fixed copied semantic-surface snapshot to an authorized endpoint.
 @interop("host")
-fn semantic_surface_submit(endpoint: i64, snapshot: text) -> i64
+fn anomalous_rite_endpoint_receive(endpoint_slot: i64, purpose: i64) -> text
 end fn
 
-# Poll one fixed copied semantic-surface snapshot from an authorized endpoint.
-@interop("host")
-fn semantic_surface_read(endpoint: i64) -> text
+# Offer one nonempty, NUL-free message of at most 4056 bytes. The native
+# vessel traps on invalid length. On success it returns the committed count.
+pub fn console_write(message: text) -> i64
+    return anomalous_rite_console_write(message)
 end fn
 
-# --- The three link rites --------------------------------------------------
-#
-# Declared and performed by the kernel; not yet dispatched to from any shipped
-# vessel. A program written against these compiles and will refuse at run time
-# until the host side lands. Stated in `dimension.nildata` under
-# `reach.specified` so this is a known gap rather than a surprise.
-
-# Declare an export port, and what everything leaving through it carries.
-#
-# `emits` is the classification every value sent through this port will be
-# labelled with. It is checked against an exposure somebody else wrote: a
-# program may declare only within what it has been permitted to offer, so an
-# over-broad `emits` is refused rather than quietly narrowed.
-#
-# The circle this belongs to is never passed. The kernel takes it from the
-# caller, because a program naming its own circle is a program that can claim
-# to be another one.
-@interop("host")
-fn port_declare(endpoint: i64, emits: i64) -> i64
+# Wait for text on the authorized session route. The native host reuses
+# the storage on the next read. Consume or copy the text before then.
+pub fn session_input_read() -> text
+    return anomalous_rite_input_read()
 end fn
 
-# Send one bounded value through a bond.
-#
-# The classification that crosses is the **port's**, not the sender's claim
-# about it. A value carries what the port it left through said it carries, and
-# there is nowhere in the payload for a program to write its own label.
-@interop("host")
-fn endpoint_send(port: i64, endpoint: i64, value: text) -> i64
+# Resume with the number of times this vessel has yielded.
+pub fn task_yield() -> i64
+    return anomalous_rite_yield()
 end fn
 
-# Receive one bounded value, having stated what it is wanted for.
-#
-# `purpose` is answered against rules a person set. A refusal leaves the
-# message in the queue rather than consuming it, so a receiver that asks for
-# the wrong purpose has not destroyed what it could not read.
-@interop("host")
-fn endpoint_receive(endpoint: i64, purpose: i64) -> text
+# Fill a rectangle with 0x00RRGGBB on the vessel's display surface.
+# Returns the number of pixel bytes submitted or -1 for a malformed patch.
+pub fn display_fill(x: i64, y: i64, width: i64, height: i64, colour: i64) -> i64
+    # Bound each extent before the host multiplies them. A patch has
+    # room for at most 1338 RGB pixels even if its other extent is one.
+    if width > 1338 then
+        return -1
+    end if
+    if height > 1338 then
+        return -1
+    end if
+    return anomalous_rite_display_fill(x, y, width, height, colour)
+end fn
+
+# Declare the vessel's current export port within the exposure the host
+# has already admitted. A denial invalidates the previous port and returns
+# -1. Slot zero is a valid success.
+pub fn port_declare(endpoint_slot: i64, tags: i64) -> i64
+    return anomalous_rite_port_declare(endpoint_slot, tags)
+end fn
+
+# Send 1..32 printable ASCII bytes through the current port. Its declaration
+# supplies the label. Returns 1 on success and 0 on refusal or invalid text.
+pub fn endpoint_send(bond_slot: i64, message: text) -> i64
+    return anomalous_rite_endpoint_send(bond_slot, message)
+end fn
+
+# State a purpose in the unsigned 32-bit range. A denial returns empty
+# text and leaves the value queued. Consume or copy a nonempty delivery
+# before the next receive reuses its storage. Invalid purposes trap.
+pub fn endpoint_receive(endpoint_slot: i64, purpose: i64) -> text
+    return anomalous_rite_endpoint_receive(endpoint_slot, purpose)
 end fn

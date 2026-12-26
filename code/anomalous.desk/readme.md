@@ -6,8 +6,8 @@ SPDX-License-Identifier: MIT -->
 The Uniscreen is the single root desktop surface. Its tabs select a live desk.
 Read the selected application and its UNIBAR action from the same frame.
 
-**Source preview · v1-rc.1.** This optional module is outside the kit's
-pinned release catalog. [The manifest](dimension.nildata) records its
+**Hosted preview · v1-rc.1.** The kit includes this module in its pinned
+catalog. Use `./dimension show anomalous.desk` from the kit root. [The manifest](dimension.nildata) records its
 tested reach. It uses only the NIL standard library. The shell owns the
 live controls, authorization, action dispatch and storage.
 

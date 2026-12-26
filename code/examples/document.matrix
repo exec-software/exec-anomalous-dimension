@@ -1,0 +1,26 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.document
+
+read everything from anomalous.document
+
+main returns number begin paragraph
+    !!! A newer edit arrives while the submitted revision is in flight.
+    value pending is build save-snapshot with
+        document being 11, generation being 7, request being 1,
+        base-version being 3, revision being 2, content being "before"
+    value current is "after"
+    !!! In a real editor these fields come from an authenticated saved reply.
+    value echoed is build save-snapshot with
+        document being 11, generation being 7, request being 1,
+        base-version being 3, revision being 2, content being "before"
+    when not (valid-text with content being current) then give 1 end when
+    when matches-save with pending being pending, echoed being echoed, version being 4 then
+        when pending.content does not equal current then
+            say "Saved revision 2. Newer edits remain unsaved."
+            give 0
+        end when
+    end when
+    give 1
+end paragraph

@@ -1,0 +1,10 @@
+nildata 1
+object
+  schema is "nil.project.v1"
+  name is "workbench"
+  entry is "code/examples/workbench.ny"
+  includePaths is an array
+    item is "dimensions"
+  end array
+  outputDirectory is "build"
+end object

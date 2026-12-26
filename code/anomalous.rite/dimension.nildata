@@ -2,28 +2,34 @@ nildata 1
 object
   schema is "anomalous.dimension.v1"
   name is "anomalous.rite"
-  title is "Rites: what a program may ask the kernel to do"
+  title is "Kernel operations through the Ny vessel host"
   version is "v1"
   opens is an array
     item is "kernel"
   end array
   reach is an object
-    comment is "What a program can actually do today, as against what is declared."
+    comment is "Proven only in the fixed x86-64 Ny vessel fixture. The standalone interpreter supplies no vessel host."
     proven is an array
       item is "console_write"
-      item is "input_read"
-      item is "task_exit"
-      item is "task_yield"
-      item is "display_update"
       item is "session_input_read"
-      item is "semantic_surface_submit"
-      item is "semantic_surface_read"
-    end array
-    specified is an array
-      comment is "Declared in the ABI and performed by the kernel, not yet dispatched to from any shipped vessel. See exec-anomalous ADR 0176."
+      item is "task_yield"
+      item is "display_fill"
       item is "port_declare"
       item is "endpoint_send"
       item is "endpoint_receive"
+    end array
+    specified is an array
+      item is "input_read"
+      item is "task_exit"
+      item is "display_update"
+      item is "semantic_surface_submit"
+      item is "semantic_surface_read"
+    end array
+    open is an array
+      item is "A host binding does not grant the right to use it."
+      item is "The display binding fills a rectangle. It cannot submit an arbitrary pixel buffer."
+      item is "The input binding reads session text, not physical input."
+      item is "The host preconfigures the endpoints, bond and purpose rules. Link messages are 1 to 32 printable ASCII bytes."
     end array
   end object
   languages is an array

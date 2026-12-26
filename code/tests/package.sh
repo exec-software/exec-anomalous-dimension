@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
+# Package the working sources, including new dimensions before they are staged.
+set -euo pipefail
+export LC_ALL=C
+umask 022
+cd "$(dirname "$0")/../.."
+
+fail() { printf 'package: %s\n' "$*" >&2; exit 1; }
+root=$(git rev-parse --show-toplevel)
+[[ "$root" == "$(pwd -P)" ]] || fail "run in a kit checkout"
+[[ -f VERSION && ! -L VERSION ]] || fail "expected a regular VERSION"
+version=$(<VERSION)
+[[ "$version" =~ ^v[1-9][0-9]*(-rc\.[1-9][0-9]*)?$ ]] || fail "invalid VERSION"
+name="exec-anomalous-dimension-$version"
+[[ ! -L build ]] || fail "build must not be a symlink"
+mkdir -p build
+stage=$(mktemp -d build/package.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+
+# The installed SDK, local configuration and runtime checkouts are never
+# release inputs. Only shipped Execute sources come from the index.
+{
+    printf '%s\0' .editorconfig .gitattributes .gitignore VERSION dimension makefile \
+        setup.sh readme.md seed.md notice.md security.md contributing.md contributors.md license
+    git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
+        .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
+        .execute/toolchain/execute-project-graph
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings}.md docs/integrations.md code/readme.md \
+        code/kit/{catalog,cli.ny,manifest.ny,reactor.ny} code/bridges/lambda.ny \
+        code/examples/{studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
+        code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,workbench.sh,lambda.ny,lambda.sh} \
+        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
+        code/tests/{backend,c,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
+        code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
+        code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
+        code/anomalous.html/{readme.md,dimension.nildata,open.ny} \
+        code/anomalous.html/examples/{local.matrix,status.nyhtml} \
+        code/anomalous.html/tests/{browser.ny,browser.sh,contract.sh} \
+        code/tests/hivemind.sh code/tests/hivemind/{main.ny,author.py,review.hvb} \
+        code/anomalous.rite/vessel.h
+    while read -r unit pin profile extra || [[ -n $unit ]]; do
+        [[ $unit =~ ^anomalous\.[a-z][a-z0-9_]*$ && -n $pin && ( -z $profile || $profile == hosted ) && -z $extra ]] || fail "invalid catalog"
+        printf '%s\0' "code/$unit"/{open.ny,dimension.nildata,readme.md}
+        if [[ -e code/$unit/open.h ]]; then printf '%s\0' "code/$unit/open.h"; fi
+    done <code/kit/catalog
+} | sort -zu > "$stage/files"
+
+# Check ancestors too. A tracked directory may have been replaced locally.
+while IFS= read -r -d '' file; do
+    [[ -f "$file" ]] || fail "missing or non-regular input: $file"
+    path=$file
+    while :; do
+        [[ ! -L "$path" ]] || fail "symlink in input: $path"
+        [[ "$path" == */* ]] || break
+        path=${path%/*}
+    done
+done < "$stage/files"
+
+tar --create --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner \
+    --mode='u=rwX,go=rX' --hard-dereference --no-recursion --transform="s|^|$name/|" \
+    --null --files-from="$stage/files" | gzip -n > "$stage/archive"
+mv -fT "$stage/archive" "build/$name.tar.gz"
+printf '%s\n' "build/$name.tar.gz"
