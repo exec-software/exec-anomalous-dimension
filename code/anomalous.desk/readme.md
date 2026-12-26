@@ -41,6 +41,27 @@ when presenting an action. Compare both against the current strip before
 dispatch, even if the user has switched away and back to the same desk.
 The host must check authority again for the requested action.
 
+## Inspect a desk
+
+The host authorizes the caller and supplies the visible metadata.
+`inspect_desk(strip, revision, link_revision, shapes, ports, wires)` returns
+a detached `desk_snapshot` with the active tab, strip generation, page and
+link revisions, and copies of the three arrays in input order. All three
+counters must be nonnegative. An active desk can have no shapes.
+
+Each `desk_shape` has a unique `atom_id`. Several atoms may share a
+`card_id`. Supply both IDs, `module_id`, `package_id`, `title` and a short
+display `state` as nonblank text. The `selected` and `staged` flags describe
+the current view. `inspect_shape(snapshot, atom_id)` returns a fresh copy
+of that atom's metadata or an error for an unknown ID.
+
+Each `shape_port` belongs to a listed atom. Its nonblank `port_id` is unique
+within that atom. A `desk_wire` names both endpoints by atom and port ID.
+It runs from `"out"` to `"in"` with identical nonblank `content_type` names.
+An output can serve several inputs. Each input can have one source across
+connected and pending wires. A pending wire has `connected` set to false.
+Inspection carries no readings or access grants and never connects ports.
+
 ## UNIBAR snapshot
 
 Call `describe_unibar(strip, setting, layer)` with a `drawer_setting` and

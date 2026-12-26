@@ -152,3 +152,125 @@ pub fn system_inlay(id: text) -> Result<text, text>
     if id == "terminal" then return Result.Ok("Terminal") end if
     return Result.Error("Unknown system inlay")
 end fn
+
+# The host selects the metadata visible to this caller. A snapshot contains
+# no payload, grant, executable action or reference to a live control.
+pub struct desk_shape
+    card_id: text
+    atom_id: text
+    module_id: text
+    package_id: text
+    title: text
+    state: text
+    selected: bool
+    staged: bool
+end struct
+
+pub struct shape_port
+    atom_id: text
+    port_id: text
+    direction: text
+    content_type: text
+end struct
+
+pub struct desk_wire
+    source_atom: text
+    source_port: text
+    target_atom: text
+    target_port: text
+    connected: bool
+end struct
+
+pub struct desk_snapshot
+    tab: desk_tab
+    generation: i64
+    revision: i64
+    link_revision: i64
+    shapes: array<desk_shape>
+    ports: array<shape_port>
+    wires: array<desk_wire>
+end struct
+
+fn copy_shape(row: desk_shape) -> desk_shape
+    return desk_shape { card_id: row.card_id, atom_id: row.atom_id, module_id: row.module_id,
+        package_id: row.package_id, title: row.title, state: row.state,
+        selected: row.selected, staged: row.staged }
+end fn
+
+fn shape_index(rows: array<desk_shape>, atom: text) -> i64
+    let mut i: i64 = 0
+    while i < rows.len()
+        if rows[i].atom_id == atom then return i end if
+        i = i + 1
+    end while
+    return -1
+end fn
+
+fn port_index(rows: array<shape_port>, atom: text, port: text) -> i64
+    let mut i: i64 = 0
+    while i < rows.len()
+        if rows[i].atom_id == atom and rows[i].port_id == port then return i end if
+        i = i + 1
+    end while
+    return -1
+end fn
+
+pub fn inspect_desk(strip: desk_strip, revision: i64, link_revision: i64,
+        shapes: array<desk_shape>, ports: array<shape_port>, wires: array<desk_wire>)
+        -> Result<desk_snapshot, text>
+    if strip.generation < 0 or revision < 0 or link_revision < 0 then
+        return Result.Error("Negative desk generation or revision")
+    end if
+    let mut i: i64 = 0
+    while i < strip.tabs.len()
+        let id = strip.tabs[i].id
+        if is_blank(id) or position(strip, id) != i then return Result.Error("Invalid desk ID") end if
+        i = i + 1
+    end while
+    let active = active_desk(strip)
+    if active.is_error() then return Result.Error(active.unwrap_error()) end if
+    let atoms: array<desk_shape> = []
+    for row in shapes
+        if is_blank(row.card_id) or is_blank(row.atom_id) or is_blank(row.module_id)
+            or is_blank(row.package_id) or is_blank(row.title) or is_blank(row.state) then
+            return Result.Error("Incomplete shape metadata")
+        end if
+        if shape_index(atoms, row.atom_id) >= 0 then return Result.Error("Duplicate atom ID") end if
+        atoms.push(copy_shape(row))
+    end for
+    let endpoints: array<shape_port> = []
+    for port in ports
+        if shape_index(atoms, port.atom_id) < 0 or is_blank(port.port_id) or is_blank(port.content_type)
+            or (port.direction != "in" and port.direction != "out") then
+            return Result.Error("Invalid shape port")
+        end if
+        if port_index(endpoints, port.atom_id, port.port_id) >= 0 then return Result.Error("Duplicate port ID") end if
+        endpoints.push(shape_port { atom_id: port.atom_id, port_id: port.port_id,
+            direction: port.direction, content_type: port.content_type })
+    end for
+    let links: array<desk_wire> = []
+    for wire in wires
+        let source = port_index(endpoints, wire.source_atom, wire.source_port)
+        let target = port_index(endpoints, wire.target_atom, wire.target_port)
+        if source < 0 or target < 0 then return Result.Error("Unknown wire endpoint") end if
+        if endpoints[source].direction != "out" or endpoints[target].direction != "in"
+            or endpoints[source].content_type != endpoints[target].content_type then
+            return Result.Error("Incompatible wire endpoints")
+        end if
+        for link in links
+            if link.target_atom == wire.target_atom and link.target_port == wire.target_port then
+                return Result.Error("Duplicate wire input")
+            end if
+        end for
+        links.push(desk_wire { source_atom: wire.source_atom, source_port: wire.source_port,
+            target_atom: wire.target_atom, target_port: wire.target_port, connected: wire.connected })
+    end for
+    return Result.Ok(desk_snapshot { tab: active.unwrap(), generation: strip.generation,
+        revision: revision, link_revision: link_revision, shapes: atoms, ports: endpoints, wires: links })
+end fn
+
+pub fn inspect_shape(snapshot: desk_snapshot, atom_id: text) -> Result<desk_shape, text>
+    let index = shape_index(snapshot.shapes, atom_id)
+    if index < 0 then return Result.Error("Unknown atom ID") end if
+    return Result.Ok(copy_shape(snapshot.shapes[index]))
+end fn

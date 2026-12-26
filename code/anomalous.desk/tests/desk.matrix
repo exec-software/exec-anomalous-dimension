@@ -34,6 +34,35 @@ main returns number begin paragraph
     value unknown is describe-unibar with renamed, top, "Wiring"
     expect unknown.is-error with nothing
     expect (require-ok of text, text with (system-inlay with "settings"), "inlay") equals "Settings"
+    variable meter is build desk-shape with card-id being "panel", atom-id being "cpu",
+        module-id being "monitor.cpu", package-id being "monitor", title being "CPU",
+        state being "ready", selected being true, staged being false
+    value peak is build desk-shape with card-id being "panel", atom-id being "peak",
+        module-id being "signal.peak", package-id being "signal", title being "Peak",
+        state being "waiting", selected being false, staged being true
+    value shapes as array of desk-shape is [meter, peak]
+    value producer is build shape-port with atom-id being "cpu", port-id being "usage",
+        direction being "out", content-type being "usage.v1"
+    value receiver is build shape-port with atom-id being "peak", port-id being "usage",
+        direction being "in", content-type being "usage.v1"
+    value ports as array of shape-port is [producer, receiver]
+    value proposed is build desk-wire with source-atom being "cpu", source-port being "usage",
+        target-atom being "peak", target-port being "usage", connected being false
+    variable links as array of desk-wire is [proposed]
+    value snapshot is require-ok of desk-snapshot, text with
+        (inspect-desk with renamed, 7, 2, shapes, ports, links), "inspect"
+    set meter.title to "Edited after capture"
+    value captured is require-ok of desk-shape, text with (inspect-shape with snapshot, "cpu"), "lookup"
+    expect captured.title equals "CPU"
+    expect captured.selected
+    expect snapshot.tab.id equals "review"
+    expect snapshot.revision equals 7
+    expect snapshot.link-revision equals 2
+    value absent is inspect-shape with snapshot, "missing"
+    expect absent.is-error with nothing
+    append proposed to links
+    value repeated is inspect-desk with renamed, 7, 3, shapes, ports, links
+    expect repeated.is-error with nothing
     say "Matrix desk checks passed"
     give 0
 end paragraph

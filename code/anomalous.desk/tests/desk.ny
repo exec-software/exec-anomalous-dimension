@@ -58,6 +58,90 @@ fn test_unibar(strip: desk_strip, selected: desk_strip)
     end for
 end fn
 
+fn sample_shape(atom: text) -> desk_shape
+    return desk_shape { card_id: "panel", atom_id: atom, module_id: "tools." + atom,
+        package_id: "tools", title: "Meter", state: "ready", selected: true, staged: false }
+end fn
+
+fn sample_port(atom: text, direction: text) -> shape_port
+    return shape_port { atom_id: atom, port_id: "usage", direction: direction, content_type: "usage.v1" }
+end fn
+
+fn sample_link(source: text, target: text, connected: bool) -> desk_wire
+    return desk_wire { source_atom: source, source_port: "usage",
+        target_atom: target, target_port: "usage", connected: connected }
+end fn
+
+fn test_inspection(strip: desk_strip)
+    let shapes: array<desk_shape> = []
+    let ports: array<shape_port> = []
+    let wires: array<desk_wire> = []
+    check(inspect_desk(empty_strip(), 0, 0, shapes, ports, wires).is_error(), "no active desk")
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_ok(), "empty active desk")
+    check(inspect_desk(strip, -1, 0, shapes, ports, wires).is_error(), "negative revision")
+    check(inspect_desk(strip, 0, -1, shapes, ports, wires).is_error(), "negative link revision")
+    let stale = desk_strip { tabs: strip.tabs, active: strip.active, generation: -1 }
+    check(inspect_desk(stale, 0, 0, shapes, ports, wires).is_error(), "negative generation")
+
+    let producer = sample_shape("cpu")
+    shapes.push(producer)
+    shapes.push(sample_shape("peak"))
+    shapes.push(sample_shape("mean"))
+    shapes.push(sample_shape("memory"))
+    let output = sample_port("cpu", "out")
+    ports.push(output)
+    ports.push(sample_port("peak", "in"))
+    ports.push(sample_port("mean", "in"))
+    ports.push(sample_port("memory", "out"))
+    let first = sample_link("cpu", "peak", true)
+    wires.push(first)
+    wires.push(sample_link("cpu", "mean", false))
+    let snapshot = inspect_desk(strip, 7, 2, shapes, ports, wires).unwrap()
+    check(snapshot.generation == strip.generation and snapshot.tab.id == strip.active
+        and snapshot.revision == 7 and snapshot.link_revision == 2, "desk identity and revisions")
+    check(snapshot.shapes[0].card_id == snapshot.shapes[1].card_id and snapshot.wires[0].connected
+        and not snapshot.wires[1].connected, "multiple atoms on a card and shared source")
+    let copy = inspect_shape(snapshot, "cpu").unwrap()
+    copy.title = "Edited"
+    snapshot.tab.title = "Copy"
+    check(inspect_shape(snapshot, "cpu").unwrap().title == "Meter"
+        and active_desk(strip).unwrap().title == "Studio", "detached tab and lookup")
+    check(inspect_shape(snapshot, "absent").is_error(), "unknown atom")
+
+    producer.state = " "
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "blank display state")
+    producer.state = "idle"
+    producer.card_id = ""
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "missing card identity")
+    producer.card_id = "panel"
+    producer.atom_id = "peak"
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "duplicate atom")
+    producer.atom_id = "cpu"
+    output.direction = "in"
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "reversed direction")
+    output.direction = "out"
+    output.content_type = "usage.v2"
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "different named types")
+    output.content_type = "usage.v1"
+    first.target_port = "missing"
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "unknown endpoint")
+    first.target_port = "usage"
+    wires.push(sample_link("memory", "mean", true))
+    check(inspect_desk(strip, 0, 0, shapes, ports, wires).is_error(), "pending input already claimed")
+    let no_links: array<desk_wire> = []
+    output.atom_id = "ghost"
+    check(inspect_desk(strip, 0, 0, shapes, ports, no_links).is_error(), "orphan port")
+    output.atom_id = "cpu"
+    ports.push(sample_port("cpu", "in"))
+    check(inspect_desk(strip, 0, 0, shapes, ports, no_links).is_error(), "duplicate port identity")
+    shapes.push(sample_shape("extra"))
+    output.direction = "in"
+    first.connected = false
+    check(snapshot.shapes.len() == 4 and snapshot.ports.len() == 4 and snapshot.wires.len() == 2
+        and snapshot.shapes[0].state == "ready" and snapshot.ports[0].direction == "out"
+        and snapshot.wires[0].connected, "detached arrays and rows")
+end fn
+
 fn main() -> i64
     let empty = empty_strip()
     check(empty.generation == 0 and empty.active == "" and empty.tabs.len() == 0, "initial state")
@@ -92,6 +176,7 @@ fn main() -> i64
     check(selected.generation == 3 and selected.active == "home" and pair.active == "studio", "select by ID")
     check(active_desk(selected).unwrap().action_title == "", "previous action cleared")
     test_unibar(pair, selected)
+    test_inspection(pair)
     let named = rename_desk(selected, "studio", "Atelier λ").unwrap()
     check(named.generation == 4 and named.active == "home", "background rename")
     check(named.tabs[1].title == "Atelier λ" and selected.tabs[1].title == "Studio", "preserved title")
