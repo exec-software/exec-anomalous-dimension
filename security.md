@@ -11,7 +11,12 @@ Include the affected revision, the component involved, your platform, and a
 minimal reproduction. Do not test against another person's machine or
 infrastructure.
 
-## Specified behaviour that is not a vulnerability
+## Permission checks
+
+The [warrant module](code/anomalous.warrant/readme.md) helps an application
+interpret a decision. The host checks authority for each operation. A local
+prediction alone grants no access. Report any case in which a caller can
+use that prediction to bypass a host decision.
 
 - A manifest is descriptive. A program can author a different manifest
   or modify its local view. Host authorization must be independent of

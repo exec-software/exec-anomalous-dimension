@@ -1,12 +1,14 @@
-<!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+<!-- Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
 SPDX-License-Identifier: MIT -->
 
 # Anomalous Dimension
 
-The Anomalous application development kit lets Ny, Matrix and C developers
-build against named operations without depending on the kernel's binary
-layout. A **dimension** is a library you can inspect to see which operations
-have been exercised and which are still specifications.
+Dimension is the application development kit for
+[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix and
+C developers can use named operations and interpret permission decisions
+without hard-coding kernel operation numbers or binary layouts. Each
+**dimension** groups related interfaces, a manifest and a guide. The
+manifest distinguishes tested operations from specifications.
 
 **Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
@@ -38,7 +40,72 @@ To install a private copy of the SDK in this checkout, run
 `./setup.sh --offline` with `NIL_SDK` set. Setup checks the catalog and
 builds the bundled Execute project tool. Subsequent kit commands can run
 with `NIL_SDK` unset. The installed interpreter is
-`.execute/toolchain/nil-sdk/bin/nilinterpreter`.
+`.execute/toolchain/nil-sdk/bin/nilinterpreter`. The equivalent explicit setup
+command is `./setup.sh --no-clone --project-type nil-module`. Run
+`.execute/toolchain/execute/scripts/execute.sh --help` to see the Execute
+commands.
+
+## Try a permission check
+
+An unattended agent can rearrange a window, but starting a program requires
+approval. An application can check this rule before offering to queue a launch.
+
+With the [NIL SDK](https://github.com/exec-software/exec-nil-framework)
+installed, set `NIL_SDK` to the directory containing `nilcompiler` and
+`nilinterpreter`. From the repository root, create `build/` with
+`mkdir -p build` and save this example as `build/example.ny`.
+
+```ny
+module warrant_demo
+import anomalous.warrant
+
+fn main() -> i32
+    println(link_name(link_connect))
+    if not unattended_may(consequence_execute) then
+        println("Wait for approval")
+    end if
+    return 0
+end fn
+```
+
+Compile the example with the [warrant module](code/anomalous.warrant/open.ny)
+and run it locally. No Anomalous guest is required.
+
+```sh
+"$NIL_SDK/nilcompiler" --no-bundle -o build/example.nil \
+    code/anomalous.warrant/open.ny build/example.ny
+"$NIL_SDK/nilinterpreter" --no-ai --strict-bounds build/example.nil
+```
+
+```text
+connect
+Wait for approval
+```
+
+The result is a prediction. Only the host can grant permission. If the host
+refuses a request, display the verdict’s `because` field and offer its `remedy`
+when `is_grantable` returns true.
+
+## Build the interfaces
+
+To compile the rite and warrant modules as NIL libraries, run this from the
+repository root.
+
+```sh
+mkdir -p build
+for name in rite warrant; do
+    "$NIL_SDK/nilcompiler" --emit-library --emit-binary-nil --no-bundle \
+        -o "build/$name.nillib" "code/anomalous.$name/open.ny"
+done
+```
+
+The [rite declarations](code/anomalous.rite/open.ny) depend on host bindings.
+The [rite manifest](code/anomalous.rite/dimension.nildata) records seven
+operations exercised by the [QEMU fixture](docs/adr/0003-vessel-links.md),
+including `port_declare`, `endpoint_send` and `endpoint_receive`. The
+[warrant manifest](code/anomalous.warrant/dimension.nildata) records the
+limits of local checks. See [Choose a dimension](#choose-a-dimension) for
+Matrix and C support and the other modules.
 
 ## Build a package for Reactor
 
@@ -221,4 +288,7 @@ is available only for `.nil` output.
 - [Manifest contract and runtime reflection](code/readme.md)
 - [Design and qualification evidence](docs/adr/0001-verify-dimension-reach.md)
 - [Guest permission checks](docs/adr/0003-vessel-links.md) · [Settings recovery](docs/adr/0004-hosted-settings.md)
-- [Report a security issue](security.md) · [MIT license](license) · [Contributors](contributors.md)
+
+## Project information
+
+[Contributing](contributing.md) · [Report a security issue](security.md) · [Contributors](contributors.md) · [MIT license](license) · [Notices](notice.md)

@@ -25,6 +25,11 @@ Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
 Python 3, a C11 compiler and the NIL SDK described in [the quick start](readme.md).
 Packaging also needs a kit Git checkout, GNU tar and gzip.
 
+[Build the rite and warrant interfaces](readme.md#build-the-interfaces) with the NIL SDK.
+Run the [permission example](readme.md#try-a-permission-check) and compare
+the output with the two lines shown. For changes to host calls, report which
+operations you exercised on Anomalous.
+
 ```sh
 make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make check
