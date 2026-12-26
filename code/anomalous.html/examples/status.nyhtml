@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title><%= title %></title>
+<main>
+  <h1><%= title %></h1>
+  <% if detail %><p role="status"><%= detail %></p><% end %>
+</main>
+</html>

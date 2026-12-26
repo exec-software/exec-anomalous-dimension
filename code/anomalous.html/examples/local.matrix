@@ -1,0 +1,59 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book example.local_html
+read nil.std.core
+read nil.std.system.std_sys
+read nil.std.threading
+read everything from nilwebview
+read everything from anomalous.html
+
+!!! The host has already identified its own running service on this port.
+run receives control as html-control, port as number returns text begin paragraph
+    repeat while not control.terminal
+        consider poll-html with control
+            when Result.Error holding why then give why
+            when Result.Ok holding pending then consider pending
+                when Option.None then evaluate sleep-ms with 8
+                when Option.Some holding notice then consider notice.kind
+                    when EventKind.Ready then begin block
+                        consider load-local with control, port, "/?surface=lambda"
+                            when Result.Error holding why then give why
+                            when Result.Ok holding started then consider show-html with control
+                                when Result.Error holding why then give why
+                                when Result.Ok holding shown then say "Opening Lambda"
+                            end consider
+                        end consider
+                    end block
+                    when EventKind.NavigationFailed then give "Navigation failed"
+                    when EventKind.InitializationFailed then give "Initialization failed"
+                    when EventKind.ProviderFailed then give "Provider failed"
+                    when EventKind.CloseRequested then give ""
+                    when _ then evaluate sleep-ms with 1
+                end consider
+            end consider
+        end consider
+    end repeat
+    give "Control stopped"
+end paragraph
+
+main returns number begin paragraph
+    when (nil.std.system::arg_count with nothing) does not equal 2 then give 2 end when
+    value provider is nil.std.system::arg with 0
+    value port is (Convert.try-to-i64 with (nil.std.system::arg with 1)).unwrap-or with 0
+    consider open-html with provider, "Lambda", 1200, 780
+        when Result.Error holding why then begin block
+            say why
+            give 1
+        end block
+        when Result.Ok holding control then begin block
+            value problem is run with control, port
+            when (close-html with control).is-error with nothing then give 1 end when
+            when problem does not equal "" then
+                say problem
+                give 1
+            end when
+            give 0
+        end block
+    end consider
+end paragraph
