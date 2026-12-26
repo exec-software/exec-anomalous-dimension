@@ -11,9 +11,8 @@ They are not project documentation: a project's own docs live in its tree.
 
 - [`corporate/identity.md`](corporate/identity.md) — who Execute Software is,
   and the wording that every about or credits surface uses verbatim.
-- [`corporate/roster.md`](corporate/roster.md) — the canonical people and the
-  roles they are credited under. A project's `contributors.md` renders from
-  this; do not fix a credit in one project alone.
+- [`corporate/roster.md`](corporate/roster.md) — the names and groups used
+  in project contributor lists. Update the roster when the team changes.
 
 ## Licensing
 

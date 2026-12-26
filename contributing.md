@@ -120,9 +120,8 @@ with its text under [`licenses/`](licenses).
 
 Contributors are recognised in [`contributors.md`](contributors.md); you may add
 your preferred name to the community section when submitting a contribution.
-Company roles are drawn from
-[`.execute/pages/corporate/roster.md`](.execute/pages/corporate/roster.md) and
-are not edited per project.
+Use the [company roster](.execute/pages/corporate/roster.md) for team
+credits. List each person once by name.
 
 ## File naming
 

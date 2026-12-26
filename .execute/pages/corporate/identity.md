@@ -6,7 +6,7 @@ every shipped about or credits surface and in every repository's
 `CONTRIBUTORS.md`. Do not reword it per project.
 
 - **Founded trading period in copyright notices:** 2008 - 2026 (see
-  [`licensing.md`](licensing.md) for the exact notice line).
+  [`licensing.md`](../licensing/licensing.md) for the exact notice line).
 - **Legal/claiming entity in notices:** `Execute Software`.
 - **Default public licence:** MIT.
 
@@ -28,7 +28,7 @@ attribution files, not a hand-maintained second copy:
 | Surface section | Rendered from |
 | --- | --- |
 | "Made by Execute Software" and the family-owned line | this file |
-| Role credits, supporting team, special thanks | `CONTRIBUTORS.md` |
+| Core team, supporting team, special thanks | `CONTRIBUTORS.md` |
 | Third-party work, its authors and licences | `NOTICE.md` and `licenses/` |
 
 When a licence requires exact wording for an attribution, that wording is

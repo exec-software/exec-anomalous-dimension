@@ -15,6 +15,8 @@ Seven kernel operations have been exercised in the x86-64 Ny vessel
 (supervised service) under QEMU. The OS currently admits that specific
 fixture. There is no general application installer or production host.
 
+[Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
+
 ## Build your first program
 
 Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nil-framework)
