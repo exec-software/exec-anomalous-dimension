@@ -80,7 +80,8 @@ application host has been qualified.
   The [Lambda adapter](code/bridges/lambda.ny) constructs a real host
   catalogue and layout. It does not install an image or run a desktop.
 - `anomalous.desk` models tabs, UNIBAR metadata, drawer placement and
-  system inlays. `anomalous.html` is an optional Linux source preview.
+  system inlays. Its command catalogue supports search and shortcut
+  remapping. The host retains dispatch authority. `anomalous.html` is an optional Linux source preview.
 - `anomalous.admission` binds approvals and receipts to a revocable
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the

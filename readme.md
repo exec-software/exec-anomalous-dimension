@@ -82,6 +82,11 @@ the first attempt, including a refused attempt. Linux A2E can separately
 The kernel can also withdraw a right on a running supervised channel.
 There is no automatic connection between these hosts and kernel grants.
 
+The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
+lets a shell search action titles and keywords, show disabled commands
+and validate shortcut changes together. Resolve the enabled ID on the
+current desk and check authorization again before dispatch.
+
 ## Connect two cards
 
 ```sh
@@ -153,7 +158,7 @@ desktop and language checks.
 | --- | --- | --- |
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
-| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes, typed ports and wires, select desk tabs and resolve UNIBAR actions | Ny and Matrix · hosted preview |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
