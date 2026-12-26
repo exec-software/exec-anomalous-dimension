@@ -82,6 +82,20 @@ the first attempt, including a refused attempt. Linux A2E can separately
 The kernel can also withdraw a right on a running supervised channel.
 There is no automatic connection between these hosts and kernel grants.
 
+## Share one property with an assistant
+
+```sh
+./dimension reactor code/examples/studio.nildata theme
+make properties
+```
+
+Reactor finds the editor's public theme declaration. The Linux check
+runs a Ny host, a writer and a read-only assistant in separate processes.
+It checks sender credentials, a disconnected writer's queued edit, expiry
+and reopening a saved value with fresh authorization. See the
+[properties guide](code/anomalous.properties/readme.md) for the API,
+test policy and host responsibilities. This check uses Python 3 on Linux.
+
 ## Restore a desk in an external project
 
 [Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
@@ -125,7 +139,8 @@ desktop and language checks.
 | --- | --- | --- |
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
-| [anomalous.desk](code/anomalous.desk/readme.md) | Select desk tabs, inspect UNIBAR actions, place a drawer and resolve inlays | Ny and Matrix · hosted preview |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes, typed ports and wires, select desk tabs and resolve UNIBAR actions | Ny and Matrix · hosted preview |
+| [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
 | [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |

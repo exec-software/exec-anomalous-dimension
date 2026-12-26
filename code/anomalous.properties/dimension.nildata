@@ -1,0 +1,30 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.properties"
+  title is "Session-bound application properties"
+  version is "v1-rc.1"
+  opens is an array
+    item is "properties"
+  end array
+  reach is an object
+    comment is "A trusted host authorizes one declared property per binding and checks the live caller at each operation."
+    proven is an array
+      item is "open_property"
+      item is "read_property"
+      item is "write_property"
+      item is "close_property"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host must authenticate the channel, verify the package, authorize the property and supply a monotonic clock."
+      item is "Local preferences only. No transport, native service, automatic permission or executable admission is supplied."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+  end array
+  interop is an array
+  end array
+end object

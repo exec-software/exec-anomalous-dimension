@@ -66,8 +66,10 @@ The [test controller](../tests/fission_live.ny) shows the complete sequence.
    Supply an independent, opaque public tag unique across bindings, including
    restarts. Never derive it from private data. Both strings use 1–128 ASCII
    letters, digits, dots, underscores, colons or dashes, starting with a
-   letter or digit. Invalid bindings are closed. A tag equal to the provider
-   generation or a subject identifier is refused. The host owns uniqueness.
+   letter or digit. The generation and tag must differ from each other.
+   Neither may equal the principal, session, context, instance or target ID,
+   or the decimal text of the target revision. Invalid bindings are closed.
+   The host remains responsible for independent allocation and uniqueness.
 2. After authorization, call
    `issue_session_admission(session, source, rule, arguments, now, expires)`.
    Keep the returned request private. Check its verdict. Every issue attempt
@@ -91,6 +93,14 @@ The [test controller](../tests/fission_live.ny) shows the complete sequence.
    cancellation, policy change or replacement. This closes all aliases and
    invalidates the outstanding request and receipt. Start a fresh binding
    after reauthentication.
+
+## Check a session without spending an approval
+
+`admission_session_current(session, generation, subject)` checks the live
+host binding. A different provider generation closes the session.
+A subject mismatch returns false. A match grants no right by itself.
+[Application properties](../anomalous.properties/readme.md) use this
+check before each read or edit, with independent property policy.
 
 ## Limits
 

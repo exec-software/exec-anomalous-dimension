@@ -15,6 +15,7 @@ object
       item is "select_view"
       item is "compatible_ports"
       item is "plan_module"
+      item is "plan_property"
       item is "plan_port"
       item is "plan_invocation"
       item is "matches_arguments"

@@ -22,7 +22,7 @@ explicit.
 ## Checks
 
 Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
-a C11 compiler and the NIL SDK described in [the quick start](readme.md).
+Python 3, a C11 compiler and the NIL SDK described in [the quick start](readme.md).
 Packaging also needs a kit Git checkout, GNU tar and gzip.
 
 ```sh
@@ -49,6 +49,9 @@ git diff --check
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.
   See the [application guide](code/anomalous.application/readme.md).
+- `make properties` checks a staged Ny client and a private Linux host with
+  two separate senders. To also test the client as a native binary use
+  `DIMENSION_PROPERTIES_NATIVE=1` and an SDK with record array support.
 - `make admission` checks one-use approvals in Ny and Matrix. With a Linux
   SDK that lowers record arrays, set `DIMENSION_ADMISSION_NATIVE=1` for a
   native comparison. `make fission` reads the real package declaration.

@@ -16,7 +16,7 @@ Usage: dimension list
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
 
 Build with at least one dimension or --reflect for the runtime reader.
-Build and stage include admission's application and warrant dependencies.
+Build and stage include the selected dimensions' checked dependencies.
 Use full names such as anomalous.warrant. A .o is a freestanding x86-64
 vessel object. It still needs the Anomalous host and runtime to link.
 Set NIL_SDK to the directory containing nilcompiler and nilinterpreter.
@@ -94,20 +94,44 @@ for name in "$@"; do
     [[ ! -v direct[$name] ]] || fail "duplicate dimension: $name"
     direct[$name]=1
 done
-admission_imports=(anomalous.application anomalous.warrant)
 inspect=no
 if [[ $command == check || $command == build || $command == stage ]]; then
     inspect=yes
-    if [[ -v direct[anomalous.admission] ]]; then
-        for name in "${admission_imports[@]}"; do
-            if [[ ! -v direct[$name] ]]; then set -- "$@" "$name"; fi
+    # Resolve composites from the outside in. Explicit imports always win
+    # their original position and each dependency is included exactly once.
+    for composite in anomalous.properties anomalous.admission; do
+        [[ -v direct[$composite] ]] || continue
+        case "$composite" in
+            anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
+            anomalous.admission) dependencies=(anomalous.application anomalous.warrant) ;;
+        esac
+        for name in "${dependencies[@]}"; do
+            if [[ ! -v direct[$name] ]]; then
+                set -- "$@" "$name"
+                direct[$name]=1
+            fi
         done
-    fi
+    done
 fi
 
 mkdir -p build
 work=$(mktemp -d build/kit.XXXXXXXX)
-trap 'rm -rf -- "$work"' EXIT
+compact=
+cleanup() {
+    rm -rf -- "$work"
+    if [[ -n $compact ]]; then rm -rf -- "$compact"; fi
+}
+trap cleanup EXIT
+
+# Some compiler builds include absolute paths in a bounded reflection
+# report. Retry a truncated report using exact private copies with shorter
+# paths. The CLI still requires complete, semantically checked reflection.
+analyze_hosted() {
+    local root=$1 library=$2 output_file=$3 module=$4
+    "$sdk/nilcompiler" -I "$root" -I "$library" --analyze "$root/$module" |
+        jq -ce '.source as $source | {success, reflection: (.reflection |
+            .declarations |= map(select(.source_path == $source)))}' > "$output_file"
+}
 # Resolve kit imports ahead of user include paths. Pass the same files to
 # the compiler explicitly, so an imported dependency is never loaded twice.
 imports=$PWD/$work/imports
@@ -138,15 +162,23 @@ for name in "$@"; do
 done
 if [[ $inspect == yes ]]; then
     for name in "$@"; do
-        api_source=$imports/${name//./\/}.ny
+        relative=${name//./\/}.ny
+        api_source=$imports/$relative
         if [[ ${profiles[$name]} == hosted ]]; then
             # The compiler includes imported declarations. Reflect only the
             # primary source, keeping the compiler's success/truncation flags.
             command -v jq >/dev/null || fail "hosted API checks require jq"
-            "$sdk/nilcompiler" -I "$imports" -I "$sdk" --analyze "$api_source" |
-                jq -ce '.source as $source | {success, reflection: (.reflection |
-                    .declarations |= map(select(.source_path == $source)))}' >"$work/$name.json" ||
-                fail "$name: hosted analysis failed"
+            analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative" || fail "$name: hosted analysis failed"
+            if jq -e '.reflection.truncated == true' "$work/$name.json" >/dev/null; then
+                if [[ -z $compact ]]; then
+                    compact=$(mktemp -d "${TMPDIR:-/tmp}/dak.XXXXXXXX")
+                    compact=$(cd "$compact" && pwd -P)
+                    cp -R -- "$imports/anomalous" "$compact/"
+                    cp -RH -- "$sdk/nilstd" "$compact/nilstd"
+                fi
+                analyze_hosted "$compact" "$compact" "$work/$name.json" "$relative" ||
+                    fail "$name: compact hosted analysis failed"
+            fi
         else
             "$sdk/nilcompiler" --no-stdlib --analyze "$api_source" >"$work/$name.json" ||
                 fail "$name: analysis failed (run nilcompiler --analyze code/$name/open.ny for diagnostics)"
@@ -168,7 +200,7 @@ elif [[ $command == stage ]]; then
     # self-contained include tree without changing an existing dependency.
     parent=$(dirname -- "$destination")
     staged=$(mktemp -d "$parent/.dimension.XXXXXXXX")
-    trap 'rm -rf -- "$work" "$staged"' EXIT
+    trap 'cleanup; rm -rf -- "$staged"' EXIT
     mkdir "$staged/manifests"
     cp -- license notice.md "$staged/"
     cp -R -- "$imports/anomalous" "$staged/"
@@ -177,7 +209,7 @@ elif [[ $command == stage ]]; then
     done
     mv -nT -- "$staged" "$destination"
     [[ ! -d $staged ]] || fail "include directory already exists"
-    trap 'rm -rf -- "$work"' EXIT
+    trap cleanup EXIT
     printf 'Staged %s\n' "$destination"
 elif [[ $command == build ]]; then
     if (( $# )); then run_kit check >/dev/null; fi

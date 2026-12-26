@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-25
+## Working state on 2026-12-26
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -81,6 +81,10 @@ application host has been qualified.
   catalogue and layout. It does not install an image or run a desktop.
 - `anomalous.desk` models tabs, UNIBAR metadata, drawer placement and
   system inlays. `anomalous.html` is an optional Linux source preview.
+- `anomalous.admission` binds approvals and receipts to a revocable
+  session. `anomalous.properties` binds a declared preference to the same
+  session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
+  Linux process checks and the remaining authentication boundary.
 - `anomalous.settings` supports in-memory and durable settings on a trusted
   Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission

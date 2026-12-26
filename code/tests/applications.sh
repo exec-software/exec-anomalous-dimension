@@ -42,6 +42,10 @@ cp code/examples/studio.nildata "$work/my studio.nildata"
 grep -Fq 'view  edit (default)' "$work/menu"
 grep -Fq 'view  focus' "$work/menu"
 grep -Fq 'headless  example.studio.export' "$work/menu"
+grep -Fxq '    property  theme  string  Preferred writing theme.' "$work/menu"
+./dimension reactor code/examples/studio.nildata THEME >"$work/properties"
+grep -Fq 'card  example.studio.editor' "$work/properties"
+if grep -Eq 'studio.preview|studio.export' "$work/properties"; then exit 1; fi
 [[ $(grep -c '^  card  ' "$work/menu") == 2 ]]
 ./dimension reactor code/examples/studio.nildata PROOFREAD > "$work/hits"
 grep -Fq 'card  example.studio.preview' "$work/hits"

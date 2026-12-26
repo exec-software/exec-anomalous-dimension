@@ -130,15 +130,24 @@ fn check_invalidation(source: text)
     empty_denial(stale, use_export(stale, previous, source))
     refused_issue(stale, issue_session_admission(stale, source, export_rule(), args, 10, 20), source)
     require(not revoke_admission_session(stale), "wrong generation left session active")
+end fn
 
-    # The public receipt tag must never be the provider's generation.
-    let exposed = open_host("generation-1")
-    refused_issue(exposed, issue_session_admission(exposed, source, export_rule(), args, 10, 20), source)
-    let leaked = open_host("note-1")
-    refused_issue(leaked, issue_session_admission(leaked, source, export_rule(), args, 10, 20), source)
-    let invalid = open_host("")
-    refused_issue(invalid, issue_session_admission(invalid, source, export_rule(), args, 10, 20), source)
-    require(not revoke_admission_session(invalid), "invalid session was live")
+fn refused_binding(source: text, generation: text, tag: text)
+    let host = start_admission_session(writer("session-1", 3), generation, tag)
+    let request = issue_session_admission(host, source, export_rule(), new_object().unwrap(), 10, 20)
+    refused_issue(host, request, source)
+    require(not revoke_admission_session(host), "invalid session was live")
+end fn
+
+fn check_binding_ids(source: text)
+    refused_binding(source, "generation-1", "generation-1")
+    for id in ["", "writer", "session-1", "desk", "export-1", "note-1", "3"]
+        refused_binding(source, id, "audit-separate")
+        refused_binding(source, "generation-1", id)
+    end for
+    # Unrelated numeric identifiers are still valid.
+    let host = start_admission_session(writer("session-1", 3), "41", "42")
+    require(revoke_admission_session(host), "distinct binding IDs were refused")
 end fn
 
 fn check_session_boundary(source: text)
@@ -167,6 +176,7 @@ fn main() -> i32
     check_denial(source, writer("session-1", 3), 9)
     check_denial(source, writer("session-1", 3), 20)
     check_invalidation(source)
+    check_binding_ids(source)
     check_session_boundary(source)
     println("Hosted admission session and receipt checks passed")
     return 0

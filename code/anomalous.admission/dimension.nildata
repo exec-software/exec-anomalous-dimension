@@ -14,6 +14,7 @@ object
       item is "consume_admission"
       item is "revoke_admission"
       item is "start_admission_session"
+      item is "admission_session_current"
       item is "issue_session_admission"
       item is "consume_session_admission"
       item is "check_admission_receipt"

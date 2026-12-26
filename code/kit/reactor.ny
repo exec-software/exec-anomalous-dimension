@@ -44,6 +44,14 @@ fn main() -> i32
             let form = if appearance == "" then "headless" else appearance end if
             let discovery = field(block, "discovery")
             writeln("  " + form + "  " + id + "  " + label(discovery, "description"))
+            let specs = field(block, "properties")
+            let mut i: i64 = 0
+            while i < nil.std.nildata::size(specs).unwrap_or(0)
+                let key = object_key(specs, i).unwrap().unwrap()
+                let spec = field(specs, key)
+                writeln("    property  " + key + "  " + label(spec, "type") + "  " + label(spec, "description"))
+                i = i + 1
+            end while
             for verb in rows(block, "verbs")
                 writeln("    verb  " + label(verb, "id") + "  " + label(verb, "description"))
             end for

@@ -10,7 +10,11 @@ runtime and prevents freestanding object builds. Hosted reflection filters
 imported standard-library declarations by the compiler's source path.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
-The compiler resolves these checked sources ahead of project imports.
+`anomalous.properties` adds settings and admission, including admission's
+two dependencies. The compiler resolves these checked sources ahead of
+project imports. If a compiler truncates a hosted report, the CLI retries
+with the same sources and standard library under a short private path.
+An incomplete report still fails verification.
 The catalog controls the CLI. The source archive separately includes
 the optional [HTML module](anomalous.html/readme.md) for a compatible
 Linux WebView host. Other unlisted directories are excluded.

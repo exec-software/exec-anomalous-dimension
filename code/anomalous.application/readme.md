@@ -42,10 +42,11 @@ the function. The command below prints `3`.
 | Operation | Result |
 | --- | --- |
 | `open_application(source)` | A checked NILData value or an error. Reads data without loading code. |
-| `discover_modules(application, query)` | Stable IDs in declaration order. Search covers discovery text, keywords, verbs and port types. A package match includes all its modules. |
+| `discover_modules(application, query)` | Stable IDs in declaration order. Search covers discovery text, keywords, property names and descriptions, verbs and port types. A package match includes all its modules. |
 | `select_view(application, view_id)` | Named view or an error. Empty ID chooses the declared default, then the first view. A headless package has no implicit layout. |
 | `compatible_ports(producer, output_module, output_port, consumer, input_module, input_port)` | True for an output and an input with an exact type match, including across packages. |
 | `plan_module(application, module_id, context_id, instance_id)` | Package ID and version, module, context and instance IDs, surface, required capabilities and whether a port is needed. Works for modules that have no verbs. |
+| `plan_property(application, module_id, property_name, context_id, instance_id)` | The owning module plan, property name, type and public description. No stored value or permission. |
 | `plan_port(application, module_id, port_id, context_id, instance_id)` | The owning module plan plus the port ID, input or output direction and exact content type. |
 | `plan_invocation(application, module_id, verb_id, context_id, instance_id)` | Package, module, verb, context, instance, combined requirements, port requirement and result type. |
 | `matches_arguments(application, module_id, verb_id, arguments)` | True for an object with exactly the required keys and types. Pass an empty object for an argument-free verb. |
@@ -54,6 +55,14 @@ Pass the checked value from `open_application`. The host owns instance and
 context identity. Two placements of one block may share a context or use
 separate contexts. A context can also scope [settings](../anomalous.settings/readme.md).
 The host must obtain that scope independently of caller-supplied metadata.
+
+## Find a declared property
+
+`./dimension reactor code/examples/studio.nildata theme` finds the editor
+and prints the declaration of its `theme` string. Use `plan_property` with
+the owning module and a host-selected placement. The optional
+[properties dimension](../anomalous.properties/readme.md) checks that
+declaration against a separate host rule before using scoped settings.
 
 ## Plan a port-only card
 

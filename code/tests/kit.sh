@@ -94,6 +94,15 @@ kit=$PWD/dimension
     cmp saved.nil "my app.nil"
 )
 
+# Some SDKs bound the reflection report by its byte length. Exercise a
+# deeply nested library root and require a complete report after staging.
+deep="$work/installed/$(printf '%0160d' 0)/sdk"
+mkdir -p "$deep"
+cp -RH -- "$NIL_SDK/nilstd" "$deep/nilstd"
+for tool in nilcompiler nilinterpreter; do ln -s "$NIL_SDK/$tool" "$deep/$tool"; done
+NIL_SDK="$deep" ./dimension stage "$work/long-include" anomalous.properties >/dev/null
+cmp code/anomalous.properties/open.ny "$work/long-include/anomalous/properties.ny"
+
 # Exercise drift detection in a separate tree. No test rewrites a user file.
 cp dimension "$work/"
 mkdir -p "$work/code"

@@ -209,10 +209,15 @@ pub struct admission_receipt
     allowed: bool
 end struct
 
+fn valid_binding_id(subject: admission_subject, id: text) -> bool
+    return identity_part(id) and id != subject.principal_id and id != subject.session_id and
+        id != subject.context_id and id != subject.instance_id and id != subject.target_id and
+        id != Convert.i64_to_text(subject.target_generation)
+end fn
+
 pub fn start_admission_session(subject: admission_subject, generation: text, tag: text) -> admission_session
-    let valid = valid_subject(subject) and identity_part(generation) and identity_part(tag) and
-        tag != generation and tag != subject.principal_id and tag != subject.session_id and
-        tag != subject.context_id and tag != subject.instance_id and tag != subject.target_id
+    let valid = valid_subject(subject) and generation != tag and
+        valid_binding_id(subject, generation) and valid_binding_id(subject, tag)
     let pending = admission {
         source: "", subject: snapshot_subject(subject), module_id: "", verb_id: "",
         arguments: "", consequence: 0, issued: 0, expires: 0, live: false
@@ -232,6 +237,20 @@ pub fn revoke_admission_session(session: admission_session) -> bool
     held.generation = ""
     revoke_admission(held.pending)
     return active
+end fn
+
+# A host can bind other resources to the same authentication lifetime.
+# Resolving a binding neither issues nor consumes an action approval.
+fn current_generation(session: admission_session, generation: text) -> bool
+    if not session.active then return false end if
+    if generation == session.generation then return true end if
+    revoke_admission_session(session)
+    return false
+end fn
+
+pub fn admission_session_current(session: admission_session, generation: text,
+                                 subject: admission_subject) -> bool
+    return current_generation(session, generation) and same_subject(session.subject, subject)
 end fn
 
 # Replace the previous request even when preparing the new one fails.
@@ -262,11 +281,7 @@ pub fn consume_session_admission(session: admission_session, request: admission_
                                  now: i64, attended: bool) -> admission_receipt
     let empty = admission_receipt { tag: "", sequence: 0, allowed: false }
     let mut held = session
-    if not held.active then return empty end if
-    if held.generation != generation then
-        revoke_admission_session(held)
-        return empty
-    end if
+    if not current_generation(held, generation) then return empty end if
     if request.tag != held.tag or request.sequence != held.sequence or not held.pending.live then
         return empty
     end if

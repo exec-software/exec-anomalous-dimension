@@ -50,6 +50,10 @@ token, access mode, executing instance or grant.
 
 ## Consequences
 
+[ADR 0006](0006-application-properties.md) adds exact-property bindings
+and checks storage before serving a durable read or preflighting an
+associated object. Existing snapshots remain compatible.
+
 The host synchronizes a complete snapshot for each successful update.
 This suits a small set of preferences and costs more per write than a
 journal. The tradeoff keeps recovery independent of replay and compaction.

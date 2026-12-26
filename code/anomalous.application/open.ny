@@ -20,6 +20,13 @@ pub struct module_plan
     needs_port: bool
 end struct
 
+pub struct property_plan
+    owner: module_plan
+    property_name: text
+    value_type: text
+    description: text
+end struct
+
 pub struct port_plan
     owner: module_plan
     port_id: text
@@ -289,6 +296,13 @@ fn block_hit(block: Value, query: text) -> bool
     for word in texts(info, "keywords")
         if contains(to_lower(word), query) then return true end if
     end for
+    let specs = member(block, "properties")
+    let mut i: i64 = 0
+    while i < size(specs).unwrap_or(0)
+        let key = object_key(specs, i).unwrap().unwrap()
+        if contains(to_lower(key), query) or hit(member(specs, key), ["description"], query) then return true end if
+        i = i + 1
+    end while
     for verb in items(block, "verbs")
         if hit(verb, ["id", "description", "gives"], query) then return true end if
     end for
@@ -340,6 +354,21 @@ pub fn plan_module(application: Value, module_id: text, context_id: text,
         module_id: module_id, context_id: context_id, instance_id: instance_id,
         surface: string_at(block, "kind"), requires: texts(needs, "capabilities"),
         needs_port: bool_value(member(needs, "requiresPort")).unwrap_or(false)
+    })
+end fn
+
+# Resolve a public property declaration. No stored value or access mode
+# comes from a package, even when the host elects to persist this property.
+pub fn plan_property(application: Value, module_id: text, property_name: text,
+                     context_id: text, instance_id: text) -> Result<property_plan, text>
+    let owner = plan_module(application, module_id, context_id, instance_id)
+    if owner.is_error() then return Result.Error(owner.unwrap_error()) end if
+    let specs = member(named(application, "modules", module_id), "properties")
+    if not has(specs, property_name) then return Result.Error("unknown property") end if
+    let spec = member(specs, property_name)
+    return Result.Ok(property_plan {
+        owner: owner.unwrap(), property_name: property_name,
+        value_type: string_at(spec, "type"), description: string_at(spec, "description")
     })
 end fn
 
