@@ -103,6 +103,40 @@ for tool in nilcompiler nilinterpreter; do ln -s "$NIL_SDK/$tool" "$deep/$tool";
 NIL_SDK="$deep" ./dimension stage "$work/long-include" anomalous.properties >/dev/null
 cmp code/anomalous.properties/open.ny "$work/long-include/anomalous/properties.ny"
 
+# An SDK advertising primary reflection must actually provide a complete
+# primary report. A successful whole-program fallback would hide bad scope.
+probe="$work/reflection"
+mkdir "$probe"
+ln -s "$NIL_SDK/nilinterpreter" "$probe/nilinterpreter"
+ln -s "$NIL_SDK/nilstd" "$probe/nilstd"
+export REAL_COMPILER="$NIL_SDK/nilcompiler"
+cat >"$probe/nilcompiler" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $1 == --help ]]; then echo '[--reflection-primary]'; exit 0; fi
+if [[ " $* " == *" --reflection-primary "* ]]; then
+    # Simulate an inconsistent new compiler even on a legacy SDK.
+    args=()
+    for arg in "$@"; do
+        if [[ $arg != --reflection-primary ]]; then args+=("$arg"); fi
+    done
+    "$REAL_COMPILER" "${args[@]}" | jq -c '
+        .source as $unit |
+        .reflection.declarations |= map(select(.source_path == $unit)) |
+        .reflection.scope = "primary" | '"$CHANGE"
+else
+    exec "$REAL_COMPILER" "$@"
+fi
+SH
+chmod +x "$probe/nilcompiler"
+for change in 'del(.reflection.scope)' '.reflection.scope = "all"' '.reflection.declarations[0].source_path = "other"'; do
+    expect_error 'hosted analysis failed' env NIL_SDK="$probe" CHANGE="$change" ./dimension stage "$work/rejected" anomalous.desk
+done
+for field in '.reflection.truncated = true' '.reflection.semantic_checked = false' '.success = false'; do
+    expect_error 'expected complete, checked compiler reflection' env NIL_SDK="$probe" CHANGE="$field" ./dimension stage "$work/rejected" anomalous.desk
+done
+[[ ! -e $work/rejected ]]
+
 # Exercise drift detection in a separate tree. No test rewrites a user file.
 cp dimension "$work/"
 mkdir -p "$work/code"

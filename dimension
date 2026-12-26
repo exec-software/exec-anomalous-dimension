@@ -123,18 +123,31 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Some compiler builds include absolute paths in a bounded reflection
-# report. Retry a truncated report using exact private copies with shorter
-# paths. The CLI still requires complete, semantically checked reflection.
+# Detect support once. A primary report still checks every import. Never
+# retry a rejected or incomplete primary report with a weaker scope.
+primary=unknown
 analyze_hosted() {
-    local root=$1 library=$2 output_file=$3 module=$4
-    "$sdk/nilcompiler" -I "$root" -I "$library" --analyze "$root/$module" |
-        jq -ce '.source as $source | {success, reflection: (.reflection |
-            .declarations |= map(select(.source_path == $source)))}' > "$output_file"
+    local root=$1 library=$2 output_file=$3 module=$4 help
+    if [[ $primary == unknown ]]; then
+        help=$("$sdk/nilcompiler" --help 2>&1) || return 1
+        primary=no
+        if [[ $help == *--reflection-primary* ]]; then primary=yes; fi
+    fi
+    if [[ $primary == yes ]]; then
+        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze --reflection-primary "$root/$module" |
+            jq -ce --arg unit "$root/$module" '
+                select(.source == $unit and .reflection.scope == "primary" and
+                       all(.reflection.declarations[]; .source_path == $unit)) |
+                {success, reflection}' > "$output_file"
+    else
+        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze "$root/$module" |
+            jq -ce '.source as $source | {success, reflection: (.reflection |
+                .declarations |= map(select(.source_path == $source)))}' > "$output_file"
+    fi
 }
 # Resolve kit imports ahead of user include paths. Pass the same files to
 # the compiler explicitly, so an imported dependency is never loaded twice.
-imports=$PWD/$work/imports
+imports=$(pwd -P)/$work/imports
 if [[ $inspect == yes ]]; then mkdir -p "$imports/anomalous"; fi
 modules=()
 selected=()
@@ -165,11 +178,11 @@ if [[ $inspect == yes ]]; then
         relative=${name//./\/}.ny
         api_source=$imports/$relative
         if [[ ${profiles[$name]} == hosted ]]; then
-            # The compiler includes imported declarations. Reflect only the
-            # primary source, keeping the compiler's success/truncation flags.
+            # Older compilers may truncate a full report on long paths.
+            # Retry those only with byte-identical copies under a short root.
             command -v jq >/dev/null || fail "hosted API checks require jq"
             analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative" || fail "$name: hosted analysis failed"
-            if jq -e '.reflection.truncated == true' "$work/$name.json" >/dev/null; then
+            if [[ $primary == no ]] && jq -e '.reflection.truncated == true' "$work/$name.json" >/dev/null; then
                 if [[ -z $compact ]]; then
                     compact=$(mktemp -d "${TMPDIR:-/tmp}/dak.XXXXXXXX")
                     compact=$(cd "$compact" && pwd -P)
