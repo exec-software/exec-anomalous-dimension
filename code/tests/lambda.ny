@@ -4,7 +4,6 @@
 module tests.lambda
 
 import nil.std.core
-import nil.std.nildata
 import nil.std.system
 import anomalous.application
 import nil.std.io
@@ -37,12 +36,12 @@ fn check_consumers(monitor: text, next_app: text)
     require(card_type(dashboard, cpu) == "org.anomalous.monitor.cpu", "Monitor CPU")
     require(card_type(dashboard, edge(dashboard.page.card_next, cpu)) == "org.anomalous.monitor.memory", "Monitor memory")
     require(vec_length(search(metrics.catalogue, metrics.names, "processor")) == 1, "Monitor search")
-    let modules = object_get(metrics.declaration, "modules").unwrap().unwrap()
-    for i in [0, 1]
-        let card = array_get(modules, i as i64).unwrap().unwrap()
-        let needs = object_get(card, "requires").unwrap().unwrap()
-        let caps = object_get(needs, "capabilities").unwrap().unwrap()
-        require(text_value(array_get(caps, 0).unwrap().unwrap()).unwrap() == "system.metrics.read", "Monitor grant request")
+    for id in ["org.anomalous.monitor.cpu", "org.anomalous.monitor.memory"]
+        let output = plan_port(metrics.declaration, id, "usage", "review", "card-1").unwrap()
+        let owner = output.owner
+        require(owner.module_id == id and owner.surface == "card", "Monitor card identity")
+        require(owner.requires.len() == 1 and owner.requires[0] == "system.metrics.read", "Monitor grant request")
+        require(output.direction == "out" and output.content_type == "application/vnd.anomalous.usage-permille.v1", "Monitor output type")
     end for
 
     let next_package = open_lambda(next_app).unwrap()

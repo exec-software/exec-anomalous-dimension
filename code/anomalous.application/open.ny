@@ -9,6 +9,24 @@ import nil.std.text
 
 # Hosted declaration reader. The returned values are inspectable data, never
 # handles to code, a principal, or a kernel grant.
+pub struct module_plan
+    package_id: text
+    package_version: text
+    module_id: text
+    context_id: text
+    instance_id: text
+    surface: text
+    requires: array<text>
+    needs_port: bool
+end struct
+
+pub struct port_plan
+    owner: module_plan
+    port_id: text
+    direction: text
+    content_type: text
+end struct
+
 pub struct invocation
     package_id: text
     module_id: text
@@ -307,25 +325,53 @@ pub fn compatible_ports(producer: Value, output_module: text, output_port: text,
     return gives[0] != "" and gives[0] == takes[0]
 end fn
 
-# A host must still resolve the instance, authenticate the caller, check each
-# link and grant use in this context. Never treat this plan as that decision.
-pub fn plan_invocation(application: Value, module_id: text, verb_id: text,
-                       context_id: text, instance_id: text) -> Result<invocation, text>
+# Port-only cards and headless modules have the same identity. The host
+# must still resolve the edition, authenticate the caller and check grants.
+pub fn plan_module(application: Value, module_id: text, context_id: text,
+                   instance_id: text) -> Result<module_plan, text>
     let issue = check_package(application)
     if issue != "" then return Result.Error(issue) end if
     if not identifier(context_id) or not identifier(instance_id) then return Result.Error("invalid context or instance") end if
     let block = named(application, "modules", module_id)
-    let verb = named(block, "verbs", verb_id)
-    if string_at(verb, "id") == "" then return Result.Error("unknown module or verb") end if
+    if string_at(block, "id") == "" then return Result.Error("unknown module") end if
     let needs = member(block, "requires")
-    let mut claims = texts(needs, "capabilities")
+    return Result.Ok(module_plan {
+        package_id: string_at(application, "id"), package_version: string_at(application, "version"),
+        module_id: module_id, context_id: context_id, instance_id: instance_id,
+        surface: string_at(block, "kind"), requires: texts(needs, "capabilities"),
+        needs_port: bool_value(member(needs, "requiresPort")).unwrap_or(false)
+    })
+end fn
+
+# Port names are local to the owning module. No endpoint or bond is created.
+pub fn plan_port(application: Value, module_id: text, port_id: text,
+                 context_id: text, instance_id: text) -> Result<port_plan, text>
+    let owner = plan_module(application, module_id, context_id, instance_id)
+    if owner.is_error() then return Result.Error(owner.unwrap_error()) end if
+    let port = named(named(application, "modules", module_id), "ports", port_id)
+    if string_at(port, "id") == "" then return Result.Error("unknown port") end if
+    return Result.Ok(port_plan {
+        owner: owner.unwrap(), port_id: port_id, direction: string_at(port, "direction"),
+        content_type: texts(port, "accepts")[0]
+    })
+end fn
+
+# Each verb can add requirements to those of the enclosing module.
+pub fn plan_invocation(application: Value, module_id: text, verb_id: text,
+                       context_id: text, instance_id: text) -> Result<invocation, text>
+    let planned = plan_module(application, module_id, context_id, instance_id)
+    if planned.is_error() then return Result.Error(planned.unwrap_error()) end if
+    let owner = planned.unwrap()
+    let verb = named(named(application, "modules", module_id), "verbs", verb_id)
+    if string_at(verb, "id") == "" then return Result.Error("unknown module or verb") end if
+    let mut claims = owner.requires
     for claim in texts(verb, "requires")
         if not among(claims, claim) then claims.push(claim) end if
     end for
     return Result.Ok(invocation {
-        package_id: string_at(application, "id"), module_id: module_id, verb_id: verb_id,
+        package_id: owner.package_id, module_id: owner.module_id, verb_id: verb_id,
         context_id: context_id, instance_id: instance_id, requires: claims,
-        gives: string_at(verb, "gives"), needs_port: bool_value(member(needs, "requiresPort")).unwrap_or(false)
+        gives: string_at(verb, "gives"), needs_port: owner.needs_port
     })
 end fn
 
