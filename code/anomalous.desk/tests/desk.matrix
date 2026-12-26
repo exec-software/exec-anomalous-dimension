@@ -63,6 +63,24 @@ main returns number begin paragraph
     append proposed to links
     value repeated is inspect-desk with renamed, 7, 3, shapes, ports, links
     expect repeated.is-error with nothing
+    value open-panel is build desk-command with id being "open", title being "Open panel",
+        group being "Desktop", keywords being "drawer", enabled being true, key being 111, mods being 0
+    value find-panel is build desk-command with id being "find", title being "Find panel",
+        group being "Desktop", keywords being "search", enabled being false, key being 102, mods being 0
+    value catalogue as array of desk-command is [open-panel, find-panel]
+    value chosen-key is build desk-binding with id being "open", key being 112, mods being 2
+    value mappings as array of desk-binding is [chosen-key]
+    value effective is require-ok of array of desk-command, text with
+        (bind-commands with catalogue, mappings), "bindings"
+    expect (command-for with effective, 112, 2) equals "open"
+    expect (command-for with effective, 102, 0) equals ""
+    expect (shortcut-label with 112, 2) equals "Ctrl+P"
+    value matches is search-commands with effective, "DraW desK"
+    expect (command-for with matches, 112, 2) equals "open"
+    value conflict is build desk-binding with id being "open", key being 102, mods being 0
+    value collisions as array of desk-binding is [conflict]
+    value refused is bind-commands with catalogue, collisions
+    expect refused.is-error with nothing
     say "Matrix desk checks passed"
     give 0
 end paragraph

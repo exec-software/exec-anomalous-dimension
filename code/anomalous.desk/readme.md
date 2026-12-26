@@ -41,6 +41,36 @@ when presenting an action. Compare both against the current strip before
 dispatch, even if the user has switched away and back to the same desk.
 The host must check authority again for the requested action.
 
+## Commands and shortcuts
+
+Supply an ordered array of `desk_command` records. Each has a unique
+nonblank `id`, a nonblank `title`, a display `group`, search `keywords`,
+an `enabled` flag and a default shortcut (`key`, `mods`). The host owns
+the catalogue, checks permissions and dispatches the chosen command ID.
+
+| Call | Result |
+| --- | --- |
+| `bind_commands(commands, overrides)` | A detached catalogue with all requested bindings applied together, or an error |
+| `search_commands(commands, query)` | Detached matches, including disabled commands |
+| `command_for(commands, key, mods)` | The enabled command ID for that shortcut, or `""` |
+| `shortcut_label(key, mods)` | A display label such as `Ctrl+Shift+P`, or `""` for an unbound or unsupported shortcut |
+
+Each `desk_binding` matches one command by `id` and replaces its `key` and
+`mods`. Use the ASCII code of a lowercase letter, digit, slash or backtick.
+Add the modifier flags Shift (1), Ctrl (2), Alt (4) and Meta (8). Use
+`key = 0` and `mods = 0` to remove a binding. Ctrl and Alt together are
+unsupported. User overrides reserve bare slash for tooltips and
+`Ctrl+Shift+P` for recovering the command palette.
+
+Unknown or repeated override IDs and conflicting final shortcuts return
+an error. Disabled commands retain their shortcuts. Two commands can
+exchange shortcuts in a single call. The input arrays stay unchanged.
+
+Search matches every whitespace-separated word anywhere in the title,
+group or keywords, ignoring ASCII case. Exact titles come first, then
+title prefixes, then other matches. Each group keeps catalogue order.
+A blank query returns the whole catalogue.
+
 ## Inspect a desk
 
 The host authorizes the caller and supplies the visible metadata.
