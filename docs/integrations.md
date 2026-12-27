@@ -238,10 +238,14 @@ display must carry the new generation, layer and drawer placement without
 carrying forward the previous desk's guest action. Both roles distinguish
 a saved usage wire from a connected one, keep the snapshots independent
 and reject absent or mistyped endpoints. Both also check shortcut dispatch
-for enabled, disabled and reserved combinations. Keep remapping and
-search in the host. On the tested A2E snapshot, appending the Boolean
-binding flags and comparing characters during lowercasing failed at
-runtime. This check exercises metadata and command selection only. It
+for enabled, disabled and reserved combinations. A mixed-case search
+must find a disabled card without enabling it. Remapping a shortcut
+must keep the source rows unchanged and reject conflicting assignments.
+Use an A2E runtime with Boolean array append and character comparison
+support. Older development snapshots stopped in `bind_commands` or
+`search_commands` before completing those checks.
+
+This check exercises metadata and command selection only. It
 does not run the full host approval service, deliver a live value or
 admit Fission as a standalone A2E application. That path still requires
 support for the emitted NIL version, file access, regular expressions and

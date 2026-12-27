@@ -47,6 +47,17 @@ fn check_commands() -> i32
         keywords: status.keywords, enabled: true, key: 115, mods: 6 }
     if command_for([reserved], 115, 6) != "" then return 26 end if
     if command_for([control, status], 115, 2) != status.id then return 27 end if
+
+    let shortcut = desk_binding { id: status.id, key: 103, mods: 2 }
+    let mapped = bind_commands(rows, [shortcut]).unwrap()
+    if command_for(mapped, 103, 2) != status.id or command_for(mapped, 115, 2) != "" then return 28 end if
+    let hits = search_commands(mapped, "FIssion lifecycle")
+    if hits.len() != 1 or hits[0].id != control.id or hits[0].enabled then return 29 end if
+    let row = hits[0]
+    row.enabled = true
+    if command_for(mapped, 108, 2) != "" or status.key != 115 then return 30 end if
+    let duplicate = desk_binding { id: control.id, key: 103, mods: 2 }
+    if bind_commands(rows, [shortcut, duplicate]).is_ok() then return 31 end if
     return 0
 end fn
 
