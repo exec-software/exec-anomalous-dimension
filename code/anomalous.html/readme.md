@@ -3,9 +3,10 @@ SPDX-License-Identifier: MIT -->
 
 # anomalous.html
 
-Host application HTML, a rendered NYHTML template or a server-backed application
-in one native WebView. A page change reuses the same view and event queue.
-The host owns the server, its identity and its lifetime.
+Host HTML, a rendered NYHTML template, a local application or an explicit
+HTTP or HTTPS address in one native WebView. A page change reuses the same
+view and event queue. For local apps, the host owns the server, its identity
+and its lifetime.
 
 **Source preview · v1-rc.1.** This optional Dimension module uses the Linux
 GTK4 and WebKitGTK 6 provider. It is separate from the kit's pinned release
@@ -21,6 +22,7 @@ provide a WebKit surface. See the
 | `load_document(control, html)` | A trusted self-contained HTML string with no server origin | Native WebView |
 | `load_nyhtml(control, root, name, model)` | An application-owned template and a nil-web render context | Compiled or interpreted client, local render |
 | `load_local(control, port, route)` | An application with relative assets, cookies or same-origin API calls | Compiled or interpreted client, separate server |
+| `load_web(control, address)` | One web address approved by the host | Compiled or interpreted client, provider navigation |
 
 For Antimatter, verify the server's private readiness token first, then call
 `load_local(control, port, "/?surface=lambda")`. This selects Lambda for one
@@ -28,6 +30,34 @@ launch. Its JavaScript, static assets and API share the application's actual
 loopback origin. The control creates no second server or frame. The
 [Matrix example](examples/local.matrix) accepts a provider path and the port
 of a server the host already verified.
+
+## Open a web address
+
+After `Ready`, a browser such as Photon can call the following Ny API.
+
+```ny
+let started = load_web(view, address)
+if started.is_error() then return Result.Error(started.unwrap_error()) end if
+let operation = started.unwrap()
+```
+
+`load_web(view: html_control, address: text) -> Result<i64, text>` starts
+one operation in the existing view. Supply an absolute HTTP or HTTPS URL.
+The control folds the scheme to lowercase and leaves the rest for WebKit.
+It never invents a scheme or interprets a search query. The provider
+checks URI syntax and enforces its 1 MiB input limit. Relative paths,
+`about:blank`, file URLs, raw spaces, ASCII controls and backslashes
+are refused. A refusal before the operation starts leaves any pending
+operation intact. An accepted load may still fail.
+
+Continue polling. Only a matching `NavigationCompleted` or
+`NavigationFailed` ends that load. A redirect may report both
+`NavigationRequested` and a cancellation of the original operation.
+Wait for both before deciding whether to follow. A clicked link can
+also produce a request while there is no pending load. The destination
+is a JSON string in `event.payload_json`. Decode it as data, apply
+the host's own policy and call `load_web` again only if approved.
+Ignoring a request leaves it blocked. See [ADR 0010](../../docs/adr/0010-explicit-web-navigation.md).
 
 ## Lifecycle
 
@@ -93,16 +123,18 @@ Run these commands from the kit root with the host SDK and provider selected.
 ```sh
 export NIL_SDK=/absolute/path/to/host-sdk
 export NILWEBVIEW_PROVIDER=/absolute/path/to/libnilwebview.so
-code/anomalous.html/tests/contract.sh
-code/anomalous.html/tests/browser.sh
+make html
 ```
 
 The contract check uses jq and the kit's manifest reader to compare this
 module's checked exports with its manifest. It compiles the Matrix client
-to a native executable. The browser check needs a graphical session or
-`xvfb-run -a`. It verifies the live DOM, escaped Unicode text, window reuse,
-rejected loads, closing during a load, container reuse and parent teardown
-in the VM and in a separately assembled native client.
+to a native executable. The browser check needs Python 3, OpenSSL and
+a graphical session. For an isolated display use
+`xvfb-run -a dbus-run-session -- make html`. The check uses temporary
+loopback servers and contacts no public sites. It verifies HTTP request
+order, redirect cancellation, refusal of an untrusted TLS certificate,
+the live DOM, escaped Unicode, overlapping loads, closing during a load,
+container reuse and parent teardown in the VM and a native client.
 
 To build the Matrix client directly, run the following from the same directory.
 

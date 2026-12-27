@@ -21,11 +21,11 @@ trap 'rm -rf "$out"' EXIT
     "$here/../open.ny" "$here/browser.ny"
 cd "$out"
 run_browser() {
-    "$@" "$NILWEBVIEW_PROVIDER" "$here/../examples" > result
+    python3 -IB "$here/loopback.py" "$@" "$NILWEBVIEW_PROVIDER" "$here/../examples" > result || { cat result; return 1; }
     cat result
     grep -Fxq 'Standalone and embedded HTML and NYHTML browser checks passed' result
 }
-run_browser "$sdk/nilinterpreter" --no-ai browser.nil --
+run_browser "$sdk/nilinterpreter" --no-ai --strict-bounds browser.nil --
 "$sdk/nilassembler" -o browser.o browser.nil
 "$sdk/nillinker" -o browser.native browser.o
 run_browser ./browser.native

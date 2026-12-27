@@ -261,6 +261,7 @@ desktop and language checks.
 | [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
 
 The optional [anomalous.html](code/anomalous.html/readme.md) source preview
+can open explicit HTTP and HTTPS addresses through `load_web`. It
 requires a separate Linux host SDK, WebView provider and web sources.
 Its dependencies are outside the pinned catalog.
 

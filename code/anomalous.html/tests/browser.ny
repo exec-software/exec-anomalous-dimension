@@ -75,7 +75,89 @@ fn check_loopback()
     check(local_address(80, "/λ\nb").is_error(), "control byte after UTF-8")
 end fn
 
-fn check_mount(provider: text, root: text)
+fn check_request(event: nilwebview::Event, destination: text)
+    check(event.operation.is_none(), "page request has no host operation")
+    check(event.payload_json == "\"" + destination + "\"", "requested destination")
+end fn
+
+fn check_web(view: html_control, port: i64, secure: text)
+    let base = local_address(port, "/").unwrap()
+    let host = "127.0.0.1:" + Convert.i64_to_text(port)
+    let first = load_web(view, "hTTp://" + host + "/Start?q=A%20B#Keep").unwrap()
+    check(load_web(view, base + "overlap").is_error(), "web overlap")
+    check(load_document(view, "overlap").is_error(), "inline overlap")
+    check(load_local(view, port, "/overlap").is_error(), "local overlap")
+    check(view.pending == first, "overlap preserved the original operation")
+    loaded(view, first)
+    check_dom(view, "return document.title==='Photon' && location.pathname==='/Start' && location.search==='?q=A%20B' && location.hash==='#Keep';", "explicit HTTP page")
+
+    let redirect = load_web(view, base + "redirect").unwrap()
+    let mut requested = false
+    let mut cancelled = false
+    while not requested or not cancelled
+        let event = next_event(view)
+        match event.kind
+            nilwebview::EventKind.NavigationRequested ->
+                check(not requested, "duplicate redirect")
+                check_request(event, base + "follow")
+                if not cancelled then check(view.pending == redirect, "request completed a load") end if
+                requested = true
+            nilwebview::EventKind.NavigationFailed ->
+                check(not cancelled, "duplicate cancellation")
+                check_operation(view, event, redirect)
+                match event.failure_kind
+                    FailureKind.Cancelled -> cancelled = true
+                    _ -> panic("Expected redirect cancellation")
+                end match
+            _ -> panic("Unexpected redirect event: " + event.detail)
+        end match
+    end while
+    check(view.pending == 0 and not view.terminal, "redirect released control")
+    loaded(view, load_local(view, port, "/local").unwrap())
+    check_dom(view, "return location.pathname==='/local';", "local after redirect")
+    loaded(view, load_web(view, base + "follow").unwrap())
+    check_dom(view, "return location.pathname==='/follow';", "explicit redirect approval")
+
+    let tls = load_web(view, secure + "/untrusted").unwrap()
+    check(tls > 0 and view.pending == tls, "HTTPS started")
+    let failure = next_event(view)
+    check_operation(view, failure, tls)
+    match failure.kind
+        nilwebview::EventKind.NavigationFailed -> check(view.pending == 0 and not view.terminal, "TLS failure released control")
+        _ -> panic("Expected untrusted TLS refusal")
+    end match
+    loaded(view, load_document(view, "<title>Recovered</title>").unwrap())
+    check_dom(view, "return document.title==='Recovered';", "new load after TLS refusal")
+end fn
+
+fn check_embedded_web(child: html_control, base: text)
+    loaded(child, load_web(child, base + "embedded").unwrap())
+    # A link in a mounted app asks the host. It never changes the document.
+    let script = evaluate_function(child.surface, "document.querySelector('a').click(); return true;").unwrap()
+    # A provider-owned script operation also blocks navigation. A synchronous
+    # provider refusal must leave the control's document slot empty.
+    check(load_web(child, base + "overlap").is_error() and child.pending == 0, "provider busy")
+    let mut requested = false
+    let mut clicked = false
+    while not requested or not clicked
+        let event = next_event(child)
+        match event.kind
+            nilwebview::EventKind.NavigationRequested ->
+                check(not requested, "duplicate link request")
+                check_request(event, base + "page-request")
+                requested = true
+            nilwebview::EventKind.ScriptCompleted ->
+                check_operation(child, event, script.id)
+                check(not clicked and event.payload_json == "true", "click dispatched once")
+                clicked = true
+            _ -> panic("Unexpected link event: " + event.detail)
+        end match
+    end while
+    check(child.pending == 0 and not child.terminal, "page request started no operation")
+    check_dom(child, "return location.pathname==='/embedded';", "link retained embedded page")
+end fn
+
+fn check_mount(provider: text, root: text, base: text)
     let host = nil.std.ui::create_window("Dimension HTML slot", 720, 540).unwrap()
     let parent = window_root(host)
     let column = create_column(parent).unwrap()
@@ -95,6 +177,7 @@ fn check_mount(provider: text, root: text)
     let model = with_value(title, "detail", "Mounted")
     loaded(child, load_nyhtml(child, root, "status.nyhtml", model).unwrap())
     check_dom(child, "return document.title==='A child <view>' && innerWidth>0;", "mounted NYHTML")
+    check_embedded_web(child, base)
     check(close_html(child).unwrap(), "close child, keep host")
     let replacement = mount_html(provider, slot).unwrap()
     check(replacement.surface.handle != child.surface.handle, "fresh child identity")
@@ -103,6 +186,7 @@ fn check_mount(provider: text, root: text)
     check(load_document(replacement, "<p>Pending</p>").is_ok(), "load during removal")
     check(destroy_widget(column).unwrap(), "remove ancestor during load")
     check(poll_html(replacement).is_error(), "destroyed descendant cannot be polled")
+    check(load_web(replacement, base).is_error(), "terminal child web load")
     check(mount_html(provider, slot).is_error(), "retired UI handle")
     let last = create_column(parent).unwrap()
     let final_view = mount_html(provider, last).unwrap()
@@ -113,11 +197,15 @@ end fn
 fn main() -> i32
     check_loopback()
     let root = nil.std.system::arg(1)
+    let port = Convert.try_to_i64(nil.std.system::arg(2)).unwrap()
+    let base = local_address(port, "/").unwrap()
+    let secure = nil.std.system::arg(3)
     let view = open_html(nil.std.system::arg(0), "Anomalous HTML checks", 640, 480).unwrap()
     let handle = view.surface.handle
     check(not view.ready and not view.closed and view.pending == 0, "initializing")
     check(show_html(view).is_error(), "show before ready")
     check(load_document(view, "<p>Too soon</p>").is_error(), "load before ready")
+    check(load_web(view, base).is_error() and view.pending == 0, "web before ready")
     let first = next_event(view)
     match first.kind
         nilwebview::EventKind.Ready -> check(view.ready, "ready event enables loading")
@@ -127,6 +215,7 @@ fn main() -> i32
 
     let plain = load_document(view, "<!doctype html><h1>Inline content</h1>").unwrap()
     check(load_document(view, "<p>Overlap</p>").is_error(), "overlapping document")
+    check(load_web(view, base).is_error() and view.pending == plain, "web during inline load")
     loaded(view, plain)
     check_dom(view, "return document.querySelector('h1').textContent === 'Inline content';", "plain HTML")
 
@@ -146,18 +235,27 @@ fn main() -> i32
     check(load_nyhtml(view, root, "missing.nyhtml", model).is_error(), "missing template")
     check(load_nyhtml(view, root, "../status.nyhtml", model).is_error(), "template traversal")
     check(load_local(view, 80, "//127.0.0.1/").is_error(), "refused local route")
+    for invalid in ["", "relative", "//127.0.0.1/", "about:blank", "file:///tmp/index.html",
+                    "data:text/plain,hi", "javascript:void(0)", "http://", "https://", "http:///empty",
+                    "http://:80/", "https://?q=1", "https://#empty", base + "bad path",
+                    base + "a\nb", base + "a\\b"]
+        check(load_web(view, invalid).is_error(), "refused web address")
+    end for
     check(view.pending == 0 and not view.terminal, "refusals do not start navigation")
     check_dom(view, "return window.savedHeading === document.querySelector('h1');", "original DOM retained")
 
-    let last = load_document(view, "<p>Closing</p>").unwrap()
+    check_web(view, port, secure)
+    check(view.surface.handle == handle, "all loads reused the window")
+    let last = load_web(view, secure + "/closing").unwrap()
     check(view.pending == last, "new load after refusal")
     check(close_html(view).unwrap(), "close with a pending navigation")
     check(view.closed and not view.ready and view.pending == 0, "closed state")
     check(poll_html(view).is_error(), "poll after close")
     check(show_html(view).is_error(), "show after close")
     check(load_document(view, "<p>Closed</p>").is_error(), "load after close")
+    check(load_web(view, base).is_error() and view.pending == 0, "web after close")
     check(close_html(view).unwrap(), "idempotent close")
-    check_mount(nil.std.system::arg(0), root)
+    check_mount(nil.std.system::arg(0), root, base)
     println("Standalone and embedded HTML and NYHTML browser checks passed")
     return 0
 end fn
