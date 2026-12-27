@@ -23,6 +23,10 @@ It does not check an installation. Use `./dimension reactor` with the
 same declaration for the full package inventory, including headless
 modules, properties and verbs.
 
+For a persistent menu, use [the inventory host](../anomalous.inventory/readme.md)
+to open a verified catalogue and retire it on replacement. The following
+sequence also works with a host that manages its own installations.
+
 ## Build the menu
 
 Keep the catalogue and palette objects inside the trusted Ny host.

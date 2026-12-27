@@ -101,6 +101,37 @@ commands, creates a profile and places Monitor on Signal's desk. Undo
 and redo must each cover the entire change. The test runs in memory
 with a temporary home and no connection to the running desktop.
 
+## Installed applications
+
+```sh
+make inventory
+FISSION_PREFIX=/path/to/packaged/fission make fission-inventory
+ANOMALOUS_ROOT=/path/to/exec-anomalous make program-inventory
+# Optional native comparison with a matched Linux LLVM SDK in NIL_SDK
+FISSION_PREFIX=/path/to/packaged/fission DIMENSION_INVENTORY_NATIVE=1 make inventory fission-inventory
+ANOMALOUS_ROOT=/path/to/exec-anomalous DIMENSION_INVENTORY_NATIVE=1 make program-inventory
+```
+
+The [host API](../code/anomalous.inventory/readme.md) persists a scoped
+set of object references. The [Fission example](../code/examples/fission_inventory.ny)
+uses a trusted Linux package with `lib/fission` under its prefix. The
+test copies 15 specified regular files to private storage, measures their
+relative names and bytes, and checks a relocation and a change to
+`machine.py` alone. It resolves four commands and a two-card view, then
+simulates an attended status read and checks replay and revocation.
+This test never runs the supplied Fission code. Measure all inputs to a
+real launch under the provider's own policy.
+
+The Anomalous check archives revision `18bd5294917f679be1d54a33a4f8db0e14178bd0`
+by default. Set `ANOMALOUS_REVISION` to select a different compatible
+commit. It needs the OS toolchain, cached Cargo dependencies and `jq`.
+The OS inspector refuses the unsigned console fixture under an empty
+service ceiling. With `console_write` it supplies an image measurement and
+a service decision. A fixed host mapping checks that requirement against
+a headless declaration before activation and on restart. The image digest
+alone cannot approve publication. The example contributes no placement
+commands and the inspector reports no execution.
+
 ## Native Uniscreen controls
 
 ```sh

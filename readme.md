@@ -137,6 +137,22 @@ The [Matrix example](code/examples/settings.matrix) keeps settings in
 memory. A trusted Linux host can also opt into
 [durable settings](code/anomalous.settings/readme.md).
 
+## Keep applications available across restarts
+
+Use the [inventory API](code/anomalous.inventory/readme.md) inside a trusted
+Linux host. Review a complete set of builds, publish the change and recheck
+the objects before restoring a menu. Updating a build retires old menus
+and inventory-bound approvals, even when the public version stays the same.
+
+```sh
+make inventory
+./dimension stage build/inventory-include anomalous.inventory
+```
+
+After the host closes an existing inventory, use
+`./dimension inventory DIRECTORY SCOPE_ID` to list its saved references.
+Inspection never launches a program or grants an action.
+
 ## Authorize a hosted action
 
 A trusted host can approve **one use of one verb** for a principal, session,
@@ -234,6 +250,7 @@ desktop and language checks.
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |

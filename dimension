@@ -13,6 +13,7 @@ Usage: dimension list
        dimension stage NEW_INCLUDE_DIRECTORY NAME [NAME ...]
        dimension reactor PACKAGE.nildata [SEARCH]
        dimension palette PACKAGE.nildata [SEARCH]
+       dimension inventory DIRECTORY SCOPE_ID
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
 
@@ -40,6 +41,13 @@ case "$command" in
         shift
         [[ $destination == /* ]] || destination=$PWD/$destination
         [[ ! -e $destination && ! -L $destination ]] || fail "include directory already exists"
+        ;;
+    inventory)
+        [[ $# == 2 && -n $1 && -n $2 ]] || bad_usage
+        directory=$1
+        [[ $directory == /* ]] || directory=$PWD/$directory
+        scope=$2
+        set -- anomalous.inventory
         ;;
     reactor|palette)
         [[ $# == 1 || $# == 2 ]] || bad_usage
@@ -96,13 +104,14 @@ for name in "$@"; do
     direct[$name]=1
 done
 inspect=no
-if [[ $command == check || $command == build || $command == stage || $command == palette ]]; then
+if [[ $command == check || $command == build || $command == stage || $command == inventory || $command == palette ]]; then
     inspect=yes
     # Resolve composites from the outside in. Explicit imports always win
     # their original position and each dependency is included exactly once.
-    for composite in anomalous.reactor anomalous.wiring anomalous.properties anomalous.admission; do
+    for composite in anomalous.inventory anomalous.reactor anomalous.wiring anomalous.properties anomalous.admission; do
         [[ -v direct[$composite] ]] || continue
         case "$composite" in
+            anomalous.inventory) dependencies=(anomalous.reactor anomalous.admission) ;;
             anomalous.reactor) dependencies=(anomalous.application anomalous.desk) ;;
             anomalous.wiring) dependencies=(anomalous.admission anomalous.desk) ;;
             anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
@@ -210,6 +219,10 @@ if [[ $command == reactor ]]; then
     "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/reactor.nil" \
         code/kit/reactor.ny code/kit/manifest.ny "${modules[@]}"
     "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/reactor.nil" -- "$declaration" "$query"
+elif [[ $command == inventory ]]; then
+    run_kit check >/dev/null
+    "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/inventory.nil" code/kit/inventory.ny "${modules[@]}"
+    "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/inventory.nil" -- "$directory" "$scope"
 elif [[ $command == palette ]]; then
     run_kit check >/dev/null
     "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/palette.nil" \

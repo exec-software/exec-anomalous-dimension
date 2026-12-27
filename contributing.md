@@ -66,6 +66,10 @@ git diff --check
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make fission-placement` and `make oculus-reactor`. Set
   `DIMENSION_REACTOR_NATIVE=1` for the native comparison on all three.
+- `make inventory` runs as part of `make check`. It exercises recovery,
+  replacement and retirement of installation-bound approvals. For the
+  [external checks](docs/integrations.md#installed-applications) use
+  `make fission-inventory` and `make program-inventory`.
 - `make uniscreen` compares SDK shortcut decisions with the actual
   [Uniscreen guest](docs/integrations.md#native-uniscreen-controls).
   It requires the OS runtime and a headless QEMU installation.

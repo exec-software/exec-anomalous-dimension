@@ -94,6 +94,10 @@ application host has been qualified.
   checks selections against the live desk. [ADR 0008](docs/adr/0008-reactor-placement.md)
   covers whole-view placement, the Fission and Oculus checks and the
   remaining platform work for installation and launch.
+- `anomalous.inventory` remembers reviewed editions in a private Linux
+  directory. Restart requires fresh verification. Replacement retires
+  the old menu and installation-bound approvals. [ADR 0009](docs/adr/0009-application-inventory.md)
+  covers the limits of this host API and the remaining installer work.
 - `anomalous.settings` supports in-memory and durable settings on a trusted
   Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission
