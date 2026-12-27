@@ -250,7 +250,7 @@ desktop and language checks.
 | --- | --- | --- |
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
-| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |

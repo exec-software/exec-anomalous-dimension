@@ -27,10 +27,10 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-reactor-placement,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers}.md docs/integrations.md code/readme.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-reactor-placement,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,palette.ny,inventory.ny} code/bridges/{lambda,placement}.ny \
         code/tests/{inventory.ny,inventory.sh,fission_inventory.sh,program_inventory.ny,program_inventory.nildata,program_inventory.sh} code/examples/fission_inventory.ny \
-        code/tests/uniscreen.{ny,py,sh} code/tests/{reactor.ny,reactor.sh,oculus_reactor.ny,oculus_reactor.sh,fission_placement.ny,fission_placement.sh} \
+        code/tests/uniscreen.{ny,py,sh} code/tests/{reactor.ny,reactor.sh,oculus_reactor.ny,oculus_reactor.sh,photon_placement.ny,photon_placement.sh,fission_placement.ny,fission_placement.sh} \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{properties.ny,properties.sh,property_host.py} code/examples/property_host.ny \
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \

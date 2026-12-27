@@ -107,6 +107,36 @@ pub fn rename_desk(strip: desk_strip, id: text, title: text) -> Result<desk_stri
     return Result.Ok(desk_strip { tabs: tabs, active: strip.active, generation: strip.generation + 1 })
 end fn
 
+# Removing a desk retires the whole frame, even if the active ID survives.
+# The host still owns its controls and any grants tied to the removed desk.
+pub fn remove_desk(strip: desk_strip, id: text) -> Result<desk_strip, text>
+    let index = position(strip, id)
+    if is_blank(id) or index < 0 then return Result.Error("Unknown desk ID") end if
+    if not can_advance(strip) then return Result.Error("Desk generation unavailable") end if
+    if is_blank(strip.active) or position(strip, strip.active) < 0 then
+        return Result.Error("No active desk")
+    end if
+    let mut tabs: array<desk_tab> = []
+    let mut i: i64 = 0
+    for tab in strip.tabs
+        if i != index then
+            if is_blank(tab.id) then return Result.Error("A desk needs an ID") end if
+            if tab.id == id then return Result.Error("Duplicate desk ID") end if
+            tabs.push(copy_tab(tab, tab.title))
+        end if
+        i = i + 1
+    end for
+    let mut active = strip.active
+    if active == id then
+        # The right neighbor occupies the removed tab's former position.
+        if tabs.len() == 0 then active = ""
+        else if index < tabs.len() then active = tabs[index].id
+        else active = tabs[index - 1].id
+        end if
+    end if
+    return Result.Ok(desk_strip { tabs: tabs, active: active, generation: strip.generation + 1 })
+end fn
+
 # Position along the edge in thousandths, measured from the top on a
 # vertical edge or from the left on a horizontal edge.
 pub struct drawer_setting

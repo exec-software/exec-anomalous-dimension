@@ -93,6 +93,23 @@ fn check_commands(shelf: reactor_catalogue, app: reactor_package)
     refused(cancelled, profile, app, live)
 end fn
 
+# A background close invalidates a menu even when the active desk,
+# page and selection are unchanged. A fresh menu can still place the card.
+fn check_removed_desk(shelf: reactor_catalogue, app: reactor_package)
+    let live = target()
+    let other = desk_tab { id: "other", title: "Other", application: "", package_id: "",
+        view_id: "", personal: true, action_id: "", action_title: "" }
+    let strip = add_desk(add_desk(empty_strip(), other).unwrap(), live.desk.tab).unwrap()
+    let shapes = live.desk.shapes
+    live.desk = inspect_desk(strip, 4, 0, shapes, [], []).unwrap()
+    let palette = open_palette(shelf, live)
+    let after = remove_desk(strip, "other").unwrap()
+    live.desk = inspect_desk(after, 4, 0, shapes, [], []).unwrap()
+    require(after.active == strip.active and after.generation == strip.generation + 1, "background close")
+    refused(palette, preset, app, live)
+    require(resolve_placement(open_palette(shelf, live), preset, app, live).is_ok(), "fresh menu after close")
+end fn
+
 fn check_limits(shelf: reactor_catalogue, app: reactor_package)
     let live = target()
     live.free_cards = 1
@@ -201,6 +218,7 @@ fn main() -> i32
     require(enabled(original, preset), "failed change invalidated catalogue")
     check_commands(shelf, app)
     check_limits(shelf, app)
+    check_removed_desk(shelf, app)
     check_stale(shelf, source)
     require(remove_application(shelf, app.package_id, app.generation), "withdraw Studio")
     require(palette_commands(original, "").len() == 0, "stale catalogue after withdrawal")

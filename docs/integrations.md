@@ -89,6 +89,13 @@ make reactor fission-placement
 DIMENSION_REACTOR_NATIVE=1 make reactor fission-placement oculus-reactor
 ```
 
+For Photon, set `PHOTON_ROOT` to its checkout and `LAMBDA_ROOT` to Lambda.
+Run `make photon-placement` to read the package declaration and check
+both the shipped stack and the placement of `org.anomalous.photon.page`
+on a personal field. The check exercises Lambda's actual layout code
+without launching a browser. Use `DIMENSION_REACTOR_NATIVE=1` for the
+native comparison. See [ADR 0012](adr/0012-desk-removal-and-free-placement.md).
+
 The [Reactor API](../code/anomalous.reactor/readme.md) exposes Fission's
 status and lifecycle cards. Its headless host stays out of the placement
 list. The Lambda adapter appends both cards to an existing Studio desk

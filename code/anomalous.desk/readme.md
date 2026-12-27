@@ -23,6 +23,7 @@ Treat its public fields as read-only snapshots.
 | `select_desk(strip, id)` | Selects an existing tab by its stable ID |
 | `active_desk(strip)` | Returns a copy of the active tab, including its UNIBAR metadata |
 | `rename_desk(strip, id, title)` | Changes the display title and keeps the selection and bindings |
+| `remove_desk(strip, id)` | Removes exactly one tab and returns a new strip with the next generation |
 
 The host supplies a unique, nonblank `id` and a nonblank `title`. Titles may
 repeat. The host also supplies `package_id`, `application`, `view_id` and
@@ -35,6 +36,18 @@ Each change copies the tabs and advances `generation` by one. Selecting the
 active tab or keeping a title leaves the generation unchanged. Unknown IDs,
 duplicate IDs, missing labels and generation exhaustion return an error.
 Reading an empty strip also returns an error.
+
+`remove_desk(strip: desk_strip, id: text) -> Result<desk_strip, text>`
+preserves the order and metadata of the other tabs. Removing an inactive
+tab keeps the active ID. Removing the active tab selects its right neighbor
+when present, otherwise its left neighbor. Removing the last tab leaves
+`tabs` empty and `active` equal to `""`. Add the next desk to that returned
+strip so the generation continues. Unknown IDs, repeated removal and an
+invalid active ID fail without changing the input.
+
+The host handles unsaved work, revocation, control teardown and persistence.
+Discard stale menus even when the same desk remains active. See
+[ADR 0012](../../docs/adr/0012-desk-removal-and-free-placement.md).
 
 Keep one current strip per canvas. Capture its generation and active ID
 when presenting an action. Compare both against the current strip before

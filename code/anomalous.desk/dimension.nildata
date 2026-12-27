@@ -15,6 +15,7 @@ object
       item is "select_desk"
       item is "active_desk"
       item is "rename_desk"
+      item is "remove_desk"
       item is "drawer_in_unibar"
       item is "describe_unibar"
       item is "system_inlay"

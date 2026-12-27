@@ -71,8 +71,8 @@ git diff --check
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
-  `make fission-placement` and `make oculus-reactor`. Set
-  `DIMENSION_REACTOR_NATIVE=1` for the native comparison on all three.
+  `make photon-placement`, `make fission-placement` and `make oculus-reactor`.
+  Set `DIMENSION_REACTOR_NATIVE=1` for the native comparisons.
 - `make inventory` runs as part of `make check`. It exercises recovery,
   replacement and retirement of installation-bound approvals. For the
   [external checks](docs/integrations.md#installed-applications) use
