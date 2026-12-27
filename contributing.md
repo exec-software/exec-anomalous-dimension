@@ -62,6 +62,13 @@ git diff --check
   native comparison. `make fission` reads the real package declaration.
   `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
+- `make reactor` checks registration, selection and the command-line preview.
+  [The placement tests](docs/integrations.md#reactor-placement) use
+  `make fission-placement` and `make oculus-reactor`. Set
+  `DIMENSION_REACTOR_NATIVE=1` for the native comparison on all three.
+- `make uniscreen` compares SDK shortcut decisions with the actual
+  [Uniscreen guest](docs/integrations.md#native-uniscreen-controls).
+  It requires the OS runtime and a headless QEMU installation.
 - `make wiring` checks the Studio preview with staged dependencies.
   `make oculus-wiring` drives the real connection controls in a headless
   host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for

@@ -120,10 +120,16 @@ normal launch and system-wide settings service remain in development.
 
 ```sh
 ./dimension reactor code/examples/studio.nildata
-./dimension reactor code/examples/studio.nildata proofread
+./dimension palette code/examples/studio.nildata proofread
 ./dimension build code/examples/tools.ny build/tools.nil anomalous.application
 "$NIL_SDK/nilinterpreter" --no-ai build/tools.nil -- "one two three"
 ```
+
+The palette finds `place.example.studio.preview`. The [Reactor host API](code/anomalous.reactor/readme.md)
+checks the current desk before it places cards. The optional Lambda
+adapter can add a whole view while keeping the desk's existing cards.
+The [native guest check](docs/integrations.md#native-uniscreen-controls)
+covers search and shortcuts for built-in instruments.
 
 The last command prints `3`. See the [application guide](code/anomalous.application/readme.md)
 for typed inputs, context, capabilities and the optional Lambda checks.
@@ -229,6 +235,7 @@ desktop and language checks.
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
+| [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
 | [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |

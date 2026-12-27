@@ -77,6 +77,56 @@ From the kit root, supply either checkout override if it is not a sibling.
 LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next make consumers
 ```
 
+## Reactor placement
+
+```sh
+export LAMBDA_ROOT=/path/to/exec-lambda
+export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+./dimension palette "$FISSION_ROOT/code/fission.nildata"
+make reactor fission-placement
+# With a compatible Linux LLVM SDK in NIL_SDK
+DIMENSION_REACTOR_NATIVE=1 make reactor fission-placement oculus-reactor
+```
+
+The [Reactor API](../code/anomalous.reactor/readme.md) exposes Fission's
+status and lifecycle cards. Its headless host stays out of the placement
+list. The Lambda adapter appends both cards to an existing Studio desk
+or leaves the page and names unchanged. No VM is started by this check.
+
+The Oculus check exports Anomalous `519a097` and Lambda `0285106` from
+local Git history. Override `OCULUS_REVISION` and `LAMBDA_REVISION` to
+test another pair. It compares the IDs, order and availability of six
+commands, creates a profile and places Monitor on Signal's desk. Undo
+and redo must each cover the entire change. The test runs in memory
+with a temporary home and no connection to the running desktop.
+
+## Native Uniscreen controls
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous make uniscreen
+```
+
+Use a checkout containing the full-word search fix from Anomalous
+`4421df1` or its equivalent. The test uses the checkout's committed
+`HEAD` unless you set `ANOMALOUS_REVISION`. At `18bd529`, the prefix
+`react` worked but the full query `reactor` faulted on its seventh
+character and returned to the bootstrap shell. The test keeps the
+full query as a regression check.
+
+The test exports the OS to a private build directory and uses the
+checkout's pinned runtime for the guest. The host SDK reads the same
+desk actions as the guest build.
+It finds Reactor by title, predicts the shortcut conflict with Settings
+and supplies a valid replacement key.
+
+The test boots a disposable QEMU image with networking and the display
+window disabled. It compares the menu pixels after direct invocation,
+search, remapping and session restart. The shell must report resource
+release and the first frame must return unchanged. The native guest
+offers built-in instruments. Installed third-party cards still use the
+hosted path above.
+
 ## Headless Oculus wiring
 
 `make oculus-wiring` exports trusted Git revisions of the two projects,
@@ -187,7 +237,11 @@ action policy and two desks sharing one title. After switching desks, the
 display must carry the new generation, layer and drawer placement without
 carrying forward the previous desk's guest action. Both roles distinguish
 a saved usage wire from a connected one, keep the snapshots independent
-and reject absent or mistyped endpoints. This checks metadata only. It
+and reject absent or mistyped endpoints. Both also check shortcut dispatch
+for enabled, disabled and reserved combinations. Keep remapping and
+search in the host. On the tested A2E snapshot, appending the Boolean
+binding flags and comparing characters during lowercasing failed at
+runtime. This check exercises metadata and command selection only. It
 does not run the full host approval service, deliver a live value or
 admit Fission as a standalone A2E application. That path still requires
 support for the emitted NIL version, file access, regular expressions and

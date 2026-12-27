@@ -5,8 +5,8 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c vessel package verify-package hivemind consumers admission properties wiring oculus-wiring fission fission-live fission-anomalous a2e
-check: kit languages document applications admission properties wiring c
+.PHONY: check kit languages document applications lambda c vessel package verify-package hivemind consumers admission properties wiring reactor oculus-wiring oculus-reactor uniscreen fission-placement fission fission-live fission-anomalous a2e
+check: kit languages document applications admission properties wiring reactor c
 
 kit:
 	./code/tests/kit.sh
@@ -22,6 +22,14 @@ properties:
 	./code/tests/properties.sh
 wiring:
 	./code/tests/wiring.sh
+reactor:
+	./code/tests/reactor.sh
+oculus-reactor:
+	./code/tests/oculus_reactor.sh
+uniscreen:
+	./code/tests/uniscreen.sh
+fission-placement:
+	./code/tests/fission_placement.sh
 oculus-wiring:
 	./code/tests/oculus_wire.sh
 fission:

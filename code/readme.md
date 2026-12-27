@@ -10,7 +10,8 @@ runtime and prevents freestanding object builds.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
 `anomalous.properties` adds settings and admission. `anomalous.wiring`
-adds desk and admission. Both include admission's dependencies. The
+adds desk and admission. Both include admission's dependencies.
+`anomalous.reactor` uses application and desk. The
 compiler resolves these checked sources ahead of project imports.
 
 When the compiler advertises `--reflection-primary`, the CLI requests
@@ -34,6 +35,8 @@ for example. C interop requires `open.h`. The kit builds in the ignored
 The dimension manifest describes the kit API. An [application declaration](anomalous.application/readme.md)
 separately describes a package that a host can discover and arrange.
 Use `./dimension reactor PACKAGE.nildata` to inspect that declaration.
+Use `./dimension palette PACKAGE.nildata [SEARCH]` to preview the
+[placement commands](anomalous.reactor/readme.md) an empty desk would offer.
 
 ## Manifest v1
 

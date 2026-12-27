@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-26
+## Working state on 2026-12-27
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -90,6 +90,10 @@ application host has been qualified.
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and
   separate Oculus and A2E checks. Verb admission remains independent.
+- `anomalous.reactor` builds a session's menu of installed cards and
+  checks selections against the live desk. [ADR 0008](docs/adr/0008-reactor-placement.md)
+  covers whole-view placement, the Fission and Oculus checks and the
+  remaining platform work for installation and launch.
 - `anomalous.settings` supports in-memory and durable settings on a trusted
   Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission
