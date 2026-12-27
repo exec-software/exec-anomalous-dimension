@@ -6,7 +6,7 @@ Every Execute project carries the company standard that produced it, so a clone
 is never missing the rules it is held to. This is the index of those standards.
 
 This document is written in **NILMarkup**, specified in
-[NIL-0037](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0037-nilmarkup.md).
+[NIL-0037](https://github.com/exec-software/exec-nilf/blob/master/docs/design/NIL-0037-nilmarkup.md).
 No parser exists yet, so nothing renders it today and `pages/readme.md` is the
 Markdown copy that does. It is written now to exercise the notation: the first
 document in a format is where its awkwardness shows up.

@@ -19,7 +19,7 @@ fixture. There is no general application installer or production host.
 
 ## Build your first program
 
-Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nil-framework)
+Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
 SDK. The kit was tested with the clean SDK built at NIL Framework
@@ -52,7 +52,7 @@ commands.
 An unattended agent can rearrange a window, but starting a program requires
 approval. An application can check this rule before offering to queue a launch.
 
-With the [NIL SDK](https://github.com/exec-software/exec-nil-framework)
+With the [NIL SDK](https://github.com/exec-software/exec-nilf)
 installed, set `NIL_SDK` to the directory containing `nilcompiler` and
 `nilinterpreter`. From the repository root, create `build/` with
 `mkdir -p build` and save this example as `build/example.ny`.
@@ -294,3 +294,7 @@ is available only for `.nil` output.
 ## Project information
 
 [Contributing](contributing.md) · [Report a security issue](security.md) · [Contributors](contributors.md) · [MIT license](license) · [Notices](notice.md)
+
+## Source package
+
+[Package Dimension with Djinn](docs/djinn.md).
