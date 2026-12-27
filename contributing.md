@@ -54,9 +54,11 @@ git diff --check
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.
   See the [application guide](code/anomalous.application/readme.md).
-- `make properties` checks a staged Ny client and a private Linux host with
-  two separate senders. To also test the client as a native binary use
-  `DIMENSION_PROPERTIES_NATIVE=1` and an SDK with record array support.
+- `make portable-settings` checks shared snapshots. With a matched Linux
+  LLVM SDK set `DIMENSION_SETTINGS_NATIVE=1` to test both directions of
+  VM and native exchange. `make properties` checks a staged Ny client and
+  a private Linux host with two separate senders. Set
+  `DIMENSION_PROPERTIES_NATIVE=1` to test the native client and host too.
 - `make admission` checks one-use approvals in Ny and Matrix. With a Linux
   SDK that lowers record arrays, set `DIMENSION_ADMISSION_NATIVE=1` for a
   native comparison. `make fission` reads the real package declaration.

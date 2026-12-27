@@ -186,6 +186,23 @@ desktop. Hosts must call the API themselves at their delivery boundary.
 
 ## Private preferences on a Linux host
 
+Use [`open_portable_settings`](../code/anomalous.settings/readme.md#keep-settings-across-restarts)
+for Fission machine defaults and other preferences shared with a native
+host. Integer, boolean and NUL-free text settings use the same bytes under
+both runtimes. A binding still requires an independent host decision.
+
+```sh
+make portable-settings properties
+# With a matched Linux LLVM SDK in NIL_SDK
+DIMENSION_SETTINGS_NATIVE=1 DIMENSION_PROPERTIES_NATIVE=1 make portable-settings properties
+```
+
+The cross-runtime check updates a machine memory value from 512 to 1024
+and reopens it from the other runtime. It also checks version conflicts,
+the 256-byte boundary and refusal of a legacy value containing NUL.
+The native property check runs the same editor and assistant processes
+through a compiled host, including restart and reauthorization.
+
 `make properties` checks a real editor process and a read-only assistant
 against [a Ny preferences host](../code/examples/property_host.ny).
 The supervisor checks Linux credentials and selects the corresponding

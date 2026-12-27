@@ -8,10 +8,11 @@ object
     item is "settings"
   end array
   reach is an object
-    comment is "Hosted settings with optional durable snapshots for one trusted Linux host. Tested under the NIL interpreter."
+    comment is "Hosted settings with optional durable snapshots for one trusted Linux host. Portable stores accept NUL-free text in the interpreter and on native Linux."
     proven is an array
       item is "new_settings_store"
       item is "open_persistent_settings"
+      item is "open_portable_settings"
       item is "close_settings_store"
       item is "bind_settings"
       item is "bind_setting"

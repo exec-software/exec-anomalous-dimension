@@ -135,7 +135,8 @@ The last command prints `3`. See the [application guide](code/anomalous.applicat
 for typed inputs, context, capabilities and the optional Lambda checks.
 The [Matrix example](code/examples/settings.matrix) keeps settings in
 memory. A trusted Linux host can also opt into
-[durable settings](code/anomalous.settings/readme.md).
+[durable settings](code/anomalous.settings/readme.md). For native workers
+and shared stores, use `open_portable_settings` and run `make portable-settings`.
 
 ## Keep applications available across restarts
 

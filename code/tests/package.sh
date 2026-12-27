@@ -35,7 +35,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{properties.ny,properties.sh,property_host.py} code/examples/property_host.ny \
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
-        code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,workbench.sh,lambda.ny,lambda.sh} \
+        code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
         code/tests/{backend,c,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
