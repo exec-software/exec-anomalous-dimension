@@ -5,14 +5,19 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html portable-settings check kit languages document applications lambda c vessel package verify-package hivemind consumers admission properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen fission-placement fission fission-live fission-anomalous a2e
+.PHONY: html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c vessel package verify-package hivemind consumers admission properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen fission-placement fission fission-live fission-anomalous a2e
 check: kit languages document applications admission properties wiring reactor inventory portable-settings c
 
 kit:
 	./code/tests/kit.sh
-html:
+html-consumer:
+	./code/anomalous.html/tests/consumer.sh
+html-contract: html-consumer
 	./code/anomalous.html/tests/contract.sh
-	./code/anomalous.html/tests/browser.sh
+html: html-contract
+	DIMENSION_HTML_HTTPS=0 ./code/anomalous.html/tests/browser.sh
+html-https: html-contract
+	DIMENSION_HTML_HTTPS=1 ./code/anomalous.html/tests/browser.sh
 languages:
 	./code/tests/languages.sh
 document:

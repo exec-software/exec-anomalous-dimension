@@ -48,6 +48,17 @@ expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent
 
+# The optional host can be inspected without pulling its external sources
+# into the pinned release set. Failed staging and builds publish nothing.
+[[ $(./dimension reach anomalous.html load_web) == proven ]]
+if grep -q '^anomalous[.]html ' "$work/list"; then exit 1; fi
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/optional.o" anomalous.html
+expect_error 'NILWEBVIEW_SRC' env NILWEBVIEW_SRC="$work/absent" ./dimension stage "$work/no-html" anomalous.html
+mkdir -p "$work/sources/nilwebview"
+expect_error 'NILWEB_SRC' env NILWEBVIEW_SRC="$work/sources" NILWEB_SRC="$work/absent" \
+    ./dimension build code/examples/hello.matrix "$work/no-web.nil" anomalous.html
+[[ ! -e $work/optional.o && ! -e $work/no-html && ! -e $work/no-web.nil ]]
+
 # The composite supplies its two imports once, even if a caller names them
 # too. Direct duplicates remain errors, and hosting is required.
 expect_error 'duplicate dimension' ./dimension stage "$work/duplicate" anomalous.warrant anomalous.warrant

@@ -19,6 +19,8 @@ Usage: dimension list
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
+Request anomalous.html explicitly to use the optional Linux preview.
+Its hosted builds and staging need NILWEBVIEW_SRC and NILWEB_SRC.
 Use full names such as anomalous.warrant. A .o is a freestanding x86-64
 vessel object. It still needs the Anomalous host and runtime to link.
 Set NIL_SDK to the directory containing nilcompiler and nilinterpreter.
@@ -103,6 +105,25 @@ for name in "$@"; do
     [[ ! -v direct[$name] ]] || fail "duplicate dimension: $name"
     direct[$name]=1
 done
+# An explicit request opts into the separate Linux source preview. Keep
+# it out of default list/check and never discover packages by directory.
+extra_includes=()
+if [[ -v direct[anomalous.html] ]]; then
+    versions[anomalous.html]=v1-rc.1
+    profiles[anomalous.html]=hosted
+    if [[ $command == build && $output == *.o ]]; then
+        fail "anomalous.html requires the hosted NIL runtime"
+    fi
+    if [[ $command == build || $command == stage ]]; then
+        webview=${NILWEBVIEW_SRC:-$root/../exec-nil-framework-webview/src}
+        web=${NILWEB_SRC:-$root/../exec-nil-framework-web/src}
+        [[ $webview == /* && -d $webview/nilwebview ]] ||
+            fail "set NILWEBVIEW_SRC to the absolute WebView source directory"
+        [[ $web == /* && -d $web/nilweb/template ]] ||
+            fail "set NILWEB_SRC to the absolute nil-web source directory"
+        extra_includes=(-I "$webview" -I "$web")
+    fi
+fi
 inspect=no
 if [[ $command == check || $command == build || $command == stage || $command == inventory || $command == palette ]]; then
     inspect=yes
@@ -140,19 +161,21 @@ trap cleanup EXIT
 primary=unknown
 analyze_hosted() {
     local root=$1 library=$2 output_file=$3 module=$4 help
+    local -a external=()
+    if [[ $module == anomalous/html.ny ]]; then external=("${extra_includes[@]}"); fi
     if [[ $primary == unknown ]]; then
         help=$("$sdk/nilcompiler" --help 2>&1) || return 1
         primary=no
         if [[ $help == *--reflection-primary* ]]; then primary=yes; fi
     fi
     if [[ $primary == yes ]]; then
-        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze --reflection-primary "$root/$module" |
+        "$sdk/nilcompiler" -I "$root" -I "$library" "${external[@]}" --analyze --reflection-primary "$root/$module" |
             jq -ce --arg unit "$root/$module" '
                 select(.source == $unit and .reflection.scope == "primary" and
                        all(.reflection.declarations[]; .source_path == $unit)) |
                 {success, reflection}' > "$output_file"
     else
-        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze "$root/$module" |
+        "$sdk/nilcompiler" -I "$root" -I "$library" "${external[@]}" --analyze "$root/$module" |
             jq -ce '.source as $source | {success, reflection: (.reflection |
                 .declarations |= map(select(.source_path == $source)))}' > "$output_file"
     fi
@@ -231,7 +254,7 @@ elif [[ $command == palette ]]; then
 elif [[ $command == stage ]]; then
     run_kit check >/dev/null
     # nilbuild resolves anomalous.foo at anomalous/foo.ny. Publish one
-    # self-contained include tree without changing an existing dependency.
+    # checked include tree. External host libraries stay with the project.
     parent=$(dirname -- "$destination")
     staged=$(mktemp -d "$parent/.dimension.XXXXXXXX")
     trap 'cleanup; rm -rf -- "$staged"' EXIT
@@ -248,7 +271,7 @@ elif [[ $command == stage ]]; then
 elif [[ $command == build ]]; then
     if (( $# )); then run_kit check >/dev/null; fi
     if [[ $reader == yes ]]; then modules+=(code/kit/manifest.ny); fi
-    flags=(-I "$sdk")
+    flags=(-I "$sdk" "${extra_includes[@]}")
     if [[ $output == *.o ]]; then
         [[ -x $sdk/nilassembler ]] || fail "native builds require nilassembler"
         flags=(--no-stdlib)

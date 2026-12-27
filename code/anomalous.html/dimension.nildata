@@ -24,7 +24,7 @@ object
     specified is an array
     end array
     open is an array
-      item is "Offline tests cover HTTP success and HTTPS certificate refusal. Child embedding requires the GTK4 extension. Anomalous guest hosting remains open."
+      item is "Offline tests cover HTTP, trusted and untrusted HTTPS, and two mounted views with separate events. Embedding needs the GTK4 extension. Anomalous guest hosting remains open."
       item is "The host approves each destination. Redirects and page navigation requests are never followed automatically. Subresources remain under WebKit policy."
       item is "The caller must verify the local server. Page messages do not grant privileges or authenticate their sender."
     end array

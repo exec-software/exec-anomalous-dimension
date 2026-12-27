@@ -24,9 +24,9 @@ library under a short private path. Both paths require successful,
 semantically checked and complete reflection. A failed primary report
 cannot trigger the legacy fallback.
 
-The catalog controls the CLI. The source archive separately includes
-the optional [HTML module](anomalous.html/readme.md) for a compatible
-Linux WebView host. Other unlisted directories are excluded.
+The catalog controls `list` and `check`. Name the optional
+[HTML module](anomalous.html/readme.md) explicitly to inspect, build or
+stage it for a compatible Linux host. Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
 Matrix imports the same module using `read everything from anomalous.warrant`,

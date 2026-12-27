@@ -220,11 +220,14 @@ The optional [HTML preview](../code/anomalous.html/readme.md) ships as
 source. It needs the mount-capable host SDK, external web sources and a
 trusted WebKitGTK provider. The tested combination was Oculus host
 `d4441ae`, web `082af3a` and WebView `90f953f`. The VM and native client
-both passed `make html` on an isolated Linux display. Photon can call
+both passed `make html-https` on an isolated Linux display. Stage
+`anomalous.html` alongside `anomalous.application` for a browser card.
+Supply both web source directories separately to the project. Photon can call
 `load_web(view, address)` after `Ready`. The [navigation contract](adr/0010-explicit-web-navigation.md)
 leaves redirect and link approval with the host. The offline fixture
-checks a successful HTTP load and an untrusted HTTPS certificate refusal.
-No provider binaries are distributed. A host must verify the
+checks HTTP and HTTPS success, refusal of an untrusted certificate and
+separate events in two mounted views. [ADR 0011](adr/0011-hosted-html-consumers.md)
+describes the private trust setup. No provider binaries are distributed. A host must verify the
 private server before calling `load_local`. A page message is never proof
 of caller identity.
 

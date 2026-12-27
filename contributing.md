@@ -50,9 +50,11 @@ git diff --check
   commit to an isolated directory, uses that host's pinned runtime, and
   retains the passing transcript at `build/qemu_ny_vessel.log`. See the
   [decision and evidence](docs/adr/0003-vessel-links.md).
-- `make html` checks the optional [Linux HTML control](code/anomalous.html/readme.md#build-and-verify)
-  and runs its WebKitGTK tests with private HTTP and HTTPS fixtures.
-  Use a dedicated display and the mount-capable host SDK.
+- `make html-consumer` builds Ny and Matrix clients of the optional
+  [Linux HTML control](code/anomalous.html/readme.md#build-and-verify)
+  without opening a display. `make html` adds WebKitGTK, HTTP and certificate
+  refusal checks on a dedicated display. `make html-https` also checks a
+  successful HTTPS load with a temporary CA inside a bubblewrap namespace.
 - `make lambda` checks Reactor search and builds real Lambda lattices with
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.

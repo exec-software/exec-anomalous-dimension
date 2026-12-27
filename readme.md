@@ -263,7 +263,10 @@ desktop and language checks.
 The optional [anomalous.html](code/anomalous.html/readme.md) source preview
 can open explicit HTTP and HTTPS addresses through `load_web`. It
 requires a separate Linux host SDK, WebView provider and web sources.
-Its dependencies are outside the pinned catalog.
+Its dependencies are outside the pinned catalog. Inspect the contract with
+`./dimension show anomalous.html`. To build a browser card, follow the
+[host setup](code/anomalous.html/readme.md#build-and-verify) and request
+`anomalous.html anomalous.application` explicitly in `build` or `stage`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

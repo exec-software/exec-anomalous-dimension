@@ -157,33 +157,72 @@ fn check_embedded_web(child: html_control, base: text)
     check_dom(child, "return location.pathname==='/embedded';", "link retained embedded page")
 end fn
 
+# Two concurrent scripts each produce a message and an operation result.
+# Their order can vary, but neither event belongs in the other view's queue.
+fn check_message(view: html_control, script: i64, expected: text)
+    let mut delivered = false
+    let mut completed = false
+    while not delivered or not completed
+        let event = next_event(view)
+        match event.kind
+            nilwebview::EventKind.PageMessage ->
+                check(not delivered and event.operation.is_none(), "one message without a host operation")
+                check(event.payload_json == expected, "message belongs to this control")
+                delivered = true
+            nilwebview::EventKind.ScriptCompleted ->
+                check_operation(view, event, script)
+                check(not completed and event.payload_json == "true", "paired script completion")
+                completed = true
+            _ -> panic("Unexpected message event: " + event.detail)
+        end match
+    end while
+end fn
+
 fn check_mount(provider: text, root: text, base: text)
     let host = nil.std.ui::create_window("Dimension HTML slot", 720, 540).unwrap()
     let parent = window_root(host)
     let column = create_column(parent).unwrap()
+    let toolbar = create_row(column).unwrap()
     let slot = create_row(column).unwrap()
     check(set_expansion(column, true, true).unwrap(), "expand parent")
     check(set_expansion(slot, true, true).unwrap(), "expand slot")
     check(mount_html(provider, parent).is_error(), "window is not a dedicated slot")
     check(mount_html(provider, column).is_error(), "occupied column")
+    let bar = mount_html(provider, toolbar).unwrap()
     let child = mount_html(provider, slot).unwrap()
+    check(bar.surface.handle != child.surface.handle, "independent handles")
     check(mount_html(provider, slot).is_error(), "already mounted")
     check(create_label(slot, "collision").is_error(), "reserved slot rejects siblings")
     let ready = next_event(child)
-    check(child.ready, "child ready")
+    let bar_ready = next_event(bar)
+    check(child.ready and bar.ready, "both controls ready")
+    check(show_html(bar).unwrap(), "show toolbar")
     check(show_html(child).unwrap(), "show child")
     check(nil.std.ui::show_window(host).unwrap(), "show host")
     let title = with_value(empty_context(), "title", "A child <view>")
     let model = with_value(title, "detail", "Mounted")
-    loaded(child, load_nyhtml(child, root, "status.nyhtml", model).unwrap())
+    let bar_load = load_document(bar, "<title>Toolbar</title><button>Go</button>").unwrap()
+    let child_load = load_nyhtml(child, root, "status.nyhtml", model).unwrap()
+    loaded(child, child_load)
+    check(bar.pending == bar_load, "polling the page left the toolbar pending")
+    loaded(bar, bar_load)
     check_dom(child, "return document.title==='A child <view>' && innerWidth>0;", "mounted NYHTML")
     check_embedded_web(child, base)
+    let page_script = evaluate_function(child.surface, "window.nilwebview.post('page'); return true;").unwrap()
+    let bar_script = evaluate_function(bar.surface, "window.nilwebview.post('bar'); return true;").unwrap()
+    check_message(bar, bar_script.id, "\"bar\"")
+    check_message(child, page_script.id, "\"page\"")
+    check_dom(bar, "return document.title==='Toolbar';", "page activity left toolbar intact")
+    let repaint = load_document(bar, "<title>Still open</title>").unwrap()
     check(close_html(child).unwrap(), "close child, keep host")
+    loaded(bar, repaint)
+    check_dom(bar, "return document.title==='Still open';", "toolbar survived page closure")
     let replacement = mount_html(provider, slot).unwrap()
     check(replacement.surface.handle != child.surface.handle, "fresh child identity")
     let again = next_event(replacement)
     check(replacement.ready, "replacement ready")
     check(load_document(replacement, "<p>Pending</p>").is_ok(), "load during removal")
+    check(close_html(bar).unwrap(), "retire toolbar independently")
     check(destroy_widget(column).unwrap(), "remove ancestor during load")
     check(poll_html(replacement).is_error(), "destroyed descendant cannot be polled")
     check(load_web(replacement, base).is_error(), "terminal child web load")
@@ -192,6 +231,7 @@ fn check_mount(provider: text, root: text, base: text)
     let final_view = mount_html(provider, last).unwrap()
     check(nil.std.ui::close_window(host).unwrap(), "close host before child")
     check(poll_html(final_view).is_error(), "window teardown retires mounted views")
+    println("Mounted toolbar and page kept separate operations, messages and lifetimes")
 end fn
 
 fn main() -> i32
@@ -244,9 +284,16 @@ fn main() -> i32
     check(view.pending == 0 and not view.terminal, "refusals do not start navigation")
     check_dom(view, "return window.savedHeading === document.querySelector('h1');", "original DOM retained")
 
+    if nil.std.system::arg_count() == 5 then
+        let trusted = nil.std.system::arg(4)
+        loaded(view, load_web(view, trusted + "/trusted?mode=read#verified").unwrap())
+        let target = "return location.protocol==='https:' && location.pathname==='/trusted'"
+        let content = " && location.search==='?mode=read' && location.hash==='#verified' && document.title==='Photon';"
+        check_dom(view, target + content, "trusted HTTPS document")
+    end if
     check_web(view, port, secure)
     check(view.surface.handle == handle, "all loads reused the window")
-    let last = load_web(view, secure + "/closing").unwrap()
+    let last = load_document(view, "<title>Closing</title>").unwrap()
     check(view.pending == last, "new load after refusal")
     check(close_html(view).unwrap(), "close with a pending navigation")
     check(view.closed and not view.ready and view.pending == 0, "closed state")
