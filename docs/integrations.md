@@ -40,6 +40,33 @@ use `projectReferences` for local projects. Git dependencies identify
 the name, Git source and one tag or commit. A `nil.package.v1` library
 publishes `importPaths`. None of these build fields authorizes a verb.
 
+## Atoma
+
+Anomalous selects Atoma as its default agent. The independently versioned
+`exec-anomalous-vessels-atoma` package mounts at `vessels/atoma` in the OS
+checkout. It supplies the native default identity and readiness used by
+the guest presentation. The installed name stays visible while the
+agent is offline, and ordinary desk controls remain usable.
+
+Applications should declare typed operations with discoverable effects.
+Use the same host-controlled preview and authorization path when a
+person or an agent asks to run an operation. The platform broker must
+resolve the current principal, attendance and grants from the live
+session, then recheck them before dispatch. It must attribute decisions
+and outcomes in the audit trail, honor revocation and cancel work when
+the authorized request is withdrawn.
+
+Treat model text and requests from a paired phone or Atoma Host as
+inputs to the conversation. A pairing or chat identity grants no native
+warrant. For the existing hosted patterns, see the [warrant
+guide](../code/anomalous.warrant/readme.md) and [admission
+guide](../code/anomalous.admission/readme.md).
+
+Current validation covers native default selection and offline guest
+presentation. Authenticated native operations and their transport
+remain specified. The kit defines no Atoma client API, host binding or
+transport. See [the decision record](adr/0008-atoma-default-agent.md).
+
 ## Lambda, desk and profiles
 
 - `make lambda` checks the projected manifest and Reactor search against
