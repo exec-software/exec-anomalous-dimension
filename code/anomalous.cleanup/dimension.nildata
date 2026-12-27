@@ -1,0 +1,30 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.cleanup"
+  title is "One-use storage cleanup requests"
+  version is "v1-rc.1"
+  opens is an array
+    item is "cleanup"
+  end array
+  reach is an object
+    comment is "Trusted hosts can check separate preview and attended apply requests from a person or agent."
+    proven is an array
+      item is "cleanup_preview_issue"
+      item is "cleanup_preview_consume"
+      item is "cleanup_apply_issue"
+      item is "cleanup_apply_consume"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host authenticates the caller and independently approves the scope and exact preview."
+      item is "The provider retains tickets, revalidates storage and performs reclamation. This kit supplies no dispatch or scheduler."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+  end array
+  interop is an array
+  end array
+end object

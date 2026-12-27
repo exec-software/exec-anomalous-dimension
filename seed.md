@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-26
+## Working state on 2026-12-27
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -86,6 +86,9 @@ application host has been qualified.
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
   Linux process checks and the remaining authentication boundary.
+- `anomalous.cleanup` checks explicit preview and attended apply
+  approvals. [ADR 0013](docs/adr/0013-cleanup-approval.md) describes
+  the provider's ticket ownership and the limits of the hosted checks.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and
