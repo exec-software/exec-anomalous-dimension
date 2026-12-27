@@ -32,6 +32,10 @@ views does not establish separate browser profiles or isolate site data.
 
 A working application needs compatible web sources and a provider even
 after staging. The source archive stays usable on machines without GTK.
+The project test requests loose NIL when the driver offers `--no-bundle`
+and runs the corresponding `.native` executable. Earlier drivers already
+emit loose NIL and give the native executable the project name. Both paths
+exercise the strict interpreter directly.
 A separate HTTPS test requires bubblewrap and a host with a compatible
 CA bundle path. It mounts a one-use test root over the bundle inside a
 private client namespace. This exercises normal certificate validation

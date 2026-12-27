@@ -21,6 +21,15 @@ for unit in html desk; do
     cmp "$root/code/anomalous.$unit/dimension.nildata" "dimensions/manifests/anomalous.$unit.nildata"
 done
 printf '%s\n' 'Staged HTML and desk checks passed' > expected
+# Newer nilbuild bundles VM programs by default and suffixes native
+# executables. Ask for loose NIL to run the same strict interpreter check.
+driver_help=$("$sdk/nilbuild" --help)
+driver_flags=()
+native_suffix=
+if [[ $driver_help == *--no-bundle* ]]; then
+    driver_flags=(--no-bundle)
+    native_suffix=.native
+fi
 for lang in ny matrix; do
     cp "$here/consumer.$lang" .
     "$root/dimension" build "consumer.$lang" "direct-$lang.nil" anomalous.html anomalous.desk
@@ -40,13 +49,13 @@ object
   outputDirectory is "build"
 end object
 PROJECT
-    "$sdk/nilbuild" build --sdk "$sdk" --project nil.project.nildata --target all > build.log 2>&1 || {
+    "$sdk/nilbuild" build --sdk "$sdk" --project nil.project.nildata --target all "${driver_flags[@]}" > build.log 2>&1 || {
         cat build.log >&2
         exit 1
     }
     "$sdk/nilinterpreter" --no-ai --strict-bounds "build/consumer_$lang.nil" > result
     diff -u expected result
-    "./build/consumer_$lang" > result
+    "./build/consumer_$lang$native_suffix" > result
     diff -u expected result
     echo "External $lang project used staged HTML and desk in the strict VM and native executable"
 done
