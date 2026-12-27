@@ -1,0 +1,22 @@
+nildata 1
+object
+  schema is "djinn.project.v1"
+  name is "anomalous-dimension"
+  version is "v1-rc.1"
+  build is an object
+    driver is "project"
+    versionFile is "VERSION"
+    licenseFile is "license"
+    packageFiles is an array
+      item is "dimension"
+      item is "makefile"
+      item is "code"
+      item is "licenses"
+      item is "notice.md"
+    end array
+    test is an array
+      item is "make"
+      item is "check"
+    end array
+  end object
+end object

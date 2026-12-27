@@ -58,3 +58,6 @@ Thumbs.db
 
 # Local project identity created by setup.sh.
 /.execute/project.nildata
+
+# Local Djinn packages and build outputs
+/.execute/djinn-void/
