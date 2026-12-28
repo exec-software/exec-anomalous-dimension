@@ -57,7 +57,10 @@ git diff --check
   runtime outside the checkout. See [ADR 0019](docs/adr/0019-clang-vessel-builds.md).
 - `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
   HAG Info without changing its source, links an independent vessel
-  and compares the Linux test output with the hosted reference. See
+  and compares the Linux test output with the hosted reference.
+  `make cc-hag-vessel` also needs GNU patch, the pinned OS tools,
+  Python 3 and QEMU with TCG tracing. It boots a changed title as a
+  negative control before booting the original executable. See
   [the integration guide](docs/integrations.md#compile-an-existing-c-application).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.

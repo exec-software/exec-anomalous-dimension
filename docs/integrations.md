@@ -37,6 +37,37 @@ the OS assembly entry, Ny startup, the unmodified C program, the target
 platform interface, the selected C library functions and the NIL runtime.
 The Linux adapter is absent from that ELF.
 
+### Boot the C program under QEMU
+
+Use an OS clone containing commit `21f7364c` and its pinned runtime.
+Set `ANOMALOUS_RUNTIME` if the runtime is installed outside that clone.
+Install the OS Rust build prerequisites, GNU patch and QEMU for x86-64.
+With the same environment as above, run these commands from the kit root.
+
+```sh
+make cc-hag-vessel
+cat build/hag-info.json
+```
+
+The [test](../code/tests/hag/boot.sh) runs in a private OS export.
+The kernel checks each of the four console writes against the original
+HAG text and checks exit status zero. Changing one title byte must cause
+a rejection. The two transcripts are `build/qemu_hag_info.log` and
+`build/qemu_hag_info_rejected.log`. The successful image can be replayed
+without rebuilding it.
+
+```sh
+qemu-system-x86_64 -machine q35 -accel tcg -m 96M \
+    -drive format=raw,file=build/hag-info.img,snapshot=on \
+    -nic none -no-reboot -display none -monitor none -serial stdio \
+    -device isa-debug-exit,iobase=0xf4,iosize=0x04
+```
+
+Expect the final serial event `kernel.hag_info.passed` and QEMU status
+33 from the debug-exit device. The guest program itself exits 0.
+[ADR 0023](adr/0023-hag-info-vessel.md) describes the scope of the
+test profile. It cannot launch an arbitrary ELF.
+
 ## A2E delivery guest
 
 The Linux A2E runtime supports Dimension for the C program that loads an

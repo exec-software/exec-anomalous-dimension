@@ -14,8 +14,9 @@ manifest distinguishes tested operations from specifications.
 [Build C and C++](#build-c-and-c-for-anomalous) for a freestanding x86-64
 vessel or a hosted executable.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
-(supervised service) under QEMU. The OS currently admits that specific
-fixture. There is no general application installer or production host.
+(supervised service) under QEMU. A separate opt-in QEMU profile runs
+the original HAG Info C program with console and exit rights. There
+is no general application installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
@@ -99,7 +100,7 @@ The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
 and the vessel memory map. Additional C or C++ objects may follow
 `build/vessel.o`. The linker rejects unresolved calls, unsupported sections
 and an image larger than the OS budget. **This file needs guest admission.**
-The current QEMU harness admits its fixed test sequence only.
+The QEMU tests admit specific programs and call sequences.
 
 For a Linux executable use `--host` first. That selects the local C and C++
 libraries. For example, run the included console program with these commands.
@@ -112,7 +113,9 @@ libraries. For example, run the included console program with these commands.
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
-the output with a hosted build. Linux A2E can also select this compiler
+the output with a hosted build. Run `make cc-hag-vessel` to boot its
+ELF under the [dedicated OS test profile](docs/adr/0023-hag-info-vessel.md).
+Linux A2E can also select this compiler
 for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
 for checkouts, commands and the limits of each test.
 

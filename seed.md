@@ -121,8 +121,10 @@ adds a bounded library and optional GNU header support.
 [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) enables C and C++
 storage reuse in the same region as Ny.
 [ADR 0022](docs/adr/0022-c-entry-and-console.md) adds both ordinary C
-entry signatures and bounded console formatting. The SDK can link an independent
-vessel ELF, but admission of that application remains open.
+entry signatures and bounded console formatting.
+[ADR 0023](docs/adr/0023-hag-info-vessel.md) boots a separately linked
+HAG Info ELF in a dedicated QEMU test with an exact output contract.
+General application admission remains open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

@@ -18,6 +18,11 @@ The HAG Info check reads [Execute Software's archived C utility](https://github.
 from a user-supplied checkout. Its source and headers remain in HAG.
 The linked application includes HAG code under the same [MIT licence](license).
 
+The HAG test profile includes a patch against
+[Anomalous at 21f7364c](https://github.com/exec-software/exec-anomalous/tree/21f7364c37c3aa5a5b96e923077e9cf14d75ec51).
+Execute Software distributes that code and the generated test image
+under the same [MIT licence](license).
+
 ## Third-party work
 
 <!-- Entry format:
