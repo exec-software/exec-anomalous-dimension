@@ -119,7 +119,9 @@ proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
 and C++23 helper in the Ny fixture. [ADR 0020](docs/adr/0020-vessel-standard-library.md)
 adds a bounded library and optional GNU header support.
 [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) enables C and C++
-storage reuse in the same region as Ny. The SDK can link an independent
+storage reuse in the same region as Ny.
+[ADR 0022](docs/adr/0022-c-entry-and-console.md) adds both ordinary C
+entry signatures and bounded console formatting. The SDK can link an independent
 vessel ELF, but admission of that application remains open.
 
 A metadata close and C callback release do not unload executable code.

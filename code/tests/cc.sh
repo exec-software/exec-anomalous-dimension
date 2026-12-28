@@ -43,7 +43,7 @@ echo 'Hosted C and C++23 ranges and string checks passed.'
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/vessel.cpp" -o vessel.o
 strict=(-c -Wall -Wextra -Werror -pedantic-errors)
 "$kit" cc "${strict[@]}" "$root/code/examples/storage.c" -o storage.o
-for name in strings stdbit alloc; do
+for name in strings stdbit alloc stdio console; do
     "$kit" cc "${strict[@]}" "$root/code/tests/$name.c" -o "test-$name.o"
 done
 for name in strings alloc exhaust; do
@@ -61,6 +61,7 @@ cat > test.c <<'C'
 #pragma weak strstr
 extern int64_t anomalous_vessel_text_equal(const char *, const char *);
 extern int test_strings(void), test_cpp_strings(void), test_stdbit(void);
+extern int test_stdio(void);
 extern int test_alloc(void), test_cpp_alloc(void);
 extern int32_t anomalous_main(void);
 extern void nyrt_heap_init(void *, uint64_t);
@@ -98,7 +99,9 @@ int test_main(void) {
     if (test_stdbit()) return 11;
     if (test_strings()) return 12;
     if (test_cpp_strings()) return 13;
-    int result = test_alloc();
+    int result = test_stdio();
+    if (result) return 140 + result;
+    result = test_alloc();
     if (result) return 40 + result;
     result = test_cpp_alloc();
     if (result) return 80 + result;
@@ -130,12 +133,52 @@ ASM
 as --64 --fatal-warnings -o start.o start.S
 "$kit" cc -c test.c -o test.o
 objects=(test.o storage.o compare.o 'compare C++.o' test-strings{,-cxx}.o test-alloc{,-cxx}.o test-stdbit.o)
+objects+=(test-stdio.o)
 mkdir library
 "$root/code/kit/vessel-library.sh" library "${objects[@]}" test-exhaust-cxx.o
 ld -static -nostdlib --no-undefined @library/heap.ldflags start.o "${objects[@]}" library/libvessel.a "$archive" -o run
 ./run
+# Only this executable provides a console. Buffer formatting above must
+# work without it, including when the rest of stdio is unreferenced.
+mkdir console
+"$root/code/kit/vessel-library.sh" console test-console.o
+ld -static -nostdlib --no-undefined --defsym test_main=test_console start.o test-console.o console/libvessel.a "$archive" -o console-check
+./console-check
+echo 'Bounded formatting, UTF-8 console output, refused and partial writes passed.'
 echo 'C23 bit operations, owned strings, 2048 mixed allocation steps and 320 C++ reuse rounds passed.'
 echo '320 successive 16-byte snapshots used one 16-byte slot.'
+
+# Keep the two C prototypes distinct. Use the same startup source as the
+# real link, and verify both writable argv storage and status propagation.
+cat > arguments.c <<'C'
+int main(int argc, char **argv) {
+    if (argc != 1 || !argv || !argv[0] || argv[1])
+        return 1;
+    const char name[] = "sample-1.0";
+    for (unsigned i = 0; i < sizeof name; ++i)
+        if (argv[0][i] != name[i])
+            return 2;
+    argv[0][0] = 'S';
+    return argv[0][0] == 'S' ? 24 : 3;
+}
+C
+echo 'int main(void) { return 25; }' > noargs.c
+for app in arguments noargs; do
+    if [[ $app == arguments ]]; then
+        define='-DANOMALOUS_PROGRAM_NAME="sample-1.0"'
+        expected=24
+    else
+        define=-DANOMALOUS_MAIN_VOID=1
+        expected=25
+    fi
+    "$kit" cc "${strict[@]}" "$app.c" -o "$app.o"
+    "$kit" cc "${strict[@]}" "$define" "$root/code/kit/main.c" -o adapter.o
+    ld -static -nostdlib --no-undefined --defsym test_main=anomalous_main start.o adapter.o "$app.o" -o entry
+    status=0
+    ./entry || status=$?
+    [[ $status == "$expected" ]] || exit 1
+done
+echo 'Both C main signatures, argument layout and exit codes passed.'
 
 # Test the actual runtime failure path separately from the returning checks.
 cat > hook.S <<'ASM'
@@ -240,6 +283,21 @@ CPP
 fi
 
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
+    "$kit" cc "${strict[@]}" "$root/code/examples/hello.c" -o hello.o
+    "$kit" vessel-link --main-void -o hello.elf hello.o
+    "$kit" vessel-link --main sample-1.0 -o arguments.elf arguments.o
+    for app in hello arguments; do
+        nm -u "$app.elf" > imports
+        [[ ! -s imports ]]
+        nm -P "$app.elf" > symbols
+        for symbol in main anomalous_main __ny_entry; do
+            grep -E "^$symbol T " symbols >/dev/null
+        done
+    done
+    cp arguments.elf original.elf
+    if "$kit" vessel-link --main 'bad"name' -o arguments.elf arguments.o >log 2>&1; then exit 1; fi
+    grep -Fq -- '--main NAME' log
+    cmp original.elf arguments.elf
     "$kit" vessel-link -o storage.elf storage.o
     nm -u storage.elf > imports
     [[ ! -s imports ]]

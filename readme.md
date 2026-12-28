@@ -74,7 +74,7 @@ on the selected headers and runtime.
 The C and C++ examples above exchange a bounded byte count
 through C linkage. They are components of the [guest test](docs/adr/0019-clang-vessel-builds.md).
 
-To link an application, implement `int32_t anomalous_main(void)` once.
+To use the native entry, implement `int32_t anomalous_main(void)` once.
 Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
 so C++ uses C linkage. Set `ANOMALOUS_ROOT` to a trusted, assembled
 Anomalous checkout with the Ny vessel sources.
@@ -83,6 +83,16 @@ Anomalous checkout with the Ny vessel sources.
 ./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
 ./dimension vessel-link -o build/vessel.elf build/vessel.o
 readelf -lW build/vessel.elf
+```
+
+For existing C programs, select the signature already in the source.
+`--main-void` calls `int main(void)`. For `int main(int, char **)`, use
+`--main NAME`. The program receives one writable name and a terminating
+null pointer. The linker cannot infer a prototype from an object file.
+
+```sh
+./dimension cc -c code/examples/hello.c -o build/hello.o
+./dimension vessel-link --main-void -o build/hello.elf build/hello.o
 ```
 
 The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
@@ -105,8 +115,15 @@ libraries. For example, run the included console program with these commands.
 | --- | --- |
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
+| Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
+
+One console call can send up to 511 bytes of NUL-free UTF-8 to a
+host that has granted the console right. Unsupported formats, oversized
+writes and refused calls return `EOF`. Use `snprintf` for a caller-owned
+buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
+supported conversions and entry contracts.
 
 **Ny, C and C++ share one 4 KiB region.** A call to `free` or `delete`
 makes the released slots available to subsequent C and C++ allocations.

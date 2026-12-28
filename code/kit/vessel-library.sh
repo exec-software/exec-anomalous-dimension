@@ -9,9 +9,10 @@ root=$(cd "$(dirname "$0")/../.." && pwd -P)
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
-library=("$work/string.o" "$work/alloc.o" "$work/new.o")
+library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"

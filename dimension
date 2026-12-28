@@ -16,12 +16,14 @@ Usage: dimension list
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
        dimension cc|c++ [--host] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
-       dimension vessel-link -o OUTPUT.elf INPUT.o [INPUT.o ...]
+       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o [INPUT.o ...]
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
 Use --libstdc++ first for selected freestanding GNU C++ headers.
 vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
+The default entry is anomalous_main(void). For C programs use --main NAME
+for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
