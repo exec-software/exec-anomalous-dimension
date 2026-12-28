@@ -117,8 +117,10 @@ a supported host, outside the fixed Ny vessel test sequence. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
 proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
 and C++23 helper in the Ny fixture. [ADR 0020](docs/adr/0020-vessel-standard-library.md)
-adds a bounded library and optional GNU header support. The SDK can link an independent vessel
-ELF, but admission of that application remains open.
+adds a bounded library and optional GNU header support.
+[ADR 0021](docs/adr/0021-vessel-storage-reuse.md) enables C and C++
+storage reuse in the same region as Ny. The SDK can link an independent
+vessel ELF, but admission of that application remains open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

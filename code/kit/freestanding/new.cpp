@@ -47,17 +47,16 @@ void *operator new[](size_t size, std::align_val_t alignment, const std::nothrow
     return aligned_alloc(static_cast<size_t>(alignment), size);
 }
 
-// Delete expressions still destroy each object. All storage in this
-// single-threaded region is reclaimed together at nyrt_context_end.
-void operator delete(void *) noexcept {}
-void operator delete[](void *) noexcept {}
-void operator delete(void *, size_t) noexcept {}
-void operator delete[](void *, size_t) noexcept {}
-void operator delete(void *, const std::nothrow_t &) noexcept {}
-void operator delete[](void *, const std::nothrow_t &) noexcept {}
-void operator delete(void *, std::align_val_t) noexcept {}
-void operator delete[](void *, std::align_val_t) noexcept {}
-void operator delete(void *, size_t, std::align_val_t) noexcept {}
-void operator delete[](void *, size_t, std::align_val_t) noexcept {}
-void operator delete(void *, std::align_val_t, const std::nothrow_t &) noexcept {}
-void operator delete[](void *, std::align_val_t, const std::nothrow_t &) noexcept {}
+// The compiler has already run the destructors and adjusted array cookies.
+void operator delete(void *pointer) noexcept { free(pointer); }
+void operator delete[](void *pointer) noexcept { free(pointer); }
+void operator delete(void *pointer, size_t) noexcept { free(pointer); }
+void operator delete[](void *pointer, size_t) noexcept { free(pointer); }
+void operator delete(void *pointer, const std::nothrow_t &) noexcept { free(pointer); }
+void operator delete[](void *pointer, const std::nothrow_t &) noexcept { free(pointer); }
+void operator delete(void *pointer, std::align_val_t) noexcept { free(pointer); }
+void operator delete[](void *pointer, std::align_val_t) noexcept { free(pointer); }
+void operator delete(void *pointer, size_t, std::align_val_t) noexcept { free(pointer); }
+void operator delete[](void *pointer, size_t, std::align_val_t) noexcept { free(pointer); }
+void operator delete(void *pointer, std::align_val_t, const std::nothrow_t &) noexcept { free(pointer); }
+void operator delete[](void *pointer, std::align_val_t, const std::nothrow_t &) noexcept { free(pointer); }

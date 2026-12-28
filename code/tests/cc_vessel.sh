@@ -45,10 +45,18 @@ fi
 # refused and delivered messages, and the kernel still checks exit code 43.
 sed -i '/^\.global anomalous_vessel_text_equal$/,/^\.size anomalous_vessel_text_equal, \. - anomalous_vessel_text_equal$/d' "$entry"
 mkdir -p "$stage/build"
-./dimension cc -c code/examples/compare.c -o "$stage/build/compare_c.o"
-./dimension c++ -c code/examples/compare.cpp -o "$stage/build/compare_cpp.o"
+./dimension cc -Oz -DANOMALOUS_TEST_REUSE -c code/examples/compare.c -o "$stage/build/compare_c.o"
+./dimension c++ -Oz -c code/examples/compare.cpp -o "$stage/build/compare_cpp.o"
 ./code/kit/vessel-library.sh "$stage/build" "$stage/build/compare_c.o" "$stage/build/compare_cpp.o"
 printf '\nINPUT(build/compare_c.o build/compare_cpp.o build/libvessel.a)\n' >> "$vessel/vessel.ld"
+# Only the staged fixture link needs the generated lifecycle flags. Keep
+# the OS's pinned archive and object-import and image checks unchanged.
+builder=$stage/tools/xtask/src/ny_vessel_artifact.rs
+if [[ ! -f $builder || $(grep -Fxc '            "--build-id=none".into(),' "$builder") != 1 ]]; then
+    echo 'Expected a single Ny vessel linker invocation in the staged OS.' >&2
+    exit 1
+fi
+sed -i '/^            "--build-id=none"\.into(),$/a\            "@build/heap.ldflags".into(),' "$builder"
 (
     cd "$stage"
     export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
@@ -66,8 +74,9 @@ image=$stage/build/ny-vessel
 nm -P "$image/vessel.o" | grep -E '^anomalous_vessel_text_equal U ' >/dev/null
 nm -P "$stage/build/compare_c.o" | grep -E '^anomalous_compare_bytes U ' >/dev/null
 nm -P "$image/vessel.elf" > "$stage/symbols"
-for symbol in anomalous_vessel_text_equal anomalous_compare_bytes _ZnamRKSt9nothrow_t _ZdaPv malloc memcpy memset_explicit; do
+for symbol in anomalous_vessel_text_equal anomalous_compare_bytes _ZnamRKSt9nothrow_t _ZdaPv \
+        malloc free memcpy memset_explicit __wrap_nyrt_heap_init __wrap_nyrt_context_end; do
     grep -E "^$symbol T " "$stage/symbols"
 done
 cp "$stage/build/qemu_ny_vessel.log" build/qemu_cc_vessel.log
-echo 'Mixed C and C++ vessel passed. Transcript saved in build/qemu_cc_vessel.log.'
+echo 'Mixed C and C++ vessel passed 320 snapshots per comparison. Transcript saved in build/qemu_cc_vessel.log.'

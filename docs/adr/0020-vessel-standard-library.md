@@ -5,6 +5,8 @@ SPDX-License-Identifier: MIT -->
 
 Accepted on 2026-12-28 for the x86-64 development profile. Extends
 [ADR 0019](0019-clang-vessel-builds.md) and uses NIL-0212.
+[ADR 0021](0021-vessel-storage-reuse.md) supersedes the original
+allocation lifetime and adds resizing.
 
 ## Problem
 

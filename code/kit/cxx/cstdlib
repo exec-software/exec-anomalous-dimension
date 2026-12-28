@@ -12,5 +12,6 @@ namespace std {
     using ::calloc;
     using ::free;
     using ::malloc;
+    using ::realloc;
 }
 #endif

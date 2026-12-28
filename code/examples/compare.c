@@ -17,5 +17,15 @@ int64_t anomalous_vessel_text_equal(const char *left, const char *right) {
     size_t extent;
     if (ckd_add(&extent, length, 1) || extent > ANOMALOUS_LINK_CAPACITY)
         return 0;
+#ifdef ANOMALOUS_TEST_REUSE
+    /* Each snapshot takes at least one 16-byte slot. Even the empty
+     * comparison must reuse storage to finish on the single 4 KiB page. */
+    for (unsigned i = 0; i < 320; ++i) {
+        if (!anomalous_compare_bytes(left, right, extent))
+            return 0;
+    }
+    return 1;
+#else
     return anomalous_compare_bytes(left, right, extent);
+#endif
 }

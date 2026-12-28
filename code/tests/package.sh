@@ -27,7 +27,7 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0019-clang-vessel-builds,0020-vessel-standard-library}.md docs/integrations.md code/readme.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0019-clang-vessel-builds,0020-vessel-standard-library,0021-vessel-storage-reuse}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,entry.ny,vessel-link.sh,vessel-library.sh,nilbuild.sh} code/bridges/lambda.ny \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{cleanup.ny,cleanup.nildata,cleanup.sh} \
@@ -38,7 +38,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/kit/freestanding/{string.c,string.h,cstring,alloc.c,stdlib.h,new.cpp,stdbit.h} \
         code/kit/cxx/{new,cstdlib,cstddef,cstdint} code/kit/libstdcxx/{bits/os_defines.h,headers.sh} \
         code/tests/{alloc.c,alloc.cpp,strings.c,strings.cpp,stdbit.c,exhaust.cpp} \
-        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,compare.c,compare.cpp} \
+        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,storage.c,compare.c,compare.cpp} \
         code/tests/{backend,c,cc,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \

@@ -1,7 +1,7 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
- * Stateless byte and string operations for a freestanding vessel.
- * The caller supplies valid ranges and space for any final terminator.
+ * Byte and string operations for a freestanding vessel. Release the
+ * owned strings returned by strdup and strndup with free.
  */
 #ifndef ANOMALOUS_FREESTANDING_STRING_H
 #define ANOMALOUS_FREESTANDING_STRING_H
@@ -26,6 +26,10 @@ int strncmp(const char *left, const char *right, size_t count);
 size_t strspn(const char *text, const char *accept);
 size_t strcspn(const char *text, const char *reject);
 size_t strlen(const char *text);
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+char *strdup(const char *source);
+char *strndup(const char *source, size_t count);
+#endif
 #ifdef __cplusplus
 }
 

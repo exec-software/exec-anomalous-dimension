@@ -32,7 +32,7 @@ as --64 --fatal-warnings -o "$work/entry.o" "$vessel/entry.S"
 NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Match the OS linker and script, including the two-page RX budget and
 # rejection of initialized writable data, TLS, constructors and dynamic imports.
-ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error \
+ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags" \
     -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" -o "$work/vessel.elf" \
     "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime"
 mv -fT -- "$work/vessel.elf" "$output"

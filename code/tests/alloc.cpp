@@ -60,11 +60,24 @@ extern "C" int test_cpp_alloc() {
     placed->~item();
     if (destroyed != 5)
         return 18;
-    const auto before = nyrt_heap_used();
-    if (::operator new(sizeof region, std::nothrow) ||
-            ::operator new[](sizeof region, std::align_val_t{64}, std::nothrow) ||
-            nyrt_heap_used() != before)
-        return 19;
+    // Use more than a full region of each kind of storage. Failure must
+    // return control to this test even if a delete stops releasing bytes.
+    for (unsigned i = 0; i < 320; ++i) {
+        auto *value = new (std::nothrow) item;
+        auto *array = new (std::nothrow) item[3];
+        auto *lines = new (std::nothrow) line[2];
+        observed = value;
+        observed = array;
+        observed = lines;
+        if (!value || !array || !lines || reinterpret_cast<uintptr_t>(lines) % 64 ||
+                value->value != 42 || array[2].value != 42 || lines[1].value != 43)
+            return 19;
+        delete[] array;
+        delete value;
+        delete[] lines;
+    }
+    if (destroyed != 5 + 320 * 4)
+        return 22;
 
     // GNU's freestanding <cstdlib> omits the allocation names. The C
     // entry points remain available through <stdlib.h> in either profile.
@@ -73,14 +86,26 @@ extern "C" int test_cpp_alloc() {
     void *empty = std::malloc(0);
     if (!raw || raw[2] || !empty)
         return 20;
+    raw[2] = 77;
+    raw = static_cast<unsigned char *>(std::realloc(raw, 67));
+    if (!raw || raw[2] != 77)
+        return 23;
     std::free(raw);
     std::free(empty);
     void *buffer = std::aligned_alloc(64, 64);
     if (!buffer || reinterpret_cast<uintptr_t>(buffer) % 64)
         return 21;
     std::free(buffer);
-    void *sized = ::operator new(3);
-    ::operator delete(sized, std::size_t{3});
+    for (unsigned i = 0; i < 128; ++i) {
+        void *sized = ::operator new(64, std::nothrow);
+        if (!sized)
+            return 24;
+        ::operator delete(sized, std::size_t{64});
+        void *aligned_array = ::operator new[](128, std::align_val_t{64}, std::nothrow);
+        if (!aligned_array)
+            return 25;
+        ::operator delete[](aligned_array, std::size_t{128}, std::align_val_t{64});
+    }
 #else
     void *raw = ::malloc(3);
     if (!raw)
@@ -88,6 +113,18 @@ extern "C" int test_cpp_alloc() {
     ::free(raw);
 #endif
     observed = nullptr;
+    nyrt_context_end();
+    nyrt_context_begin(0, nullptr);
+    void *page = ::operator new(sizeof region, std::nothrow);
+    if (!page || ::operator new(1, std::nothrow) ||
+            ::operator new[](64, std::align_val_t{64}, std::nothrow) ||
+            nyrt_heap_used() != sizeof region)
+        return 26;
+    ::operator delete(page);
+    page = ::operator new[](sizeof region, std::nothrow);
+    if (!page)
+        return 27;
+    ::operator delete[](page);
     nyrt_context_end();
     nyrt_heap_init(nullptr, 0);
     return 0;

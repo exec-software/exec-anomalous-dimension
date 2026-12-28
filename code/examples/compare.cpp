@@ -33,7 +33,7 @@ static_assert(!equal_bytes("hello", "hell", 6));
 
 extern "C" int64_t anomalous_compare_bytes(const char *left, const char *right, size_t extent) {
     // Demonstrate owning a copy of the borrowed receive buffer inside the
-    // shared NIL region. The two comparisons fit the fixture's single page.
+    // shared NIL region. Each deletion releases its slots for the next call.
     auto *snapshot = new (std::nothrow) char[extent];
     if (!snapshot)
         return 0;

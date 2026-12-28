@@ -104,15 +104,27 @@ libraries. For example, run the included console program with these commands.
 | Environment | Tested facilities |
 | --- | --- |
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
-| Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 20 string and memory functions, and region allocation. |
+| Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
 
-**Memory lifetime matters.** Ny, C and C++ share one 4 KiB region.
-`free` and `delete` end object lifetimes. The backing storage becomes
-available again when the Ny context ends. Use fixed-size buffers for
-repeated work. On exhaustion, C allocation and `new (std::nothrow)`
-return null. Ordinary `new` invokes the NIL failure hook.
+**Ny, C and C++ share one 4 KiB region.** A call to `free` or `delete`
+makes the released slots available to subsequent C and C++ allocations.
+Ny keeps its own live objects until the context ends. Requests use 16-byte
+slots, so fragmentation and alignment can limit the largest available
+block. On exhaustion, C allocation and `new (std::nothrow)` return null.
+Ordinary `new` invokes the NIL failure hook.
+
+The [C storage example](code/examples/storage.c) copies a fixed-width
+reading with `strndup`, grows the string with `realloc` and frees it
+after use. Keep the original pointer until a nonzero resize succeeds.
+The example repeats 320 times in one context. Run `make cc` to execute
+it under the Linux test entry, or link its vessel image with the OS checkout.
+
+```sh
+./dimension cc -c code/examples/storage.c -o build/storage.o
+./dimension vessel-link -o build/storage.elf build/storage.o
+```
 
 To use selected GNU headers from a matching Ubuntu installation, pass
 `--libstdc++` first. The kit uses `g++` to locate headers and Clang to
@@ -137,9 +149,10 @@ The GNU profile adapts two temporary header copies for the vessel's
 register rules. It leaves the installed library untouched. In that
 profile use `<stdlib.h>` for C allocation because GNU's freestanding
 `<cstdlib>` omits those names. The kit does not provide hosted I/O,
-exceptions, RTTI, a recycling heap or the full C and C++ standard
-libraries. See [ADR 0020](docs/adr/0020-vessel-standard-library.md)
-for the target assumptions, tests and library selection rules.
+exceptions, RTTI or the full C and C++ standard libraries. See
+[ADR 0020](docs/adr/0020-vessel-standard-library.md) for library selection
+and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation
+rules and QEMU checks.
 
 ## Try a permission check
 

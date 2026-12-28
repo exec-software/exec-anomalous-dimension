@@ -45,11 +45,13 @@ git diff --check
   and settings checks, desk restoration in an external NIL project, and examples.
   Set `CC` and `CXX` to select compilers for the C11 and C++20/23 checks.
 - `make cc` needs `nilcc` with `-ffunction-sections` and Clang 18 or later.
-  It checks hosted code and the freestanding runtime, including exhaustion,
-  and uses `ANOMALOUS_ROOT` for the full ELF link. `make cc-gnu` also checks
+  It checks hosted code, allocation, resizing, reuse alongside live Ny
+  storage, and failure on exhaustion. It uses `ANOMALOUS_ROOT` for the full
+  ELF link. `make cc-gnu` also checks
   the optional GNU headers described in [ADR 0020](docs/adr/0020-vessel-standard-library.md).
-  `make cc-vessel` boots
-  the mixed helper in a temporary OS checkout with its pinned runtime.
+  `make cc-vessel` boots the mixed helper in a temporary OS checkout with
+  its pinned runtime. Each successful comparison allocates and releases
+  320 snapshots. See [ADR 0021](docs/adr/0021-vessel-storage-reuse.md).
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
   runtime outside the checkout. See [ADR 0019](docs/adr/0019-clang-vessel-builds.md).

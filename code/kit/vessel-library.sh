@@ -24,6 +24,19 @@ awk '$2 ~ /^[TR]$/ { print $1 }' "$work/library.nm" | sort -u > "$work/exports"
 comm -23 "$work/imports" "$work/defined" | comm -12 - "$work/exports" > "$work/roots"
 roots=()
 while IFS= read -r symbol; do roots+=("--undefined=$symbol"); done < "$work/roots"
+# NIL can reinstall the same region or restart a context with the same
+# high-water mark. Intercept both lifecycle boundaries only for programs
+# that use allocation. The final link sees the original NIL imports.
+: > "$work/heap.ldflags"
+nm --format=posix -g --defined-only -- "$work/alloc.o" "$work/new.o" |
+    awk '$2 == "T" { print $1 }' | sort -u > "$work/heap-exports"
+comm -12 "$work/roots" "$work/heap-exports" > "$work/heap-roots"
+if [[ -s $work/heap-roots ]]; then
+    for symbol in nyrt_heap_init nyrt_context_end; do
+        roots+=("--undefined=__wrap_$symbol")
+        printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
+    done
+fi
 if (( ${#roots[@]} )); then
     ld -r --gc-sections --fatal-warnings "${roots[@]}" "${library[@]}" -o "$work/selected.o"
     # An application may implement a transitive dependency, such as
