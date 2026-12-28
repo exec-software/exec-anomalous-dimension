@@ -49,7 +49,11 @@ printf 'Hello from C++' > "$stage/vessel.txt"
     printf '%0510d\n' 7
 } > "$stage/limits.txt"
 
-ordinary=(hello storage vessel)
+./dimension cc "${strict[@]}" code/examples/readings.c -o "$stage/readings.o"
+./dimension vessel-link --main-void -o "$stage/readings.elf" "$stage/readings.o"
+printf 'Total = 42\n' > "$stage/readings.txt"
+
+ordinary=(hello storage vessel readings)
 if [[ -n ${HAG_ROOT:-} ]]; then
     # The HAG test publishes a pair of files under its own kit root. Give
     # it a private root so a parallel standalone build cannot replace them.
@@ -165,7 +169,7 @@ PY
 }
 
 batch 0 "${ordinary[@]}"
-batch 219 vessel hello storage limits padded storage vessel hello
+batch 219 vessel readings storage limits padded readings vessel hello
 cp "$report" "$stage/approved.jsonl"
 refuse_launch() {
     refuse "$@"

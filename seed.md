@@ -129,6 +129,8 @@ with console and exit rights and checks their QEMU transcripts in the kit.
 [ADR 0027](docs/adr/0027-post-boot-console.md) lets the host select and
 repeat reviewed ELFs after boot. Installing applications or adding a new
 identity without rebuilding the disk remains open.
+[ADR 0028](docs/adr/0028-integer-conversions.md) adds checked integer text
+conversion and verifies the lifetime of the task's C and C++ error state.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

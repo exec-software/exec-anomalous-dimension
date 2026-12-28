@@ -60,6 +60,10 @@ git diff --check
 - `make cc-console` checks the shared console profile and the transcript
   verifier. Add `HAG_ROOT` for the archived C utility. See
   [the console instructions](docs/integrations.md#run-a-reviewed-console-elf).
+- `make cc-integer` compares freestanding C23 integer parsing to a Linux
+  libc with binary prefix support. It includes inputs ending at a page
+  boundary. [ADR 0028](docs/adr/0028-integer-conversions.md) explains the
+  target's error state and the repeated launch test.
 - `make cc-loader` builds a catalog and exercises selected and repeated
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See

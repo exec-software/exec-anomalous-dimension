@@ -1,0 +1,21 @@
+/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * Each single-threaded vessel starts with a fresh zeroed error cell.
+ */
+#ifndef ANOMALOUS_FREESTANDING_ERRNO_H
+#define ANOMALOUS_FREESTANDING_ERRNO_H
+
+#define EINVAL 22
+#define EDOM 33
+#define ERANGE 34
+#define EILSEQ 84
+
+#ifdef __cplusplus
+extern "C" int *anomalous_errno_location(void) noexcept;
+#else
+int *anomalous_errno_location(void);
+#endif
+#define errno (*anomalous_errno_location())
+
+#endif

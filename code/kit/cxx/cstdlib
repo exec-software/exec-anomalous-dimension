@@ -1,6 +1,6 @@
 // Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 // SPDX-License-Identifier: MIT
-// The allocation subset backed by the current Ny context.
+// Allocation and integer conversions for a freestanding vessel.
 #ifndef ANOMALOUS_FREESTANDING_CSTDLIB
 #define ANOMALOUS_FREESTANDING_CSTDLIB
 
@@ -9,9 +9,16 @@
 namespace std {
     using ::size_t;
     using ::aligned_alloc;
+    using ::atoi;
+    using ::atol;
+    using ::atoll;
     using ::calloc;
     using ::free;
     using ::malloc;
     using ::realloc;
+    using ::strtol;
+    using ::strtoll;
+    using ::strtoul;
+    using ::strtoull;
 }
 #endif

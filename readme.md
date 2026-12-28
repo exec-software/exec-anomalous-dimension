@@ -151,6 +151,7 @@ for checkouts, commands and the limits of each test.
 | --- | --- |
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
+| Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
@@ -160,6 +161,17 @@ host that has granted the console right. Unsupported formats, oversized
 writes and refused calls return `EOF`. Use `snprintf` for a caller-owned
 buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
 supported conversions and entry contracts.
+
+The [readings example](code/examples/readings.c) uses `strtol` with base
+zero and checked addition to total four fields. It prints `Total = 42`.
+For a checked conversion, clear `errno` first, check that the end pointer
+advanced and handle `ERANGE` before using the value. Each new task starts
+with its own zeroed error cell. See [ADR 0028](docs/adr/0028-integer-conversions.md).
+
+```sh
+./dimension cc -c code/examples/readings.c -o build/readings.o
+./dimension vessel-link --main-void -o build/readings.elf build/readings.o
+```
 
 **Ny, C and C++ share one 4 KiB region.** A call to `free` or `delete`
 makes the released slots available to subsequent C and C++ allocations.
@@ -200,8 +212,8 @@ make cc
 
 The GNU profile adapts two temporary header copies for the vessel's
 register rules. It leaves the installed library untouched. In that
-profile use `<stdlib.h>` for C allocation because GNU's freestanding
-`<cstdlib>` omits those names. The kit does not provide hosted I/O,
+profile use `<stdlib.h>` for C allocation and integer parsing because
+GNU's freestanding `<cstdlib>` omits those names. The kit does not provide hosted I/O,
 exceptions, RTTI or the full C and C++ standard libraries. See
 [ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation

@@ -43,9 +43,13 @@ echo 'Hosted C and C++23 ranges and string checks passed.'
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/vessel.cpp" -o vessel.o
 strict=(-c -Wall -Wextra -Werror -pedantic-errors)
 "$kit" cc "${strict[@]}" "$root/code/examples/storage.c" -o storage.o
-for name in strings stdbit alloc stdio console; do
+for name in strings stdbit alloc stdio console integer; do
     "$kit" cc "${strict[@]}" "$root/code/tests/$name.c" -o "test-$name.o"
 done
+# The optional GNU profile has its own freestanding <cstdlib>. Exercise
+# Dimension's std:: conversion wrappers even when GNU is selected globally.
+env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$kit" c++ "${strict[@]}" \
+    "$root/code/tests/integer.cpp" -o test-integer-cxx.o
 for name in strings alloc exhaust; do
     "$kit" c++ "${strict[@]}" "$root/code/tests/$name.cpp" -o "test-$name-cxx.o"
 done
@@ -62,6 +66,7 @@ cat > test.c <<'C'
 extern int64_t anomalous_vessel_text_equal(const char *, const char *);
 extern int test_strings(void), test_cpp_strings(void), test_stdbit(void);
 extern int test_stdio(void);
+extern int test_integer(void), test_cpp_integer(void);
 extern int test_alloc(void), test_cpp_alloc(void);
 extern int32_t anomalous_main(void);
 extern void nyrt_heap_init(void *, uint64_t);
@@ -101,6 +106,10 @@ int test_main(void) {
     if (test_cpp_strings()) return 13;
     int result = test_stdio();
     if (result) return 140 + result;
+    result = test_integer();
+    if (result) return 160 + result;
+    result = test_cpp_integer();
+    if (result) return 180 + result;
     result = test_alloc();
     if (result) return 40 + result;
     result = test_cpp_alloc();
@@ -133,7 +142,7 @@ ASM
 as --64 --fatal-warnings -o start.o start.S
 "$kit" cc -c test.c -o test.o
 objects=(test.o storage.o compare.o 'compare C++.o' test-strings{,-cxx}.o test-alloc{,-cxx}.o test-stdbit.o)
-objects+=(test-stdio.o)
+objects+=(test-stdio.o test-integer{,-cxx}.o)
 mkdir library
 "$root/code/kit/vessel-library.sh" library "${objects[@]}" test-exhaust-cxx.o
 ld -static -nostdlib --no-undefined @library/heap.ldflags start.o "${objects[@]}" library/libvessel.a "$archive" -o run
@@ -144,6 +153,7 @@ mkdir console
 "$root/code/kit/vessel-library.sh" console test-console.o
 ld -static -nostdlib --no-undefined --defsym test_main=test_console start.o test-console.o console/libvessel.a "$archive" -o console-check
 ./console-check
+echo 'C23 integer conversions, range errors, end pointers and C++ wrappers passed.'
 echo 'Bounded formatting, UTF-8 console output, refused and partial writes passed.'
 echo 'C23 bit operations, owned strings, 2048 mixed allocation steps and 320 C++ reuse rounds passed.'
 echo '320 successive 16-byte snapshots used one 16-byte slot.'
@@ -286,7 +296,9 @@ if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
     "$kit" cc "${strict[@]}" "$root/code/examples/hello.c" -o hello.o
     "$kit" vessel-link --main-void -o hello.elf hello.o
     "$kit" vessel-link --main sample-1.0 -o arguments.elf arguments.o
-    for app in hello arguments; do
+    "$kit" cc "${strict[@]}" "$root/code/examples/readings.c" -o readings.o
+    "$kit" vessel-link --main-void -o readings.elf readings.o
+    for app in hello arguments readings; do
         nm -u "$app.elf" > imports
         [[ ! -s imports ]]
         nm -P "$app.elf" > symbols
@@ -313,7 +325,7 @@ if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
         grep -E "^$symbol T " symbols >/dev/null
     done
     # The example needs strlen. Unused library operations stay out of the image.
-    if grep -Eq '^(strstr|malloc|calloc|memccpy|_Znam|__wrap_nyrt_heap_init|__wrap_nyrt_context_end) T ' symbols; then exit 1; fi
+    if grep -Eq '^(strtol|anomalous_errno_location|strstr|malloc|calloc|memccpy|_Znam|__wrap_nyrt_heap_init|__wrap_nyrt_context_end) T ' symbols; then exit 1; fi
     readelf -lW demo.elf > segments
     grep -Fq 'Entry point 0x600000001000' segments
     [[ $(grep -c '^  LOAD ' segments) == 2 ]]
