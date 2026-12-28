@@ -1,0 +1,20 @@
+nildata 1
+object
+  target is "x86_64-apple-darwin"
+  linkage is "static"
+  threads is 1
+  reach is an object
+    comment is "Freestanding C11 declarations. The OS fixture uses an assembly caller. A C consumer has yet to run in the guest."
+    proven is an array
+    end array
+    specified is an array
+      item is "write"
+      item is "__error"
+      item is "_exit"
+    end array
+    open is an array
+      item is "Only the fixed guest can issue the two writes and exit. The header grants no native rights."
+      item is "The single errno cell has no multithreaded lifetime."
+    end array
+  end object
+end object

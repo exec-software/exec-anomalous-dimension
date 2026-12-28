@@ -25,7 +25,10 @@ cannot trigger the legacy fallback.
 
 The catalog controls the CLI. The source archive separately includes
 the optional [HTML module](anomalous.html/readme.md) for a compatible
-Linux WebView host. Other unlisted directories are excluded.
+Linux WebView host and the [Darwin C header](interop/darwin/readme.md)
+for the static x86-64 fixture. Its [reach record](interop/darwin/reach.nildata)
+covers only that C interface. The CLI does not stage it as a Ny module.
+Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
 Matrix imports the same module using `read everything from anomalous.warrant`,

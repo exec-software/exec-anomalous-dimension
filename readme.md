@@ -249,6 +249,10 @@ The optional [anomalous.html](code/anomalous.html/readme.md) source preview
 requires a separate Linux host SDK, WebView provider and web sources.
 Its dependencies are outside the pinned catalog.
 
+For the static x86-64 guest, the [Darwin C declarations](code/interop/darwin/readme.md)
+cover `write`, `__error` and `_exit`. Run `make darwin` to check the target
+symbols without a vendor SDK. C guest execution remains specified.
+
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.
 

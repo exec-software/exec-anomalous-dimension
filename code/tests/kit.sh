@@ -27,6 +27,15 @@ for name in port_declare endpoint_send endpoint_receive; do
     [[ $(./dimension reach anomalous.rite "$name") == proven ]]
 done
 [[ $(./dimension reach anomalous.rite input_read) == specified ]]
+# C-only declarations have a separate reach record. Its names do not
+# become operations on the native vessel host.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/darwin.json"
+jq -e '
+    .target == "x86_64-apple-darwin" and .linkage == "static" and .threads == 1 and
+    .reach.proven == [] and .reach.specified == ["write", "__error", "_exit"]
+' "$work/darwin.json" >/dev/null
+jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
+    "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
 grep -q 'open  attendance alone' "$work/warrant"
 
