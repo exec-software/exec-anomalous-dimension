@@ -140,12 +140,12 @@ if [[ $command == check || $command == build || $command == stage || $command ==
     inspect=yes
     # Resolve composites from the outside in. Explicit imports always win
     # their original position and each dependency is included exactly once.
-    for composite in anomalous.inventory anomalous.reactor anomalous.cleanup anomalous.wiring anomalous.properties anomalous.admission; do
+    for composite in anomalous.inventory anomalous.reactor anomalous.cleanup anomalous.covenant anomalous.wiring anomalous.properties anomalous.admission; do
         [[ -v direct[$composite] ]] || continue
         case "$composite" in
             anomalous.inventory) dependencies=(anomalous.reactor anomalous.admission) ;;
             anomalous.reactor) dependencies=(anomalous.application anomalous.desk) ;;
-            anomalous.cleanup) dependencies=(anomalous.admission) ;;
+            anomalous.cleanup|anomalous.covenant) dependencies=(anomalous.admission) ;;
             anomalous.wiring) dependencies=(anomalous.admission anomalous.desk) ;;
             anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
             anomalous.admission) dependencies=(anomalous.application anomalous.warrant) ;;

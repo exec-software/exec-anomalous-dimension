@@ -76,6 +76,10 @@ git diff --check
 - `make cleanup` checks both storage verbs and refused requests against
   the isolated declaration. Set `CLEANUP_ROOT` to exercise the actual
   service declaration with the same tests.
+- `make covenant` checks package approvals in Ny and Matrix. Set
+  `COVENANT_ROOT` to check an external declaration. Use
+  `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
+  the native and VM results.
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make photon-placement`, `make fission-placement` and `make oculus-reactor`.

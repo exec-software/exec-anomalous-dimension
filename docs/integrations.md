@@ -71,6 +71,22 @@ presentation. Authenticated native operations and their transport
 remain specified. The kit defines no Atoma client API, host binding or
 transport. See [the decision record](adr/0008-atoma-default-agent.md).
 
+## Covenant package management
+
+Check the [Covenant approval contract](../code/anomalous.covenant/readme.md)
+against a provider checkout. The host reads its declaration without
+running provider code or switching generations.
+
+```sh
+export COVENANT_ROOT=/path/to/exec-anomalous-vessels-covenant
+./dimension reactor "$COVENANT_ROOT/code/covenant.nildata" packages
+make covenant
+```
+
+An approved check reads local state. A separate, attended approval covers
+one update or rollback. Resolve the live plan under the provider lock
+before use. The provider owns package verification and activation.
+
 ## Storage Cleanup
 
 Run the hosted checks against the [cleanup service](https://github.com/exec-software/exec-anomalous-vessels-cleanup).
