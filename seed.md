@@ -112,8 +112,8 @@ The kit passes against a clean SDK at NIL Framework revision `167ae3a`.
 The OS pins a different runtime, built with uncommitted inputs. Replacing
 and qualifying that pin is separate work in the OS repository.
 
-The next native milestone is an independently admitted application with
-a supported host, outside the fixed Ny vessel test sequence. Add transport
+The console development profile admits one reviewed static application
+per disk outside the fixed Ny test sequence. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
 proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
 and C++23 helper in the Ny fixture. [ADR 0020](docs/adr/0020-vessel-standard-library.md)
@@ -124,7 +124,9 @@ storage reuse in the same region as Ny.
 entry signatures and bounded console formatting.
 [ADR 0023](docs/adr/0023-hag-info-vessel.md) boots a separately linked
 HAG Info ELF in a dedicated QEMU test with an exact output contract.
-General application admission remains open.
+[ADR 0024](docs/adr/0024-console-vessel.md) runs independent programs
+with console and exit rights and checks their QEMU transcripts in the kit.
+An installed host that can launch programs without a new boot disk remains open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

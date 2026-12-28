@@ -8,6 +8,47 @@ to exercise application discovery, desk selection and durable preferences
 together. The compatibility checks below use separate runtimes. None
 changes the installed SDK or grants an application permission to run.
 
+## Run a reviewed console ELF
+
+Use x86-64 Linux, Python 3, QEMU with TCG and a trusted checkout of
+[Anomalous with the console profile](https://github.com/exec-software/exec-anomalous/tree/codex/console-vessel).
+Revision [f59264c](https://github.com/exec-software/exec-anomalous/commit/f59264c8a995e1e85b8f9b471a90b53d446206f1)
+contains the disk readback and gate checks. Run `./setup.sh` at the OS
+root and install its pinned Rust toolchain and boot build tools.
+The image builder uses the linked ELF directly. It does not rebuild the
+standard Ny fixture or require the separate pinned runtime used by that test.
+
+From the kit root, use the [C and C++ compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and build a program from reviewed inputs.
+
+```sh
+export ANOMALOUS_ROOT=/path/to/console-enabled-os
+mkdir -p build
+./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
+./dimension vessel-link -o build/vessel.elf build/vessel.o
+sha256sum build/vessel.elf
+```
+
+Retain the approved 64-digit lowercase SHA-256 as `APPROVED_SHA256`.
+For a supplied program obtain the digest from the reviewer. Computing a
+fresh digest of an unknown file cannot establish its origin.
+
+```sh
+./dimension vessel-run --sha256 "$APPROVED_SHA256" build/vessel.elf
+```
+
+Expect `Hello from C++` with no trailing newline and exit 0. Each run
+builds the OS test disk, checks its digest and boots a private copy with
+networking disabled and a 75-second limit. The command uses the OS build
+directory. Avoid unrelated OS builds there during the run. Verified console
+text goes to stdout. A harness failure returns 125 and writes a diagnostic
+to stderr. A completed guest returns the low eight bits of its signed exit
+code, so a guest can also exit 125. See [ADR 0024](adr/0024-console-vessel.md).
+
+Use `make cc-console` to exercise both languages and rejection cases.
+Set `ANOMALOUS_TEST_GXX=1` for the GNU C++ headers and `HAG_ROOT` for
+the utility below. The tests approve their own locally built fixtures.
+
 ## Compile an existing C application
 
 The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)

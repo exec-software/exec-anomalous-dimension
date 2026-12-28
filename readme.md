@@ -14,8 +14,9 @@ manifest distinguishes tested operations from specifications.
 [Build C and C++](#build-c-and-c-for-anomalous) for a freestanding x86-64
 vessel or a hosted executable.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
-(supervised service) under QEMU. A separate opt-in QEMU profile runs
-the original HAG Info C program with console and exit rights. There
+(supervised service) under QEMU. The [console profile](docs/integrations.md#run-a-reviewed-console-elf)
+runs reviewed C and C++ programs, including the original HAG Info C
+utility, with console and exit rights. There
 is no general application installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
@@ -99,8 +100,19 @@ null pointer. The linker cannot infer a prototype from an object file.
 The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
 and the vessel memory map. Additional C or C++ objects may follow
 `build/vessel.o`. The linker rejects unresolved calls, unsupported sections
-and an image larger than the OS budget. **This file needs guest admission.**
-The QEMU tests admit specific programs and call sequences.
+and an image larger than the OS budget. To boot the linked program, use
+a [console-enabled OS checkout](docs/integrations.md#run-a-reviewed-console-elf).
+After reviewing your build, record its digest and run the exact ELF.
+
+```sh
+approved=$(sha256sum < build/hello.elf | cut -d' ' -f1)
+./dimension vessel-run --sha256 "$approved" build/hello.elf
+```
+
+The command prints `Hello from Anomalous Dimension!` after the OS has
+released the task. A program may exit silently or make up to 15 writes
+of 511 UTF-8 bytes each. See [ADR 0024](docs/adr/0024-console-vessel.md)
+for the grant, exit status and failure behavior.
 
 For a Linux executable use `--host` first. That selects the local C and C++
 libraries. For example, run the included console program with these commands.
