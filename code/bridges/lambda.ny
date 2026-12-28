@@ -10,6 +10,7 @@ import lambda.lattice.document
 import lambda.lattice.operation
 import lambda.host.manifest
 import lambda.host.catalogue
+import lambda.host.catalogue::{add_atom, atom_named}
 import anomalous.application
 
 # A host-side projection. Keep the declaration for verbs, requirements and
