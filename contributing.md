@@ -62,6 +62,9 @@ git diff --check
   native comparison. `make fission` reads the real package declaration.
   `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
+- `make cleanup` checks both storage verbs and refused requests against
+  the isolated declaration. Set `CLEANUP_ROOT` to exercise the actual
+  service declaration with the same tests.
 - `make wiring` checks the Studio preview with staged dependencies.
   `make oculus-wiring` drives the real connection controls in a headless
   host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for

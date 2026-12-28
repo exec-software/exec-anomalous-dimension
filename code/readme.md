@@ -10,8 +10,9 @@ runtime and prevents freestanding object builds.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
 `anomalous.properties` adds settings and admission. `anomalous.wiring`
-adds desk and admission. Both include admission's dependencies. The
-compiler resolves these checked sources ahead of project imports.
+adds desk and admission. `anomalous.cleanup` adds admission. All three
+include admission's dependencies. The compiler resolves these checked
+sources ahead of project imports.
 
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's

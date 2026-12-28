@@ -42,7 +42,7 @@ They are not project documentation: a project's own docs live in its tree.
 These are Markdown today. They are meant to become **NILMarkup**: our own
 format, shipped with the NIL STL, with the graphics and recorded code output
 Markdown lacks. It is specified in
-[NIL-0037](https://github.com/exec-software/exec-nil-framework/blob/master/docs/design/NIL-0037-nilmarkup.md),
+[NIL-0037](https://github.com/exec-software/exec-nilf/blob/master/docs/design/NIL-0037-nilmarkup.md),
 which is Proposed — no parser exists yet.
 
 [`../pages.nilmarkup`](../pages.nilmarkup) is this index written in that

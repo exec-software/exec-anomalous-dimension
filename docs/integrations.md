@@ -67,6 +67,21 @@ presentation. Authenticated native operations and their transport
 remain specified. The kit defines no Atoma client API, host binding or
 transport. See [the decision record](adr/0008-atoma-default-agent.md).
 
+## Storage Cleanup
+
+Run the hosted checks against the [cleanup service](https://github.com/exec-software/exec-anomalous-vessels-cleanup).
+The kit reads the service declaration and compiles the test client from
+its own sources. The check never invokes storage operations.
+
+```sh
+export CLEANUP_ROOT=/path/to/exec-anomalous-vessels-cleanup
+./dimension reactor "$CLEANUP_ROOT/code/cleanup.nildata" storage
+make cleanup
+```
+
+See [the host sequence](../code/anomalous.cleanup/readme.md) for the
+approval boundary and the provider's responsibilities.
+
 ## Lambda, desk and profiles
 
 - `make lambda` checks the projected manifest and Reactor search against

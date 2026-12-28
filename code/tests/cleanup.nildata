@@ -1,0 +1,51 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "org.anomalous.cleanup"
+  title is "Cleanup test provider"
+  by is "Execute Software"
+  version is "v1-rc.1"
+  description is "Hosted admission fixture."
+  modules is an array
+    item is an object
+      id is "org.anomalous.cleanup.storage"
+      discovery is an object
+        title is "Cleanup"
+        description is "Review reclaimable space."
+        keywords is an array
+          item is "storage"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "preview"
+          description is "Review a plan."
+          takes is an object
+            include_trash is an object
+              type is "boolean"
+              description is "Include the signed-in user's trash."
+            end object
+          end object
+          requires is an array
+            item is "cleanup.storage.preview"
+          end array
+          gives is "string"
+        end object
+        item is an object
+          id is "apply"
+          description is "Apply the reviewed plan."
+          takes is an object
+            ticket is an object
+              type is "string"
+              description is "Reference to the reviewed plan."
+            end object
+          end object
+          requires is an array
+            item is "cleanup.storage.apply"
+          end array
+          gives is "string"
+        end object
+      end array
+    end object
+  end array
+end object
