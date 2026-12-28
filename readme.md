@@ -122,6 +122,11 @@ libraries. For example, run the included console program with these commands.
 ./build/hello-c
 ```
 
+If you already have a reviewed console disk, use the **disk** digest with
+`./dimension vessel-replay --sha256 "$DISK_SHA256" program.img`.
+[Replay](docs/integrations.md#replay-a-reviewed-console-disk) needs only
+Bash, Python 3 and QEMU on x86-64 Linux.
+
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare

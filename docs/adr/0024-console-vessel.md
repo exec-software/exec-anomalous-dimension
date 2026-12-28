@@ -32,6 +32,16 @@ It checks body and reply counts, the signed status, permissions, wiping
 and frame accounting. A write is one complete NUL-free UTF-8 message.
 Hex encoding separates guest text from the supervisor's records.
 
+### Offline replay
+
+A reviewer with only a disk should be able to repeat the boot without a
+compiler checkout. `vessel-replay` takes the independent digest of the
+whole 16 MiB disk. It checks a bounded snapshot before QEMU starts, uses
+the same machine configuration and verifies the same guest lifecycle.
+The approved disk already includes the kernel. Its digest must come from
+a trusted source. Replay checks the guest-reported executable size against
+the ABI bound and does not infer an ELF identity from the disk.
+
 ## Tradeoffs
 
 This is an opt-in development boot for a reviewed program. Each ELF
@@ -50,7 +60,7 @@ error. The shell sees a successful guest's low eight status bits, including
 
 Follow [the integration guide](../integrations.md#run-a-reviewed-console-elf).
 `make cc-console` checks the transcript parser and boots C and C++ examples.
-It includes zero writes, the full write budget, an overrun and digest
+It replays a successful disk without the OS checkout and includes zero writes, the full write budget, an overrun and digest
 refusals. Select the GNU header example with `ANOMALOUS_TEST_GXX=1`.
 Set `HAG_ROOT` to compare all 172 bytes from the archived C program with
 its hosted no-device reference. Run `make verify-package` to exercise the

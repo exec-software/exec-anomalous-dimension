@@ -18,11 +18,13 @@ Usage: dimension list
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o [INPUT.o ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
+       dimension vessel-replay --sha256 HEX DISK.img
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
 Use --libstdc++ first for selected freestanding GNU C++ headers.
 vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROOT.
+vessel-replay boots a reviewed console disk using its own SHA-256 and needs no OS checkout.
 vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
 The default entry is anomalous_main(void). For C programs use --main NAME
 for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).
@@ -42,9 +44,9 @@ member=
 reader=no
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
-    vessel-run)
+    vessel-run|vessel-replay)
         root=$(cd "$(dirname "$0")" && pwd -P)
-        exec python3 -B "$root/code/kit/vessel_run.py" "$@"
+        exec python3 -B "$root/code/kit/vessel_run.py" "$command" "$@"
         ;;
     cc|c++|vessel-link)
         root=$(cd "$(dirname "$0")" && pwd -P)

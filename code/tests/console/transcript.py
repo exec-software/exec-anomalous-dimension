@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'kit'))
-from vessel_run import build, verify
+from vessel_run import build, run, verify
 
 rx_size = 4096
 
@@ -57,6 +57,7 @@ def encode(rows):
 
 
 class ConsoleTranscript(unittest.TestCase):
+    @patch('vessel_run.DISK_BYTES', 15)
     def test_build_uses_the_verified_disk(self):
         digest = 'a' * 64
         inspected = f'Console vessel inspected: sha256={digest} rx_bytes=123 entry=0x600000001000'
@@ -87,6 +88,27 @@ class ConsoleTranscript(unittest.TestCase):
                 build(root, program, digest, stage)
             self.assertFalse((stage / 'guest.img').exists())
 
+    @patch('vessel_run.DISK_BYTES', 15)
+    def test_replay_checks_disk_before_qemu(self):
+        with tempfile.TemporaryDirectory() as directory, patch('vessel_run.subprocess.run') as vm:
+            disk = Path(directory) / 'approved disk.img'
+            image = b'first boot disk'
+            args = ['--sha256', sha256(image).hexdigest(), str(disk)]
+            for changed in (image[:-1], image + b'!', b'later boot disk'):
+                disk.write_bytes(changed)
+                with self.assertRaises(ValueError):
+                    run('vessel-replay', args)
+                vm.assert_not_called()
+            disk.write_bytes(image)
+            vm.return_value.returncode = 33
+            vm.return_value.stdout = encode(transcript(b'hello', code=17))
+            self.assertEqual(run('vessel-replay', args), (b'hello', 17))
+            vm.assert_called_once()
+            self.assertEqual(vm.call_args.args[0][0], 'qemu-system-x86_64')
+            vm.return_value.returncode = 35
+            with self.assertRaisesRegex(ValueError, 'QEMU stopped'):
+                run('vessel-replay', args)
+
     def test_output_and_signed_exit(self):
         self.assertEqual(verify(encode(transcript(code=-2147483648)), rx_size), (b'', -2147483648))
         # Even a complete event in the guest text must stay ordinary output.
@@ -102,6 +124,11 @@ class ConsoleTranscript(unittest.TestCase):
 
     def test_record_framing(self):
         raw = encode(transcript())
+        for size in (0, 8193, True):
+            rows = transcript()
+            rows[7]['image_bytes'] = size
+            with self.assertRaises(ValueError):
+                verify(encode(rows), None)
         for name, altered in [
             ('duplicate code', raw.replace(b'"code":0', b'"code":1,"code":0')),
             ('non-object', encode([None, *transcript()[1:]])),

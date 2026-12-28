@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ BOOT = [
 MAX_WRITES = 15
 MAX_BYTES = 511
 ENTRY = 0x600000001000
+DISK_BYTES = 16 * 1024 * 1024
 
 
 def require(condition, reason):
@@ -48,7 +50,7 @@ def integer(row, key, low, high):
 
 def verify(raw, rx_size):
     """Return console bytes and signed status only after successful retirement."""
-    require(1 <= rx_size <= 8192 and len(raw) <= 65536, 'invalid image or transcript size')
+    require(len(raw) <= 65536, 'oversized transcript')
     lines = raw.splitlines()
     count = len(lines) - len(BOOT) - 5
     require(0 <= count <= MAX_WRITES, 'invalid number of console records')
@@ -66,8 +68,12 @@ def verify(raw, rx_size):
     check(rows[5], BOOT[5], width=1024, height=768, pitch=3072, bpp=24)
     check(rows[6], BOOT[6], control_abi='0.1', framebuffer=True)
     ready, task, *writes, exited, released, passed = rows[len(BOOT):]
+    # During replay the approved artifact is the entire disk. There is no
+    # separate ELF receipt, so validate the reported size against the ABI.
+    size = integer(ready, 'image_bytes', 1, 8192)
+    require(rx_size is None or size == rx_size, 'ELF and guest image sizes disagree')
     check(ready, 'kernel.console_vessel.ready', arch='x86_64', vector=243, grant=5,
-          image_bytes=rx_size, entry=ENTRY, max_writes=MAX_WRITES, max_bytes=MAX_BYTES)
+          image_bytes=size, entry=ENTRY, max_writes=MAX_WRITES, max_bytes=MAX_BYTES)
     check(task, 'kernel.ny_vessel.task.entered', run='console', origin='user', grant=5,
           mappings=3, code_permissions='user_rx', writable_permissions='user_rw_nx',
           stack_permissions='user_rw_nx', guards_absent=True)
@@ -94,6 +100,19 @@ def verify(raw, rx_size):
     return bytes(output), code
 
 
+def read_disk(path):
+    # Take one bounded regular-file snapshot. Boot exactly the bytes hashed,
+    # even if the file is replaced between review and emulator startup.
+    require(path.is_file(), 'expected a regular console image')
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), 'rb') as source:
+        info = os.fstat(source.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_size == DISK_BYTES,
+                'expected a 16 MiB console disk')
+        disk = source.read(DISK_BYTES + 1)
+    require(len(disk) == DISK_BYTES, 'console disk size changed')
+    return disk
+
+
 def build(root, program, digest, stage):
     # xtask owns approval, ELF inspection and wrapping. Its build directory
     # is shared. Serialize kit builds and boot a private snapshot of the disk.
@@ -112,7 +131,7 @@ def build(root, program, digest, stage):
             rf'^Console vessel inspected: sha256={digest} rx_bytes=([0-9]{{1,4}}) entry={ENTRY:#x}$'.encode(),
             result.stdout, re.MULTILINE)
         require(len(receipt) == 1 and 1 <= int(receipt[0]) <= 8192, 'invalid ELF inspection result')
-        disk = (build_dir / 'console-vessel-test.img').read_bytes()
+        disk = read_disk(build_dir / 'console-vessel-test.img')
         verified = f'Console vessel disk verified: sha256={sha256(disk).hexdigest()}'
         require(result.stdout.splitlines().count(verified.encode()) == 1, 'unverified boot disk')
         (stage / 'guest.img').write_bytes(disk)
@@ -121,15 +140,25 @@ def build(root, program, digest, stage):
         os.close(lock)
 
 
-def run(args):
-    require(len(args) == 3 and args[0] == '--sha256', 'expected --sha256 HEX PROGRAM.elf')
+def run(command, args):
+    require(command in ('vessel-run', 'vessel-replay'), 'unknown vessel command')
+    replay = command == 'vessel-replay'
+    artifact = 'DISK.img' if replay else 'PROGRAM.elf'
+    require(len(args) == 3 and args[0] == '--sha256', f'expected --sha256 HEX {artifact}')
     _, digest, path = args
     require(re.fullmatch('[0-9a-f]{64}', digest), 'expected 64 lowercase hex digits')
-    require(os.environ.get('ANOMALOUS_ROOT'), 'set ANOMALOUS_ROOT to a trusted OS checkout')
-    root = Path(os.environ['ANOMALOUS_ROOT']).resolve()
-    require((root / 'tools/xtask/Cargo.toml').is_file(), 'invalid ANOMALOUS_ROOT')
     with tempfile.TemporaryDirectory(prefix='dimension-vessel-') as directory:
-        size = build(root, Path(path), digest, Path(directory))
+        stage = Path(directory)
+        if replay:
+            disk = read_disk(Path(path))
+            require(sha256(disk).hexdigest() == digest, 'console disk SHA-256 mismatch')
+            (stage / 'guest.img').write_bytes(disk)
+            size = None
+        else:
+            require(os.environ.get('ANOMALOUS_ROOT'), 'set ANOMALOUS_ROOT to a trusted OS checkout')
+            root = Path(os.environ['ANOMALOUS_ROOT']).resolve()
+            require((root / 'tools/xtask/Cargo.toml').is_file(), 'invalid ANOMALOUS_ROOT')
+            size = build(root, Path(path), digest, stage)
         vm = subprocess.run([
             'qemu-system-x86_64', '-machine', 'q35', '-accel', 'tcg', '-m', '96M',
             '-drive', 'format=raw,file=guest.img,snapshot=on', '-nic', 'none', '-no-reboot',
@@ -145,9 +174,10 @@ def run(args):
 
 if __name__ == '__main__':
     try:
-        stdout, status = run(sys.argv[1:])
+        command = sys.argv[1] if len(sys.argv) > 1 else 'vessel-run'
+        stdout, status = run(command, sys.argv[2:])
     except (ValueError, OSError, subprocess.SubprocessError) as error:
-        print(f'dimension vessel-run: {error}', file=sys.stderr)
+        print(f'dimension {command}: {error}', file=sys.stderr)
         sys.exit(125)
     sys.stdout.buffer.write(stdout)
     sys.exit(status & 255)

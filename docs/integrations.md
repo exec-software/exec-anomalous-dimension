@@ -49,6 +49,27 @@ Use `make cc-console` to exercise both languages and rejection cases.
 Set `ANOMALOUS_TEST_GXX=1` for the GNU C++ headers and `HAG_ROOT` for
 the utility below. The tests approve their own locally built fixtures.
 
+### Replay a reviewed console disk
+
+After `vessel-run`, the last test image is in the OS build directory.
+Keep a copy before another build overwrites it. The image builder reports
+its SHA-256 on the `Console vessel disk verified` line when run directly.
+For a disk supplied by someone else, obtain the approved **disk** SHA-256
+from the reviewer. The ELF digest covers a different file.
+
+```sh
+cp "$ANOMALOUS_ROOT/build/console-vessel-test.img" program.img
+sha256sum program.img
+# After approving the disk, set DISK_SHA256 to the retained value.
+./dimension vessel-replay --sha256 "$DISK_SHA256" program.img
+```
+
+Replay runs an entire boot disk. Use only trusted images. It checks the
+digest of a private 16 MiB snapshot, boots it under QEMU and verifies the
+same console transcript as `vessel-run`. The guest reports its executable
+size within the 8 KiB limit. There is no independent ELF comparison during
+replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
+
 ## Compile an existing C application
 
 The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)

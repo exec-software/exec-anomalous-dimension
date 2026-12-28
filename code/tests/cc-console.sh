@@ -46,6 +46,12 @@ check_run 'Truncated digest' "$stage/hello.elf" "${hello:0:63}" 125 "$stage/empt
 check_run 'Non-hexadecimal digest' "$stage/hello.elf" "${hello:0:63}g" 125 "$stage/empty"
 check_run 'C main(void)' "$stage/hello.elf" "$hello" 0 "$stage/hello.txt"
 
+# Replay that same program from an approved disk, without the OS checkout.
+disk="$ANOMALOUS_ROOT/build/console-vessel-test.img"
+env -u ANOMALOUS_ROOT -u NIL_SDK ./dimension vessel-replay --sha256 "$(digest "$disk")" "$disk" > "$stage/replay"
+cmp "$stage/hello.txt" "$stage/replay"
+echo 'Offline console replay passed.'
+
 ./dimension cc "${strict[@]}" code/examples/storage.c -o "$stage/storage.o"
 ./dimension vessel-link -o "$stage/storage.elf" "$stage/storage.o"
 storage=$(digest "$stage/storage.elf")
