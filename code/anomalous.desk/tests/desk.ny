@@ -24,6 +24,39 @@ fn editor() -> desk_tab
     }
 end fn
 
+fn test_move(pair: desk_strip)
+    let strip = add_desk(pair, blank("notes", "Notes")).unwrap()
+    let moved = move_desk(strip, "home", 2).unwrap()
+    check(moved.tabs.len() == 3 and moved.tabs[0].id == "studio" and moved.tabs[1].id == "notes"
+          and moved.tabs[2].id == "home", "drop at the final index")
+    check(moved.active == "notes" and moved.generation == 4, "move background desk once")
+    let left = move_desk(moved, "notes", 0).unwrap()
+    check(left.active == "notes" and left.generation == 5 and left.tabs[0].id == "notes"
+          and left.tabs[1].id == "studio" and left.tabs[2].id == "home", "move active desk left")
+    let same = move_desk(left, "studio", 1).unwrap()
+    check(same.generation == 5 and same.active == "notes", "drop in place")
+    same.tabs[0].title = "Edited retained tab"
+    same.tabs[1].action_title = "Edited dragged tab"
+    moved.tabs[2].title = "Changed"
+    check(left.tabs[0].title == "Notes" and left.tabs[1].action_title == "Inspect layers" and
+          left.tabs[2].title == "Studio" and strip.tabs[0].title == "Studio", "every move detaches all tabs")
+    check(move_desk(strip, "missing", 0).is_error() and move_desk(strip, "", 1).is_error() and
+          move_desk(empty_strip(), "home", 0).is_error(), "known ID required")
+    check(move_desk(strip, "home", -1).is_error() and move_desk(strip, "home", 3).is_error(),
+          "outside final slots")
+    let duplicate = desk_strip { tabs: [editor(), editor()], active: "studio", generation: 2 }
+    check(move_desk(duplicate, "studio", 0).is_error(), "ambiguous drop")
+    let invalid = desk_strip { tabs: strip.tabs, active: "gone", generation: 3 }
+    check(move_desk(invalid, "home", 2).is_error(), "move with stale selection")
+    let negative = desk_strip { tabs: strip.tabs, active: "notes", generation: -1 }
+    check(move_desk(negative, "home", 0).is_error(), "invalid counter even on a no-op")
+    let last = desk_strip { tabs: strip.tabs, active: "notes", generation: 9223372036854775807 }
+    check(move_desk(last, "notes", 0).is_error() and
+          move_desk(last, "notes", 2).unwrap().generation == last.generation, "only changes need headroom")
+    check(strip.tabs[0].id == "home" and strip.tabs[2].id == "notes" and strip.generation == 3,
+          "earlier frame remains current for its owner")
+end fn
+
 fn test_removal(pair: desk_strip)
     let three = add_desk(pair, blank("notes", "Notes")).unwrap()
     let middle = select_desk(three, "studio").unwrap()
@@ -272,6 +305,7 @@ fn main() -> i64
     check(selected.generation == 3 and selected.active == "home" and pair.active == "studio", "select by ID")
     check(active_desk(selected).unwrap().action_title == "", "previous action cleared")
     test_unibar(pair, selected)
+    test_move(pair)
     test_removal(pair)
     test_inspection(pair)
     test_commands()

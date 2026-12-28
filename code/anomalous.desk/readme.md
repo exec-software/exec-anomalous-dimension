@@ -23,6 +23,7 @@ Treat its public fields as read-only snapshots.
 | `select_desk(strip, id)` | Selects an existing tab by its stable ID |
 | `active_desk(strip)` | Returns a copy of the active tab, including its UNIBAR metadata |
 | `rename_desk(strip, id, title)` | Changes the display title and keeps the selection and bindings |
+| `move_desk(strip, id, target_index)` | Moves a tab to a zero-based final position and keeps the selection |
 | `remove_desk(strip, id)` | Removes exactly one tab and returns a new strip with the next generation |
 
 The host supplies a unique, nonblank `id` and a nonblank `title`. Titles may
@@ -36,6 +37,15 @@ Each change copies the tabs and advances `generation` by one. Selecting the
 active tab or keeping a title leaves the generation unchanged. Unknown IDs,
 duplicate IDs, missing labels and generation exhaustion return an error.
 Reading an empty strip also returns an error.
+
+`move_desk(strip: desk_strip, id: text, target_index: i64) -> Result<desk_strip, text>`
+takes a position in the resulting strip. Moving `a` to slot 2 in
+`[a, b, c]` yields `[b, c, a]`. The selected ID, application bindings
+and relative order of the other tabs survive the move. A drop in the
+same slot returns a detached copy with the same generation, even at the
+counter limit. Reject an absent ID or an index outside `0..len-1`.
+Compare the drag's starting generation with the current strip before
+applying the drop. See [ADR 0018](../../docs/adr/0018-desk-reordering.md).
 
 `remove_desk(strip: desk_strip, id: text) -> Result<desk_strip, text>`
 preserves the order and metadata of the other tabs. Removing an inactive

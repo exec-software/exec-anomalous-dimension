@@ -27,7 +27,7 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement}.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement,0018-desk-reordering}.md \
         docs/{integrations,djinn,roadmap}.md scripts/djinn.sh djinn.anomalous-dimension.nildata code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,palette.ny,inventory.ny,nilbuild.sh} code/bridges/{lambda,placement}.ny \
         code/tests/{inventory.ny,inventory.sh,fission_inventory.sh,program_inventory.ny,program_inventory.nildata,program_inventory.sh} code/examples/fission_inventory.ny \

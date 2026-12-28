@@ -24,6 +24,13 @@ main returns number begin paragraph
         action-id being "", action-title being "", personal being true
     value both-tabs is require-ok of desk-strip, text with (add-desk with renamed, notes-tab), "add notes"
     value review-focus is require-ok of desk-strip, text with (select-desk with both-tabs, "review"), "review"
+    value reordered is require-ok of desk-strip, text with (move-desk with review-focus, "review", 1), "move"
+    expect reordered.active equals "review"
+    expect reordered.generation equals 5
+    value unchanged is require-ok of desk-strip, text with (move-desk with reordered, "review", 1), "same slot"
+    expect unchanged.generation equals 5
+    value outside is move-desk with reordered, "notes", 2
+    expect outside.is-error with nothing
     value remaining is require-ok of desk-strip, text with (remove-desk with review-focus, "review"), "close review"
     expect remaining.active equals "notes"
     expect remaining.generation equals 5

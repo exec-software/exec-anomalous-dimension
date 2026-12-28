@@ -107,6 +107,42 @@ pub fn rename_desk(strip: desk_strip, id: text, title: text) -> Result<desk_stri
     return Result.Ok(desk_strip { tabs: tabs, active: strip.active, generation: strip.generation + 1 })
 end fn
 
+# The drop index names the final slot, including when moving to the right.
+# Always detach the returned frame, even when the tab stays in its slot.
+pub fn move_desk(strip: desk_strip, id: text, target_index: i64) -> Result<desk_strip, text>
+    let source = position(strip, id)
+    if is_blank(id) or source < 0 then return Result.Error("Unknown desk ID") end if
+    if target_index < 0 or target_index >= strip.tabs.len() then
+        return Result.Error("Invalid desk position")
+    end if
+    let selected = position(strip, strip.active)
+    if is_blank(strip.active) or selected < 0 then return Result.Error("No active desk") end if
+    let mut generation = strip.generation
+    if generation < 0 then return Result.Error("Desk generation unavailable") end if
+    if source != target_index then
+        if not can_advance(strip) then return Result.Error("Desk generation unavailable") end if
+        generation = generation + 1
+    end if
+
+    let mut tabs: array<desk_tab> = []
+    let mut i: i64 = 0
+    while i < strip.tabs.len()
+        let mut from_index = i
+        if i == target_index then from_index = source
+        else if source <= i and i < target_index then from_index = i + 1
+        else if target_index < i and i <= source then from_index = i - 1
+        end if
+        let tab = strip.tabs[from_index]
+        if is_blank(tab.id) then return Result.Error("A desk needs an ID") end if
+        if (tab.id == id and from_index != source) or (tab.id == strip.active and from_index != selected) then
+            return Result.Error("Duplicate desk ID")
+        end if
+        tabs.push(copy_tab(tab, tab.title))
+        i = i + 1
+    end while
+    return Result.Ok(desk_strip { tabs: tabs, active: strip.active, generation: generation })
+end fn
+
 # Removing a desk retires the whole frame, even if the active ID survives.
 # The host still owns its controls and any grants tied to the removed desk.
 pub fn remove_desk(strip: desk_strip, id: text) -> Result<desk_strip, text>

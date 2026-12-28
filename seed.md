@@ -83,7 +83,8 @@ application host has been qualified.
   system inlays. Its command catalogue supports search and shortcut
   remapping. [ADR 0012](docs/adr/0012-desk-removal-and-free-placement.md) covers
   `remove_desk`, menu invalidation and free placement on a host field.
-  The host retains dispatch authority.
+  [ADR 0018](docs/adr/0018-desk-reordering.md) defines `move_desk` and
+  the final index for a tab drop. The host retains dispatch authority.
 - `anomalous.html` is an optional Linux source preview. [ADR 0010](docs/adr/0010-explicit-web-navigation.md)
   covers explicit HTTP and HTTPS navigation for Photon. Embedded applications
   retain the choice to ignore all navigation requests. [ADR 0011](docs/adr/0011-hosted-html-consumers.md)
