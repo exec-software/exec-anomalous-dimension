@@ -25,7 +25,7 @@ Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
 SDK for Ny and Matrix. The C and C++ commands require the newer
-`nilcc` driver, tested at NIL Framework revision `f85ccd8`.
+`nilcc` driver, tested at NIL Framework revision `50f3d39`.
 With Bash 5, GNU coreutils and jq, run these commands
 from the kit root.
 
@@ -52,8 +52,8 @@ commands.
 
 ## Build C and C++ for Anomalous
 
-On x86-64 Linux use a NIL SDK with `nilcc`, Clang 18 or later and GNU
-binutils. Set `NIL_SDK` to that SDK, or install it using the offline
+On x86-64 Linux use Clang 18 or later, GNU binutils and a NIL SDK
+whose `nilcc --help` lists `-ffunction-sections`. Set `NIL_SDK` to that SDK, or install it using the offline
 instructions above. To keep an older pinned SDK, set `NILCC` to the
 new driver executable. `NIL_CLANG` selects a Clang executable by path.
 
@@ -101,19 +101,31 @@ libraries. For example, run the included console program with these commands.
 
 ### Library coverage
 
-| Environment | Tested coverage |
+| Environment | Tested facilities |
 | --- | --- |
-| Host | Clang with the installed libc and C++ standard library. Tested ranges, vectors and C++23 `string_view::contains`. |
-| Freestanding | Clang resource headers including C23 checked arithmetic, the rite and warrant headers, and `<string.h>` with `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` and `strcmp`. |
-| Optional freestanding C++ | Selected libstdc++ 13 headers including `<bit>`, `<concepts>`, `<type_traits>`, `<utility>`, `<cstdint>`, `<compare>`, `<tuple>` and `<optional>`. Tested `std::byteswap` and `optional::transform` with no hosted library link. |
+| Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
+| Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 20 string and memory functions, and region allocation. |
+| Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
 
-The kit does not ship a full libc or C++ runtime. The guest profile
-disables exceptions, RTTI and thread-safe static initialization. It has
-no hosted file I/O or general C++ allocation. GNU 13's `<array>` and
-`<span>` require `long double` support even in an integer program.
-Clang rejects them under the vessel's general-registers-only rule.
-Use the following optional configuration only with matching GNU C++ headers. These paths
-are for the tested x86-64 Ubuntu installation.
+**Memory lifetime matters.** Ny, C and C++ share one 4 KiB region.
+`free` and `delete` end object lifetimes. The backing storage becomes
+available again when the Ny context ends. Use fixed-size buffers for
+repeated work. On exhaustion, C allocation and `new (std::nothrow)`
+return null. Ordinary `new` invokes the NIL failure hook.
+
+To use selected GNU headers from a matching Ubuntu installation, pass
+`--libstdc++` first. The kit uses `g++` to locate headers and Clang to
+compile the program. Try the [trimmed sum example](code/examples/samples.cpp).
+
+```sh
+./dimension c++ --libstdc++ -c code/examples/samples.cpp -o build/samples.o
+./dimension vessel-link -o build/samples.elf build/samples.o
+make cc-gnu
+```
+
+For a custom header installation, set both variables below. They select
+the GNU profile for all freestanding C++ compilations in that environment.
 
 ```sh
 export ANOMALOUS_GXX_INCLUDE=/usr/include/c++/13
@@ -121,10 +133,13 @@ export ANOMALOUS_GXX_CONFIG=/usr/include/x86_64-linux-gnu/c++/13
 make cc
 ```
 
-The default build never searches those directories. The optional profile
-uses the kit's OS configuration in place of Linux feature declarations.
-The [qualification record](docs/adr/0019-clang-vessel-builds.md) describes
-the limits and the mixed-language boot test.
+The GNU profile adapts two temporary header copies for the vessel's
+register rules. It leaves the installed library untouched. In that
+profile use `<stdlib.h>` for C allocation because GNU's freestanding
+`<cstdlib>` omits those names. The kit does not provide hosted I/O,
+exceptions, RTTI, a recycling heap or the full C and C++ standard
+libraries. See [ADR 0020](docs/adr/0020-vessel-standard-library.md)
+for the target assumptions, tests and library selection rules.
 
 ## Try a permission check
 

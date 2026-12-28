@@ -29,11 +29,10 @@ trap 'rm -rf -- "$work"' EXIT
 "$sdk/nilassembler" --unmanaged --freestanding --no-red-zone --code-model large \
     -o "$work/ny.o" "$work/entry.nil" >/dev/null
 as --64 --fatal-warnings -o "$work/entry.o" "$vessel/entry.S"
-NIL_SDK="$sdk" "$root/dimension" cc -c "$root/code/kit/freestanding/string.c" -o "$work/string.o"
-ar rcs "$work/string.a" "$work/string.o"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Match the OS linker and script, including the two-page RX budget and
 # rejection of initialized writable data, TLS, constructors and dynamic imports.
 ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error \
     -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" -o "$work/vessel.elf" \
-    "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/string.a" "$runtime"
+    "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime"
 mv -fT -- "$work/vessel.elf" "$output"

@@ -15,10 +15,12 @@ Usage: dimension list
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
        dimension cc|c++ [--host] [options] INPUT...
+       dimension c++ --libstdc++ [options] INPUT
        dimension vessel-link -o OUTPUT.elf INPUT.o [INPUT.o ...]
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
+Use --libstdc++ first for selected freestanding GNU C++ headers.
 vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
 
 Build with at least one dimension or --reflect for the runtime reader.
@@ -51,11 +53,29 @@ case "$command" in
             '') bad_usage ;;
         esac
         flags=(-D__ANOMALOUS__=1 -I "$root/code" -I "$root/code/kit/freestanding")
+        if [[ $command == c++ && $1 == --libstdc++ ]]; then
+            shift
+            if [[ -z ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_GXX_CONFIG:-} ]]; then
+                command -v g++ >/dev/null || fail "install g++ or set the two GNU header roots"
+                major=$(g++ -dumpversion)
+                machine=$(g++ -dumpmachine)
+                ANOMALOUS_GXX_INCLUDE=/usr/include/c++/$major
+                ANOMALOUS_GXX_CONFIG=/usr/include/$machine/c++/$major
+            fi
+        fi
         if [[ $command == c++ && -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_GXX_CONFIG:-} ]]; then
             [[ -f ${ANOMALOUS_GXX_INCLUDE:-}/bit && -f ${ANOMALOUS_GXX_CONFIG:-}/bits/c++config.h ]] ||
                 fail "set both ANOMALOUS_GXX_INCLUDE and ANOMALOUS_GXX_CONFIG to matching libstdc++ header roots"
-            flags+=(-isystem "$root/code/kit/libstdcxx" -isystem "$ANOMALOUS_GXX_INCLUDE" -isystem "$ANOMALOUS_GXX_CONFIG")
+            source "$root/code/kit/libstdcxx/headers.sh"
+            overlay=$(mktemp -d -- "${TMPDIR:-/tmp}/dimension-cxx.XXXXXXXX")
+            trap 'rm -rf -- "$overlay"' EXIT
+            dimension_gnu_headers "$ANOMALOUS_GXX_INCLUDE" "$ANOMALOUS_GXX_CONFIG" "$overlay"
+            flags+=(-isystem "$root/code/kit/libstdcxx" -isystem "$overlay"
+                    -isystem "$ANOMALOUS_GXX_INCLUDE" -isystem "$ANOMALOUS_GXX_CONFIG")
+            "$driver" "$command" --freestanding "${flags[@]}" -isystem "$root/code/kit/cxx" "$@"
+            exit
         fi
+        if [[ $command == c++ ]]; then flags+=(-isystem "$root/code/kit/cxx"); fi
         exec "$driver" "$command" --freestanding "${flags[@]}" "$@"
         ;;
     list|check) [[ $# == 0 ]] || bad_usage ;;

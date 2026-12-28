@@ -1,0 +1,16 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// The allocation subset backed by the current Ny context.
+#ifndef ANOMALOUS_FREESTANDING_CSTDLIB
+#define ANOMALOUS_FREESTANDING_CSTDLIB
+
+#include <stdlib.h>
+
+namespace std {
+    using ::size_t;
+    using ::aligned_alloc;
+    using ::calloc;
+    using ::free;
+    using ::malloc;
+}
+#endif

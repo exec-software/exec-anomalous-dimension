@@ -34,7 +34,7 @@ operations you exercised on Anomalous.
 make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
-ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-vessel
+ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
 git diff --check
@@ -44,8 +44,11 @@ git diff --check
   freestanding object inspection, document checks, C11 tests, application
   and settings checks, desk restoration in an external NIL project, and examples.
   Set `CC` and `CXX` to select compilers for the C11 and C++20/23 checks.
-- `make cc` needs `nilcc` and Clang 18 or later. It checks hosted and freestanding
-  code and uses `ANOMALOUS_ROOT` for the full ELF link. `make cc-vessel` boots
+- `make cc` needs `nilcc` with `-ffunction-sections` and Clang 18 or later.
+  It checks hosted code and the freestanding runtime, including exhaustion,
+  and uses `ANOMALOUS_ROOT` for the full ELF link. `make cc-gnu` also checks
+  the optional GNU headers described in [ADR 0020](docs/adr/0020-vessel-standard-library.md).
+  `make cc-vessel` boots
   the mixed helper in a temporary OS checkout with its pinned runtime.
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching

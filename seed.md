@@ -116,7 +116,8 @@ The next native milestone is an independently admitted application with
 a supported host, outside the fixed Ny vessel test sequence. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
 proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
-and C++23 helper in the Ny fixture. The SDK can link an independent vessel
+and C++23 helper in the Ny fixture. [ADR 0020](docs/adr/0020-vessel-standard-library.md)
+adds a bounded library and optional GNU header support. The SDK can link an independent vessel
 ELF, but admission of that application remains open.
 
 A metadata close and C callback release do not unload executable code.

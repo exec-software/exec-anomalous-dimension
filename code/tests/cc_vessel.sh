@@ -47,7 +47,8 @@ sed -i '/^\.global anomalous_vessel_text_equal$/,/^\.size anomalous_vessel_text_
 mkdir -p "$stage/build"
 ./dimension cc -c code/examples/compare.c -o "$stage/build/compare_c.o"
 ./dimension c++ -c code/examples/compare.cpp -o "$stage/build/compare_cpp.o"
-printf '\nINPUT(build/compare_c.o build/compare_cpp.o)\n' >> "$vessel/vessel.ld"
+./code/kit/vessel-library.sh "$stage/build" "$stage/build/compare_c.o" "$stage/build/compare_cpp.o"
+printf '\nINPUT(build/compare_c.o build/compare_cpp.o build/libvessel.a)\n' >> "$vessel/vessel.ld"
 (
     cd "$stage"
     export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
@@ -65,7 +66,7 @@ image=$stage/build/ny-vessel
 nm -P "$image/vessel.o" | grep -E '^anomalous_vessel_text_equal U ' >/dev/null
 nm -P "$stage/build/compare_c.o" | grep -E '^anomalous_compare_bytes U ' >/dev/null
 nm -P "$image/vessel.elf" > "$stage/symbols"
-for symbol in anomalous_vessel_text_equal anomalous_compare_bytes; do
+for symbol in anomalous_vessel_text_equal anomalous_compare_bytes _ZnamRKSt9nothrow_t _ZdaPv malloc memcpy memset_explicit; do
     grep -E "^$symbol T " "$stage/symbols"
 done
 cp "$stage/build/qemu_ny_vessel.log" build/qemu_cc_vessel.log

@@ -41,7 +41,13 @@ echo 'Hosted C and C++23 ranges and string checks passed.'
 "$kit" cc -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/compare.c" -o compare.o
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/compare.cpp" -o 'compare C++.o'
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/vessel.cpp" -o vessel.o
-"$kit" cc -c -Wall -Wextra -Werror -pedantic-errors "$root/code/kit/freestanding/string.c" -o string.o
+strict=(-c -Wall -Wextra -Werror -pedantic-errors)
+for name in strings stdbit alloc; do
+    "$kit" cc "${strict[@]}" "$root/code/tests/$name.c" -o "test-$name.o"
+done
+for name in strings alloc exhaust; do
+    "$kit" c++ "${strict[@]}" "$root/code/tests/$name.cpp" -o "test-$name-cxx.o"
+done
 "$kit" cc -E -dM /dev/null > macros
 grep -Fxq '#define __ANOMALOUS__ 1' macros
 grep -Fxq '#define __STDC_HOSTED__ 0' macros
@@ -51,7 +57,13 @@ grep -Fxq '#define __STDC_HOSTED__ 0' macros
 cat > test.c <<'C'
 #include <stdint.h>
 #include <string.h>
+#pragma weak strstr
 extern int64_t anomalous_vessel_text_equal(const char *, const char *);
+extern int test_strings(void), test_cpp_strings(void), test_stdbit(void);
+extern int test_alloc(void), test_cpp_alloc(void);
+extern void nyrt_heap_init(void *, uint64_t);
+extern void nyrt_context_begin(int, const char *const *);
+extern void nyrt_context_end(void);
 
 static int run_checks(void) {
     char data[36];
@@ -78,7 +90,22 @@ static int run_checks(void) {
 }
 
 int test_main(void) {
-    return run_checks();
+    // The weak probe must not mask the strong import from strings.c.
+    if (!strstr) return 10;
+    if (test_stdbit()) return 11;
+    if (test_strings()) return 12;
+    if (test_cpp_strings()) return 13;
+    if (test_alloc()) return 14;
+    if (test_cpp_alloc()) return 15;
+    alignas(16) static unsigned char region[4096];
+    nyrt_heap_init(region, sizeof region);
+    nyrt_context_begin(0, NULL);
+    int result = run_checks();
+    nyrt_context_end();
+    nyrt_heap_init(NULL, 0);
+    if (anomalous_vessel_text_equal("hello", "hello"))
+        return 16; // Allocation failure must not look like a match.
+    return result;
 }
 C
 cat > start.S <<'ASM'
@@ -92,11 +119,61 @@ _start:
 ASM
 as --64 --fatal-warnings -o start.o start.S
 "$kit" cc -c test.c -o test.o
-ld -static -nostdlib --no-undefined start.o test.o compare.o 'compare C++.o' string.o "$archive" -o run
+objects=(test.o compare.o 'compare C++.o' test-strings{,-cxx}.o test-alloc{,-cxx}.o test-stdbit.o)
+mkdir library
+"$root/code/kit/vessel-library.sh" library "${objects[@]}" test-exhaust-cxx.o
+ld -static -nostdlib --no-undefined start.o "${objects[@]}" library/libvessel.a "$archive" -o run
 ./run
-echo 'C23/C++23 object execution, C callbacks and freestanding memory checks passed.'
+echo 'C23 bit operations, string functions and shared NIL allocation checks passed.'
 
-if [[ -n ${ANOMALOUS_GXX_INCLUDE:-} ]]; then
+# Test the actual runtime failure path separately from the returning checks.
+cat > hook.S <<'ASM'
+.section .rodata
+expected: .asciz "C++ vessel allocation failed"
+.set expected_bytes, . - expected
+.text
+.globl __ny_host_fail
+__ny_host_fail:
+    leaq expected(%rip), %rsi
+    movl $expected_bytes, %ecx
+    cld
+    repe cmpsb
+    movl $73, %edi
+    jne 1f
+    movl $70, %edi
+1:  movl $60, %eax
+    syscall
+.section .note.GNU-stack,"",@progbits
+ASM
+as --64 --fatal-warnings -o hook.o hook.S
+ld -static -nostdlib --no-undefined start.o hook.o test-exhaust-cxx.o library/libvessel.a "$archive" -o exhaust
+status=0
+timeout 5 ./exhaust || status=$?
+[[ $status == 70 ]] || { echo "Ordinary new failed with unexpected status $status" >&2; exit 1; }
+echo 'C++ ordinary new exhaustion called the NIL failure hook.'
+
+# The NIL region is deliberately absent. Only the application's own
+# allocator can supply the buffer for the comparison's nothrow new[].
+cat > provider.c <<'C'
+#include <stdint.h>
+#include <stdlib.h>
+extern int64_t anomalous_vessel_text_equal(const char *, const char *);
+void *malloc(size_t count) {
+    alignas(16) static unsigned char buffer[16];
+    return count <= sizeof buffer ? buffer : NULL;
+}
+int test_main(void) {
+    return anomalous_vessel_text_equal("hello", "hello") == 1 ? 0 : 1;
+}
+C
+"$kit" cc "${strict[@]}" provider.c -o provider.o
+mkdir provider
+"$root/code/kit/vessel-library.sh" provider provider.o compare.o 'compare C++.o'
+ld -static -nostdlib --no-undefined start.o provider.o compare.o 'compare C++.o' provider/libvessel.a "$archive" -o override
+./override
+echo 'C++ allocation honored the application-provided malloc.'
+
+if [[ -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_TEST_GXX:-} ]]; then
     cat > bit.cpp <<'CPP'
 #include <bit>
 #include <compare>
@@ -116,10 +193,22 @@ extern "C" int test_main() {
     return (std::get<0>(pair) <=> std::get<1>(pair)) < 0 && swapped == 0x44332211 ? 0 : 1;
 }
 CPP
-    "$kit" c++ -c bit.cpp -o bit.o
+    "$kit" c++ --libstdc++ "${strict[@]}" bit.cpp -o bit.o
     ld -static -nostdlib --no-undefined start.o bit.o -o bit
     ./bit
-    echo 'Freestanding std::byteswap, optional::transform, tuple and comparison checks passed.'
+    "$kit" c++ --libstdc++ "${strict[@]}" "$root/code/examples/samples.cpp" -o samples.o
+    ld -static -nostdlib --no-undefined --defsym test_main=anomalous_main start.o samples.o library/libvessel.a "$archive" -o samples
+    ./samples
+    if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
+        "$kit" vessel-link -o samples.elf samples.o
+    fi
+    if printf 'long double f(long double x) { return x + 1; }' |
+            "$kit" c++ --libstdc++ -c - -o bad-long-double.o >log 2>&1; then
+        echo 'GNU header selection unexpectedly enabled long double' >&2
+        exit 1
+    fi
+    grep -Fq 'long double' log
+    echo 'Freestanding GNU arrays, spans, integer algorithms, byteswap and optional checks passed.'
 fi
 
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
@@ -130,19 +219,23 @@ if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
     for symbol in __ny_entry anomalous_main nyrt_abi_version anomalous_rite_console_write strlen; do
         grep -E "^$symbol T " symbols >/dev/null
     done
+    # The example needs strlen. Unused library operations stay out of the image.
+    if grep -Eq '^(strstr|calloc|memccpy|_Znam) T ' symbols; then exit 1; fi
     readelf -lW demo.elf > segments
     grep -Fq 'Entry point 0x600000001000' segments
     [[ $(grep -c '^  LOAD ' segments) == 2 ]]
     grep -Eq '^  LOAD .*0x0000600000001000 .* R E ' segments
     grep -Eq '^  LOAD .*0x0000600000003000 .* RW ' segments
     cp demo.elf saved.elf
-    for bad in missing data; do
+    for bad in missing data unused; do
         if [[ $bad == missing ]]; then
             echo 'extern int missing(void); int anomalous_main(void) {return missing();}' > bad.c
+        elif [[ $bad == unused ]]; then
+            echo 'extern int missing(void); int unused(void) {return missing();} int anomalous_main(void) {return 0;}' > bad.c
         else
             echo 'volatile int x = 42; int anomalous_main(void) {return x;}' > bad.c
         fi
-        "$kit" cc -c bad.c -o bad.o
+        "$kit" cc -ffunction-sections -c bad.c -o bad.o
         if "$kit" vessel-link -o demo.elf bad.o >log 2>&1; then
             echo "Unexpectedly linked $bad" >&2
             exit 1
