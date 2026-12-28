@@ -42,6 +42,13 @@ context. Use independent processes for different profiles, and wait for the
 previous owner to exit before reopening the same directory. Closing one
 view does not erase its profile or promise to release the context lock.
 
+If the host also holds an application lock, keep it through UI shutdown
+and provider destruction on the owning UI thread. Returning with a mounted
+view relies on the runtime to do this in order. Use the corrected SDK
+below. The earlier `60fc910` VM released the application lock too soon.
+See [NIL-0228](https://github.com/exec-software/exec-nilf/blob/90ecc754f80c968d79467a7621bfd86791c39acc/docs/design/NIL-0228-linux-website-profiles.md)
+for shutdown behavior.
+
 Persistent site data can identify someone to a site. It cannot establish
 the caller's identity to Anomalous. The host still owns consent, profile
 selection, retention and removal. A page message grants no permissions.
@@ -71,7 +78,7 @@ to the project. Request the same dimension with `./dimension build` for a
 direct hosted build. The extension cannot be linked into a freestanding
 vessel or installed by the guest.
 
-The tested combination was Linux LLVM [exec-nilf at 60fc910](https://github.com/exec-software/exec-nilf/tree/60fc9109765aeacdde89adbb1088dc6c37d3d745),
+The tested combination was Linux LLVM [exec-nilf at 90ecc75](https://github.com/exec-software/exec-nilf/tree/90ecc754f80c968d79467a7621bfd86791c39acc),
 [WebView at af331e7](https://github.com/exec-software/exec-nilf-webview/tree/af331e753a1aee448bdcdea8d98dad812bece765)
 and [Web at ce0c89b](https://github.com/exec-software/exec-nilf-web/tree/ce0c89ba06169b061e9d910c97d866f34ee772fe).
 The kit does not install or change these external tools.
@@ -79,5 +86,13 @@ The kit does not install or change these external tools.
 The consumer checks require no display. The graphical fixture uses one
 loopback origin and two disposable directories. It seeds each separately
 and checks its exact value after restarting each client in the strict VM
-and natively. It also checks that the server never receives a request
-for an unapproved link. See [ADR 0019](../../docs/adr/0019-optional-website-profiles.md).
+and natively. It checks that the server never receives an unapproved
+link request, both locks are held during page load and both are available
+after exit.
+
+To check release order on Linux, set `DIMENSION_PROFILE_TRACE=1` when
+running `make html-profile`. This requires `strace` and permission to trace
+a child process. On each route the final client returns with a live view.
+The test traces only `flock` and `close` on the two temporary paths on
+the owning thread. It requires the provider to release the profile before
+the application lock is released. See [ADR 0019](../../docs/adr/0019-optional-website-profiles.md).

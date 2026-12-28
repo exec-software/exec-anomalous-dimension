@@ -28,6 +28,18 @@ The provider owns storage validation, locking and WebKit configuration.
 The caller owns the trusted directory tree and profile lifetime. Existing
 polling, load exclusion, host navigation policy and close behavior apply.
 
+### Host lock lifetime
+
+The host can own a separate file lock that serializes application
+instances. In the first profile VM, returning from the application could
+release that lock while the provider still owned the profile directory.
+Use the corrected [NIL lifecycle](https://github.com/exec-software/exec-nilf/blob/90ecc754f80c968d79467a7621bfd86791c39acc/docs/design/NIL-0228-linux-website-profiles.md)
+from `exec-nilf` revision `90ecc75` with compiler `d40cdb6`. Keep the
+application lock until the owning UI thread has torn down the views and
+provider. A second instance may wait longer to start. This guarantee
+covers orderly teardown and cannot ensure data persistence after a
+forced termination. The Dimension API and default SDK pins stay unchanged.
+
 ## Tradeoffs
 
 A profile-enabled host must match the SDK, external book and GTK provider.
@@ -46,3 +58,11 @@ With the matching profile tools, run `make html-profile-consumer` and
 `make html-profile` on a private display. Exercise refusal, mounting, the
 Ready event, overlapping loads, repeated close, persistence across process
 restarts and separation between two directories on one loopback origin.
+
+With `DIMENSION_PROFILE_TRACE=1` and Linux `strace` available, repeat the
+graphical check. The final process returns with a live view. Verify the
+profile directory lock is released first in both the strict VM and native
+client. The `60fc910` VM must fail this check. The ordinary check observes
+contention during navigation and availability after exit. Only tracing
+distinguishes the two release orders. NIL's `nil.durable-vm-lifecycle`
+test separately checks ownership inside provider destruction.
