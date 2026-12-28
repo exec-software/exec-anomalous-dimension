@@ -23,6 +23,7 @@ diff -u "$work/expected-catalog" "$work/catalog"
 "$NIL_SDK/nilcompiler" --to-json code/anomalous.rite/dimension.nildata > "$work/expected"
 diff -u "$work/expected" "$work/rite.json"
 [[ $(./dimension reach anomalous.rite session_input_read) == proven ]]
+[[ $(./dimension reach anomalous.desk move_desk) == proven ]]
 [[ $(./dimension reach anomalous.desk remove_desk) == proven ]]
 for name in port_declare endpoint_send endpoint_receive; do
     [[ $(./dimension reach anomalous.rite "$name") == proven ]]

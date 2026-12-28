@@ -156,7 +156,10 @@ Run `make photon-placement` to read the package declaration and check
 both the shipped stack and the placement of `org.anomalous.photon.page`
 on a personal field. The check exercises Lambda's actual layout code
 without launching a browser. Use `DIMENSION_REACTOR_NATIVE=1` for the
-native comparison. See [ADR 0012](adr/0012-desk-removal-and-free-placement.md).
+native comparison. The check also moves a tab, verifies that the old menu
+is stale and confirms that a same-position drop preserves a fresh menu.
+See [ADR 0012](adr/0012-desk-removal-and-free-placement.md) and
+[ADR 0018](adr/0018-desk-reordering.md).
 
 The [Reactor API](../code/anomalous.reactor/readme.md) exposes Fission's
 status and lifecycle cards. Its headless host stays out of the placement
