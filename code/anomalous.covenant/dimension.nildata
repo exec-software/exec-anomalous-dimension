@@ -1,0 +1,33 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.covenant"
+  title is "One-use Covenant package approvals"
+  version is "v1-rc.1"
+  opens is an array
+    item is "covenant"
+  end array
+  reach is an object
+    comment is "A trusted host can authorize a local check, an attended update or an attended rollback for one environment generation."
+    proven is an array
+      item is "covenant_check_issue"
+      item is "covenant_check_consume"
+      item is "covenant_update_issue"
+      item is "covenant_update_consume"
+      item is "covenant_rollback_issue"
+      item is "covenant_rollback_consume"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host authenticates identity, environment, policy, plan digest, clock and attendance."
+      item is "The provider owns package verification, staging, activation, rollback and any required kernel authority."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

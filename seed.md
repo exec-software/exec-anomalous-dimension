@@ -95,6 +95,9 @@ application host has been qualified.
 - `anomalous.cleanup` checks explicit preview and attended apply
   approvals. [ADR 0013](docs/adr/0013-cleanup-approval.md) describes
   the provider's ticket ownership and the limits of the hosted checks.
+- `anomalous.covenant` separates a local package check from an attended
+  update or rollback. [ADR 0017](docs/adr/0017-covenant-approval.md)
+  covers the environment generation, plan digest and provider obligations.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and

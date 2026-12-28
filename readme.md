@@ -186,6 +186,12 @@ Atoma can request a local estimate. Applying the reviewed preview needs
 separate approval and a person present. Run `make cleanup` to exercise
 both decisions without touching storage.
 
+For [Covenant](code/anomalous.covenant/readme.md), authorize a local
+package check separately from an update or rollback. Each change needs
+the reviewed plan digest, the live environment generation and a person
+present. Run `make covenant` to check the decisions without changing an
+installation.
+
 The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
 lets a shell search action titles and keywords, show disabled commands
 and validate shortcut changes together. Resolve the enabled ID on the
@@ -270,6 +276,7 @@ desktop and language checks.
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
 | [anomalous.cleanup](code/anomalous.cleanup/readme.md) | Approve a storage preview or one attended cleanup | Ny · trusted host |
+| [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
