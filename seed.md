@@ -103,8 +103,9 @@ application host has been qualified.
   on close. Static code remains linked.
 - The [Darwin header](code/interop/darwin/readme.md) declares three C
   calls for a separate static x86-64 guest. `make darwin` checks the
-  compiler's external names. C execution in that guest remains specified
-  under [ADR 0014](docs/adr/0014-darwin-c-interop.md).
+  compiler's external names. `make darwin-guest` verifies the same C
+  consumer in Anomalous at 96 and 320 MiB. [ADR 0015](docs/adr/0015-darwin-c-guest.md)
+  limits proven reach to that single-threaded caller.
 - `./dimension check` verifies manifests against compiler reflection.
   `make check` runs consumers. `make vessel` exercises the Ny wrappers
   inside an isolated OS image. `make verify-package` checks reproducibility

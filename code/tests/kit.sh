@@ -30,9 +30,13 @@ done
 # C-only declarations have a separate reach record. Its names do not
 # become operations on the native vessel host.
 "$NIL_SDK/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/darwin.json"
-jq -e '
+jq -e --arg header "$(sha256sum code/interop/darwin/open.h | cut -d' ' -f1)" \
+      --arg source "$(sha256sum code/tests/darwin.c | cut -d' ' -f1)" '
     .target == "x86_64-apple-macos11" and .linkage == "static" and .threads == 1 and
-    .reach.proven == [] and .reach.specified == ["write", "__error", "_exit"]
+    .reach.proven == ["write", "__error", "_exit"] and .reach.specified == [] and
+    .evidence.header_sha256 == $header and .evidence.source_sha256 == $source and
+    (.evidence.object_sha256 | test("^[0-9a-f]{64}$")) and
+    (.evidence.image_sha256 | test("^[0-9a-f]{64}$"))
 ' "$work/darwin.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null

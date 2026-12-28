@@ -2,6 +2,19 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+if [[ $# == 1 && $1 == --guest ]]; then
+    : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
+    : "${ANOMALOUS_DARWIN_NILASSEMBLER:?set ANOMALOUS_DARWIN_NILASSEMBLER to the export-capable Mach-O assembler}"
+    host=$(cd -- "$ANOMALOUS_ROOT" && pwd -P)
+    ANOMALOUS_DARWIN_NILASSEMBLER=$(realpath -e -- "$ANOMALOUS_DARWIN_NILASSEMBLER")
+    LLVM_BIN=$(cd -- "${LLVM_BIN:-/usr/lib/llvm-18/bin}" && pwd -P)
+    export ANOMALOUS_DARWIN_NILASSEMBLER LLVM_BIN
+    : "${CLANG:=$LLVM_BIN/clang}"
+    : "${LLVM_NM:=$LLVM_BIN/llvm-nm}"
+elif [[ $# != 0 ]]; then
+    echo 'usage: darwin.sh [--guest]' >&2
+    exit 2
+fi
 cd "$(dirname "$0")/../.."
 export LC_ALL=C
 mkdir -p build
@@ -34,3 +47,27 @@ if [[ -n ${DARWIN_CALLER:-} ]]; then
     diff -u "$work/guest" "$work/imports"
     echo 'C and guest assembly callers request the same symbols.'
 fi
+
+[[ $# == 1 ]] || exit 0
+# Only the OS builds the disk and judges a boot. Independently compile our
+# public consumer and require the exact object that the OS used to link it.
+export ANOMALOUS_DARWIN_DIMENSION="$PWD"
+"$host/runtime/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/reach.json"
+check_pin() {
+    local key=$1 file=$2 expected
+    expected=$(jq -er --arg key "$key" '.evidence[$key] | select(test("^[0-9a-f]{64}$"))' "$work/reach.json")
+    printf '%s  %s\n' "$expected" "$file" | sha256sum --check -
+}
+check_pin header_sha256 code/interop/darwin/open.h
+check_pin source_sha256 code/tests/darwin.c
+check_pin object_sha256 "$work/client.o"
+(
+    cd "$host"
+    ./djinn run -- darwin-c-smoke
+    for size in 96M 320M; do
+        ./djinn run -- verify-darwin-c-log "build/qemu_darwin_c_${size}.log"
+    done
+)
+cmp "$work/client.o" "$host/build/darwin-c/consumer.o"
+check_pin image_sha256 "$host/build/darwin-c/fixture.macho"
+echo 'The kit consumer matched the booted Darwin C fixture at 96 and 320 MiB.'

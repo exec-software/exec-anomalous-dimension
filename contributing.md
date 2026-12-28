@@ -46,7 +46,9 @@ git diff --check
 - `make darwin` uses Clang and LLVM nm to check the freestanding C
   declarations for the static x86-64 Darwin fixture. Set `DARWIN_CALLER`
   to its assembly caller object to compare the requested symbols.
-  See the [interop guide](code/interop/darwin/readme.md).
+  Run `make darwin-guest` with `ANOMALOUS_ROOT`, the Mach-O export
+  assembler and LLVM 18 to boot the kit C consumer and replay both
+  transcripts. See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.
 - `make vessel` boots the kit wrappers under QEMU. It needs the OS build
