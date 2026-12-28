@@ -104,7 +104,7 @@ fn main() -> i32
     let source = read_text("code/examples/studio.nildata").unwrap()
     let generation = read_line_option().unwrap_or("")
     if generation.len() != 32 then return 2 end if
-    let opened = open_persistent_settings(arg(1), arg(0) == "create")
+    let opened = open_portable_settings(arg(1), arg(0) == "create")
     if opened.status != "ok" then return 3 end if
     let code = serve(opened.store, generation, source)
     if close_settings_store(opened.store).is_error() then return 5 end if

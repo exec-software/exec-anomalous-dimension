@@ -6,8 +6,8 @@
 set -eu
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 sdk=$(cd "${NIL_SDK:?Set NIL_SDK to a flat host SDK}" && pwd)
-webview=${NILWEBVIEW_SRC:-"$root/../exec-nil-framework-webview/src"}
-web=${NILWEB_SRC:-"$root/../exec-nil-framework-web/src"}
+. "$root/code/anomalous.html/sources.sh"
+dimension_web_sources "$root"
 out=$(mktemp -d "${TMPDIR:-/tmp}/dimension-html-check.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 unit="$root/code/anomalous.html"

@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0014 · Select the catalogue functions in the Lambda bridge
+# 0020 · Select the catalogue functions in the Lambda bridge
 
 Accepted for the hosted preview on 2026-12-28.
 

@@ -1,0 +1,39 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.inventory"
+  title is "Installed application generations"
+  version is "v1-rc.1"
+  opens is an array
+    item is "inventory"
+  end array
+  reach is an object
+    comment is "A trusted host publishes one complete set of application references and rechecks the installed objects before use."
+    proven is an array
+      item is "open_inventory"
+      item is "close_inventory"
+      item is "inspect_inventory"
+      item is "plan_inventory"
+      item is "activate_inventory"
+      item is "restore_inventory"
+      item is "inventory_palette"
+      item is "inventory_package"
+      item is "start_inventory_session"
+      item is "revoke_inventory_session"
+      item is "issue_inventory_admission"
+      item is "consume_inventory_admission"
+      item is "check_inventory_receipt"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host authenticates the installation, the caller and the decision to activate a generation."
+      item is "An inventory does not grant rights, launch an image or preserve live sessions."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+  end array
+  interop is an array
+  end array
+end object

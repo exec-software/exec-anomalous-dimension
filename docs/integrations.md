@@ -10,6 +10,10 @@ changes the installed SDK or grants an application permission to run.
 
 ## Execute and Djinn
 
+Use the [Djinn package guide](djinn.md) to inspect, check and package the
+Dimension source checkout. For a self-contained kit with the setup script
+and Execute tool sources, use `make verify-package` in a Git checkout.
+
 The [project manifest](../code/examples/nil.project.nildata) uses
 `nil.project.v1` with a project name, entry point, `includePaths` and
 `outputDirectory`. Stage a new include directory from the kit root.
@@ -39,6 +43,49 @@ symlink. The shipped workbench uses `nilbuild` directly. A project can
 use `projectReferences` for local projects. Git dependencies identify
 the name, Git source and one tag or commit. A `nil.package.v1` library
 publishes `importPaths`. None of these build fields authorizes a verb.
+
+## Atoma
+
+Anomalous selects Atoma as its default agent. The independently versioned
+`exec-anomalous-vessels-atoma` package mounts at `vessels/atoma` in the OS
+checkout. It supplies the native default identity and readiness used by
+the guest presentation. The installed name stays visible while the
+agent is offline, and ordinary desk controls remain usable.
+
+Applications should declare typed operations with discoverable effects.
+Use the same host-controlled preview and authorization path when a
+person or an agent asks to run an operation. The platform broker must
+resolve the current principal, attendance and grants from the live
+session, then recheck them before dispatch. It must attribute decisions
+and outcomes in the audit trail, honor revocation and cancel work when
+the authorized request is withdrawn.
+
+Treat model text and requests from a paired phone or Atoma Host as
+inputs to the conversation. A pairing or chat identity grants no native
+warrant. For the existing hosted patterns, see the [warrant
+guide](../code/anomalous.warrant/readme.md) and [admission
+guide](../code/anomalous.admission/readme.md).
+
+Current validation covers native default selection and offline guest
+presentation. Authenticated native operations and their transport
+remain specified. The kit defines no Atoma client API, host binding or
+transport. See [the decision record](adr/0008-atoma-default-agent.md).
+
+## Covenant package management
+
+Check the [Covenant approval contract](../code/anomalous.covenant/readme.md)
+against a provider checkout. The host reads its declaration without
+running provider code or switching generations.
+
+```sh
+export COVENANT_ROOT=/path/to/exec-anomalous-vessels-covenant
+./dimension reactor "$COVENANT_ROOT/code/covenant.nildata" packages
+make covenant
+```
+
+An approved check reads local state. A separate, attended approval covers
+one update or rollback. Resolve the live plan under the provider lock
+before use. The provider owns package verification and activation.
 
 ## Storage Cleanup
 
@@ -92,6 +139,97 @@ From the kit root, supply either checkout override if it is not a sibling.
 LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next make consumers
 ```
 
+## Reactor placement
+
+```sh
+export LAMBDA_ROOT=/path/to/exec-lambda
+export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+./dimension palette "$FISSION_ROOT/code/fission.nildata"
+make reactor fission-placement
+# With a compatible Linux LLVM SDK in NIL_SDK
+DIMENSION_REACTOR_NATIVE=1 make reactor fission-placement oculus-reactor
+```
+
+For Photon, set `PHOTON_ROOT` to its checkout and `LAMBDA_ROOT` to Lambda.
+Run `make photon-placement` to read the package declaration and check
+both the shipped stack and the placement of `org.anomalous.photon.page`
+on a personal field. The check exercises Lambda's actual layout code
+without launching a browser. Use `DIMENSION_REACTOR_NATIVE=1` for the
+native comparison. The check also moves a tab, verifies that the old menu
+is stale and confirms that a same-position drop preserves a fresh menu.
+See [ADR 0012](adr/0012-desk-removal-and-free-placement.md) and
+[ADR 0018](adr/0018-desk-reordering.md).
+
+The [Reactor API](../code/anomalous.reactor/readme.md) exposes Fission's
+status and lifecycle cards. Its headless host stays out of the placement
+list. The Lambda adapter appends both cards to an existing Studio desk
+or leaves the page and names unchanged. No VM is started by this check.
+
+The Oculus check exports Anomalous `519a097` and Lambda `0285106` from
+local Git history. Override `OCULUS_REVISION` and `LAMBDA_REVISION` to
+test another pair. It compares the IDs, order and availability of six
+commands, creates a profile and places Monitor on Signal's desk. Undo
+and redo must each cover the entire change. The test runs in memory
+with a temporary home and no connection to the running desktop.
+
+## Installed applications
+
+```sh
+make inventory
+FISSION_PREFIX=/path/to/packaged/fission make fission-inventory
+ANOMALOUS_ROOT=/path/to/exec-anomalous make program-inventory
+# Optional native comparison with a matched Linux LLVM SDK in NIL_SDK
+FISSION_PREFIX=/path/to/packaged/fission DIMENSION_INVENTORY_NATIVE=1 make inventory fission-inventory
+ANOMALOUS_ROOT=/path/to/exec-anomalous DIMENSION_INVENTORY_NATIVE=1 make program-inventory
+```
+
+The [host API](../code/anomalous.inventory/readme.md) persists a scoped
+set of object references. The [Fission example](../code/examples/fission_inventory.ny)
+uses a trusted Linux package with `lib/fission` under its prefix. The
+test copies 15 specified regular files to private storage, measures their
+relative names and bytes, and checks a relocation and a change to
+`machine.py` alone. It resolves four commands and a two-card view, then
+simulates an attended status read and checks replay and revocation.
+This test never runs the supplied Fission code. Measure all inputs to a
+real launch under the provider's own policy.
+
+The Anomalous check archives revision `18bd5294917f679be1d54a33a4f8db0e14178bd0`
+by default. Set `ANOMALOUS_REVISION` to select a different compatible
+commit. It needs the OS toolchain, cached Cargo dependencies and `jq`.
+The OS inspector refuses the unsigned console fixture under an empty
+service ceiling. With `console_write` it supplies an image measurement and
+a service decision. A fixed host mapping checks that requirement against
+a headless declaration before activation and on restart. The image digest
+alone cannot approve publication. The example contributes no placement
+commands and the inspector reports no execution.
+
+## Native Uniscreen controls
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous make uniscreen
+```
+
+Use a checkout containing the full-word search fix from Anomalous
+`4421df1` or its equivalent. The test uses the checkout's committed
+`HEAD` unless you set `ANOMALOUS_REVISION`. At `18bd529`, the prefix
+`react` worked but the full query `reactor` faulted on its seventh
+character and returned to the bootstrap shell. The test keeps the
+full query as a regression check.
+
+The test exports the OS to a private build directory and uses the
+checkout's pinned runtime for the guest. The host SDK reads the same
+desk actions as the guest build.
+It finds Reactor by title, predicts the shortcut conflict with Settings
+and supplies a valid replacement key.
+
+The test boots a disposable QEMU image with networking and the display
+window disabled. It compares the menu pixels after direct invocation,
+search, remapping and session restart. The shell must report resource
+release and the first frame must return unchanged. The native guest
+offers built-in instruments. Installed third-party cards still use the
+hosted path above.
+
 ## Headless Oculus wiring
 
 `make oculus-wiring` exports trusted Git revisions of the two projects,
@@ -120,6 +258,23 @@ desktop. Hosts must call the API themselves at their delivery boundary.
 
 ## Private preferences on a Linux host
 
+Use [`open_portable_settings`](../code/anomalous.settings/readme.md#keep-settings-across-restarts)
+for Fission machine defaults and other preferences shared with a native
+host. Integer, boolean and NUL-free text settings use the same bytes under
+both runtimes. A binding still requires an independent host decision.
+
+```sh
+make portable-settings properties
+# With a matched Linux LLVM SDK in NIL_SDK
+DIMENSION_SETTINGS_NATIVE=1 DIMENSION_PROPERTIES_NATIVE=1 make portable-settings properties
+```
+
+The cross-runtime check updates a machine memory value from 512 to 1024
+and reopens it from the other runtime. It also checks version conflicts,
+the 256-byte boundary and refusal of a legacy value containing NUL.
+The native property check runs the same editor and assistant processes
+through a compiled host, including restart and reauthorization.
+
 `make properties` checks a real editor process and a read-only assistant
 against [a Ny preferences host](../code/examples/property_host.ny).
 The supervisor checks Linux credentials and selects the corresponding
@@ -137,10 +292,24 @@ The optional [HTML preview](../code/anomalous.html/readme.md) ships as
 source. It needs the mount-capable host SDK, external web sources and a
 trusted WebKitGTK provider. The tested combination was Oculus host
 `d4441ae`, web `082af3a` and WebView `90f953f`. The VM and native client
-both passed standalone and embedded browser checks on an isolated Linux
-display. No provider binaries are distributed. A host must verify the
+both passed `make html-https` on an isolated Linux display. Stage
+`anomalous.html` alongside `anomalous.application` for a browser card.
+Supply both web source directories separately to the project. Photon can call
+`load_web(view, address)` after `Ready`. The [navigation contract](adr/0010-explicit-web-navigation.md)
+leaves redirect and link approval with the host. The offline fixture
+checks HTTP and HTTPS success, refusal of an untrusted certificate and
+separate events in two mounted views. [ADR 0011](adr/0011-hosted-html-consumers.md)
+describes the private trust setup. No provider binaries are distributed. A host must verify the
 private server before calling `load_local`. A page message is never proof
 of caller identity.
+
+For a persistent Photon view, explicitly stage
+[anomalous.html.profile](../code/anomalous.html.profile/readme.md). The
+host supplies a private directory and imports both the base and profile
+modules. `mount_profile_html` returns the standard pending HTML control.
+Keep the temporary mount path for older SDKs. See
+[ADR 0019](adr/0019-optional-website-profiles.md) for the lifetime and
+verification requirements.
 
 ## Hivemind
 
@@ -202,7 +371,15 @@ action policy and two desks sharing one title. After switching desks, the
 display must carry the new generation, layer and drawer placement without
 carrying forward the previous desk's guest action. Both roles distinguish
 a saved usage wire from a connected one, keep the snapshots independent
-and reject absent or mistyped endpoints. This checks metadata only. It
+and reject absent or mistyped endpoints. Both also check shortcut dispatch
+for enabled, disabled and reserved combinations. A mixed-case search
+must find a disabled card without enabling it. Remapping a shortcut
+must keep the source rows unchanged and reject conflicting assignments.
+Use an A2E runtime with Boolean array append and character comparison
+support. Older development snapshots stopped in `bind_commands` or
+`search_commands` before completing those checks.
+
+This check exercises metadata and command selection only. It
 does not run the full host approval service, deliver a live value or
 admit Fission as a standalone A2E application. That path still requires
 support for the emitted NIL version, file access, regular expressions and

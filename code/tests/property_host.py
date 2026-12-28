@@ -154,7 +154,7 @@ def timeout(signum, frame):
 def main(vm, binary):
     signal.signal(signal.SIGALRM, timeout)
     signal.alarm(90)
-    command = [vm, "--no-ai", "--strict-bounds", binary, "--"]
+    command = [binary] if vm == "--native" else [vm, "--no-ai", "--strict-bounds", binary, "--"]
     with tempfile.TemporaryDirectory(prefix="dimension-property-") as scratch:
         directory = Path(scratch).resolve()
         directory.chmod(0o700)

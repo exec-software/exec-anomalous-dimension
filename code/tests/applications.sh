@@ -57,6 +57,14 @@ sed 's/default is true/mine is true/' code/examples/studio.nildata > "$work/inva
 if ./dimension reactor "$work/invalid.nildata" > "$work/output" 2>"$work/error"; then exit 1; fi
 grep -Fq 'invalid shipped view' "$work/error"
 [[ ! -s "$work/output" ]]
+# Free placement belongs to a personal Lambda field, including for a view
+# containing only one card. Both CLI paths must fail without partial output.
+sed 's/arrangement is "stack"/arrangement is "free"/' code/examples/studio.nildata > "$work/field.nildata"
+for inspect in reactor palette; do
+    if ./dimension "$inspect" "$work/field.nildata" > "$work/output" 2>"$work/error"; then exit 1; fi
+    grep -Fq 'free positioning belongs to the host field' "$work/error"
+    [[ ! -s "$work/output" ]]
+done
 for unit in anomalous.application anomalous.desk anomalous.settings; do
     if ./dimension build code/examples/studio.matrix "$work/fail.o" "$unit" >"$work/error" 2>&1; then exit 1; fi
     grep -Fq 'requires the hosted NIL runtime' "$work/error"

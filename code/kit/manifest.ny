@@ -110,7 +110,8 @@ fn validate(root: Value, expected_name: text) -> text
     let problem = validate_keys(root, ["schema", "name", "title", "version", "opens", "reach", "languages", "interop"])
     if problem != "" then return problem end if
     if label(root, "schema") != "anomalous.dimension.v1" then return "unsupported schema" end if
-    if not matches(expected_name, "anomalous[.][a-z][a-z0-9_]*") or label(root, "name") != expected_name then
+    let valid_name = expected_name == "anomalous.html.profile" or matches(expected_name, "anomalous[.][a-z][a-z0-9_]*")
+    if not valid_name or label(root, "name") != expected_name then
         return "dimension name mismatch"
     end if
     if not clean(label(root, "title")) then return "invalid title" end if

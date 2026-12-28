@@ -1,0 +1,33 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.covenant
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from nil.std.system
+read everything from anomalous.admission
+read everything from anomalous.covenant
+read everything from anomalous.warrant
+
+!!! A person approves one previously reviewed rollback. No provider runs.
+main returns number begin paragraph
+    value file is read-text with path being (arg with index being 0)
+    when file.is-error with nothing then give 1 end when
+    value source is file.unwrap with nothing
+    value who is build admission-subject with
+        principal-id being "operator", session-id being "login-1", actor being actor_person,
+        context-id being "packages", instance-id being "editor-1",
+        target-id being "dev.sdk", target-generation being 7
+    value digest is "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
+    value issued is covenant-rollback-issue with source being source, subject being who,
+        plan-digest being digest, approved being true, `now` being 10, expires being 20
+    when not (is-allowed with verdict being issued.verdict) then give 2 end when
+    value first is covenant-rollback-consume with grant being issued.grant, source being source,
+        subject being who, plan-digest being digest, `now` being 11, attended being true
+    when not (is-allowed with verdict being first) then give 3 end when
+    value replay is covenant-rollback-consume with grant being issued.grant, source being source,
+        subject being who, plan-digest being digest, `now` being 12, attended being true
+    when is-allowed with verdict being replay then give 4 end when
+    say "Matrix authorized a Covenant rollback once and refused replay"
+    give 0
+end paragraph

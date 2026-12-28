@@ -1,0 +1,30 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "example.console"
+  title is "Console greeting"
+  by is "Example"
+  version is "1"
+  description is "Inspect the Anomalous console fixture without running it."
+  modules is an array
+    item is an object
+      id is "example.console.greeting"
+      discovery is an object
+        title is "Greeting"
+        description is "Offer a greeting through the console."
+        keywords is an array
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "greet"
+          description is "Write one greeting to the granted console and return zero"
+          requires is an array
+            item is "console_write"
+          end array
+          gives is "number"
+        end object
+      end array
+    end object
+  end array
+end object
