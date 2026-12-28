@@ -122,8 +122,14 @@ fn validate(root: Value, expected_name: text) -> text
     if issue != "" then return issue end if
     issue = validate_list(root, "languages", "ny|matrix", true)
     if issue != "" then return issue end if
-    issue = validate_list(root, "interop", "c", false)
+    issue = validate_list(root, "interop", "c|c[+][+]", false)
     if issue != "" then return issue end if
+
+    # C++ shares the C header and the native symbol names.
+    let interop = entries(root, "interop")
+    if includes(interop, "c++") and not includes(interop, "c") then
+        return "C++ interop requires the C binding"
+    end if
 
     let reach = field(root, "reach")
     issue = validate_keys(reach, ["proven", "specified", "comment", "open"])

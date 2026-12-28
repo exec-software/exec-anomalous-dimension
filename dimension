@@ -14,6 +14,12 @@ Usage: dimension list
        dimension reactor PACKAGE.nildata [SEARCH]
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
+       dimension cc|c++ [--host] [options] INPUT...
+       dimension vessel-link -o OUTPUT.elf INPUT.o [INPUT.o ...]
+
+C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
+Use --host first for a local Clang build with the host standard libraries.
+vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
@@ -30,6 +36,28 @@ member=
 reader=no
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
+    cc|c++|vessel-link)
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        sdk=${NIL_SDK:-$root/.execute/toolchain/nil-sdk/bin}
+        if [[ $command == vessel-link ]]; then
+            exec "$root/code/kit/vessel-link.sh" "$sdk" "$@"
+        fi
+        driver=${NILCC:-$sdk/nilcc}
+        [[ -x $driver ]] || fail "C/C++ requires an SDK with nilcc or NILCC=/path/to/nilcc"
+        case ${1:-} in
+            -h|--help) usage; exec "$driver" --help ;;
+            --version) exec "$driver" --version ;;
+            --host) shift; exec "$driver" "$command" -I "$root/code" "$@" ;;
+            '') bad_usage ;;
+        esac
+        flags=(-D__ANOMALOUS__=1 -I "$root/code" -I "$root/code/kit/freestanding")
+        if [[ $command == c++ && -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_GXX_CONFIG:-} ]]; then
+            [[ -f ${ANOMALOUS_GXX_INCLUDE:-}/bit && -f ${ANOMALOUS_GXX_CONFIG:-}/bits/c++config.h ]] ||
+                fail "set both ANOMALOUS_GXX_INCLUDE and ANOMALOUS_GXX_CONFIG to matching libstdc++ header roots"
+            flags+=(-isystem "$root/code/kit/libstdcxx" -isystem "$ANOMALOUS_GXX_INCLUDE" -isystem "$ANOMALOUS_GXX_CONFIG")
+        fi
+        exec "$driver" "$command" --freestanding "${flags[@]}" "$@"
+        ;;
     list|check) [[ $# == 0 ]] || bad_usage ;;
     show|json) [[ $# == 1 ]] || bad_usage ;;
     reach) [[ $# == 2 ]] || bad_usage; member=$2; set -- "$1" ;;

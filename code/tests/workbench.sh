@@ -22,9 +22,11 @@ for name in application desk settings; do
     cmp "code/anomalous.$name/dimension.nildata" "$project/dimensions/manifests/anomalous.$name.nildata"
 done
 
+source code/kit/nilbuild.sh
+dimension_nilbuild_options "$sdk"
 cd "$project"
 "$sdk/nilbuild" check --sdk "$sdk" --project nil.project.nildata >"$work/check.log"
-"$sdk/nilbuild" build --sdk "$sdk" --project nil.project.nildata >"$work/build.log" 2>&1 || {
+"$sdk/nilbuild" build --sdk "$sdk" --project nil.project.nildata "${nilbuild_flags[@]}" >"$work/build.log" 2>&1 || {
     cat "$work/build.log" >&2
     exit 1
 }

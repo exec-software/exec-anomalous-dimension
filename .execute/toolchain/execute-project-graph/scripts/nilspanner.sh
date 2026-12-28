@@ -14,7 +14,9 @@ execute_setup_sdk
 vm_bundle="$execute_tool_root/build/nilspanner.nil"
 if [[ ! -f "$vm_bundle" ]]; then
     build_log="$execute_tool_root/build-nilspanner.log"
-    if ! "$script_directory/build.sh" --target vm >"$build_log" 2>&1; then
+    source "$execute_tool_root/../../../code/kit/nilbuild.sh"
+    dimension_nilbuild_options "$execute_sdk_directory"
+    if ! "$script_directory/build.sh" --target vm "${nilbuild_flags[@]}" >"$build_log" 2>&1; then
         printf 'nilspanner: build failed. See %s\n' "$build_log" >&2
         exit 1
     fi

@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-27
+## Working state on 2026-12-28
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -97,7 +97,7 @@ application host has been qualified.
   Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission
   and production acceptance criteria.
-- Matrix imports Ny directly. Rite and warrant include C11 headers.
+- Matrix imports Ny directly. Rite and warrant share C11 and C++20 headers.
   The kit reader supports opening, inspecting and closing a snapshot. C
   bindings also check callback availability and invalidate copied handles
   on close. Static code remains linked.
@@ -115,7 +115,9 @@ and qualifying that pin is separate work in the OS repository.
 The next native milestone is an independently admitted application with
 a supported host, outside the fixed Ny vessel test sequence. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
-proofs. Test C inside a native vessel before claiming a C boot path.
+proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
+and C++23 helper in the Ny fixture. The SDK can link an independent vessel
+ELF, but admission of that application remains open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

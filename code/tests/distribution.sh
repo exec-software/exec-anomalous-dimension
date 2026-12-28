@@ -16,11 +16,15 @@ tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
     [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk ]]
-    unset NIL_SDK ANOMALOUS_ROOT
+    unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
     NIL_SDK="$sdk" ./setup.sh --offline
     ./setup.sh --offline
-    make NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin" ANOMALOUS_ROOT= check
+    export NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin"
+    make ANOMALOUS_ROOT= check
+    if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
+        make cc
+    fi
 )
 printf 'Reproducible archive verified: %s\n' "$archive"

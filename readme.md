@@ -4,13 +4,15 @@ SPDX-License-Identifier: MIT -->
 # Anomalous Dimension
 
 Dimension is the application development kit for
-[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix and
-C developers can use named operations and interpret permission decisions
+[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix, C and
+C++ developers can use named operations and interpret permission decisions
 without hard-coding kernel operation numbers or binary layouts. Each
 **dimension** groups related interfaces, a manifest and a guide. The
 manifest distinguishes tested operations from specifications.
 
-**Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
+**Status · v1-rc.1 · pre-alpha OS.** The compiler runs on Linux.
+[Build C and C++](#build-c-and-c-for-anomalous) for a freestanding x86-64
+vessel or a hosted executable.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
 (supervised service) under QEMU. The OS currently admits that specific
 fixture. There is no general application installer or production host.
@@ -22,8 +24,9 @@ fixture. There is no general application installer or production host.
 Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
-SDK. The kit was tested with the clean SDK built at NIL Framework
-revision `167ae3a`. With Bash 5, GNU coreutils and jq, run these commands
+SDK for Ny and Matrix. The C and C++ commands require the newer
+`nilcc` driver, tested at NIL Framework revision `f85ccd8`.
+With Bash 5, GNU coreutils and jq, run these commands
 from the kit root.
 
 ```sh
@@ -46,6 +49,82 @@ with `NIL_SDK` unset. The installed interpreter is
 command is `./setup.sh --no-clone --project-type nil-module`. Run
 `.execute/toolchain/execute/scripts/execute.sh --help` to see the Execute
 commands.
+
+## Build C and C++ for Anomalous
+
+On x86-64 Linux use a NIL SDK with `nilcc`, Clang 18 or later and GNU
+binutils. Set `NIL_SDK` to that SDK, or install it using the offline
+instructions above. To keep an older pinned SDK, set `NILCC` to the
+new driver executable. `NIL_CLANG` selects a Clang executable by path.
+
+```sh
+mkdir -p build
+./dimension cc -c code/examples/compare.c -o build/compare.o
+./dimension c++ -c code/examples/compare.cpp -o build/bytes.o
+./dimension c++ -S -emit-llvm code/examples/compare.cpp -o build/bytes.ll
+```
+
+These are freestanding x86-64 builds. C23 and C++23 are the defaults.
+Use `-std=c11` or `-std=c++20` for older source, and `-fsyntax-only` for
+diagnostics. Supply `-o FILE` or `-o -` for `-c` and `-S`. An unsuccessful
+freestanding build preserves the previous output. Clang 18 also accepts
+`-std=c++26` for experimental language features. Library support depends
+on the selected headers and runtime.
+
+The C and C++ examples above exchange a bounded byte count
+through C linkage. They are components of the [guest test](docs/adr/0019-clang-vessel-builds.md).
+
+To link an application, implement `int32_t anomalous_main(void)` once.
+Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
+so C++ uses C linkage. Set `ANOMALOUS_ROOT` to a trusted, assembled
+Anomalous checkout with the Ny vessel sources.
+
+```sh
+./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
+./dimension vessel-link -o build/vessel.elf build/vessel.o
+readelf -lW build/vessel.elf
+```
+
+The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
+and the vessel memory map. Additional C or C++ objects may follow
+`build/vessel.o`. The linker rejects unresolved calls, unsupported sections
+and an image larger than the OS budget. **This file needs guest admission.**
+The current QEMU harness admits its fixed test sequence only.
+
+For a Linux executable use `--host` first. That selects the local C and C++
+libraries. For example, run the included console program with these commands.
+
+```sh
+./dimension cc --host code/examples/hello.c -o build/hello-c
+./build/hello-c
+```
+
+### Library coverage
+
+| Environment | Tested coverage |
+| --- | --- |
+| Host | Clang with the installed libc and C++ standard library. Tested ranges, vectors and C++23 `string_view::contains`. |
+| Freestanding | Clang resource headers including C23 checked arithmetic, the rite and warrant headers, and `<string.h>` with `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` and `strcmp`. |
+| Optional freestanding C++ | Selected libstdc++ 13 headers including `<bit>`, `<concepts>`, `<type_traits>`, `<utility>`, `<cstdint>`, `<compare>`, `<tuple>` and `<optional>`. Tested `std::byteswap` and `optional::transform` with no hosted library link. |
+
+The kit does not ship a full libc or C++ runtime. The guest profile
+disables exceptions, RTTI and thread-safe static initialization. It has
+no hosted file I/O or general C++ allocation. GNU 13's `<array>` and
+`<span>` require `long double` support even in an integer program.
+Clang rejects them under the vessel's general-registers-only rule.
+Use the following optional configuration only with matching GNU C++ headers. These paths
+are for the tested x86-64 Ubuntu installation.
+
+```sh
+export ANOMALOUS_GXX_INCLUDE=/usr/include/c++/13
+export ANOMALOUS_GXX_CONFIG=/usr/include/x86_64-linux-gnu/c++/13
+make cc
+```
+
+The default build never searches those directories. The optional profile
+uses the kit's OS configuration in place of Linux feature declarations.
+The [qualification record](docs/adr/0019-clang-vessel-builds.md) describes
+the limits and the mixed-language boot test.
 
 ## Try a permission check
 
@@ -107,7 +186,7 @@ operations exercised by the [QEMU fixture](docs/adr/0003-vessel-links.md),
 including `port_declare`, `endpoint_send` and `endpoint_receive`. The
 [warrant manifest](code/anomalous.warrant/dimension.nildata) records the
 limits of local checks. See [Choose a dimension](#choose-a-dimension) for
-Matrix and C support and the other modules.
+Matrix, C and C++ support and the other modules.
 
 ## Build a package for Reactor
 
@@ -207,9 +286,11 @@ mkdir -p "$project/code/examples"
 cp code/examples/workbench.ny code/examples/studio.nildata "$project/code/examples/"
 cp code/examples/nil.project.nildata "$project/"
 ./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
+source code/kit/nilbuild.sh
+dimension_nilbuild_options "$NIL_SDK"
 (
     cd "$project"
-    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK"
+    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK" "${nilbuild_flags[@]}"
     mkdir -m 700 state
     "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- create "$PWD/state" default
     "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- select "$PWD/state" a2e focus
@@ -241,9 +322,9 @@ desktop and language checks.
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
-| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
+| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11, C++20 · local |
 | [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |
-| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
+| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 and C++20 · checked callback adapter |
 
 The optional [anomalous.html](code/anomalous.html/readme.md) source preview
 requires a separate Linux host SDK, WebView provider and web sources.

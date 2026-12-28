@@ -27,11 +27,15 @@ The [QEMU check](../../docs/adr/0003-vessel-links.md) exercises
 these calls inside the OS fixture. Its admitted vessel has a defined message
 sequence, surface, and lifetime. Linking another program does not admit it.
 
-## C11
+## C11 and C++20
 
 [The example](../examples/hello.c) binds a local console. For a complete
 vessel build, [vessel.h](vessel.h) supplies `anomalous_rite_vessel_host()`.
-That adapter requires the seven native symbols at link time.
+That adapter requires seven native symbols at link time. Both languages
+use the same C linkage. [Compile and link a vessel](../../readme.md#build-c-and-c-for-anomalous)
+with the NIL SDK. The [mixed guest check](../../docs/adr/0019-clang-vessel-builds.md)
+executes a C and C++ helper inside the Ny fixture. The rite calls in that
+check still originate in Ny.
 
 1. Zero-initialize an `anomalous_rite_scope` once. Keep its address stable
    until every handle, including stale copies, has gone out of use.

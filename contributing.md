@@ -22,7 +22,7 @@ explicit.
 ## Checks
 
 Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
-Python 3, a C11 compiler and the NIL SDK described in [the quick start](readme.md).
+Python 3, C11 and C++23 compilers and the NIL SDK described in [the quick start](readme.md).
 Packaging also needs a kit Git checkout, GNU tar and gzip.
 
 [Build the rite and warrant interfaces](readme.md#build-the-interfaces) with the NIL SDK.
@@ -34,6 +34,7 @@ operations you exercised on Anomalous.
 make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
+ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-vessel
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
 git diff --check
@@ -42,7 +43,13 @@ git diff --check
 - `make check` runs the manifest and CLI tests, Ny and Matrix consumers,
   freestanding object inspection, document checks, C11 tests, application
   and settings checks, desk restoration in an external NIL project, and examples.
-  Set `CC=clang` to choose another C compiler.
+  Set `CC` and `CXX` to select compilers for the C11 and C++20/23 checks.
+- `make cc` needs `nilcc` and Clang 18 or later. It checks hosted and freestanding
+  code and uses `ANOMALOUS_ROOT` for the full ELF link. `make cc-vessel` boots
+  the mixed helper in a temporary OS checkout with its pinned runtime.
+  The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
+  populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
+  runtime outside the checkout. See [ADR 0019](docs/adr/0019-clang-vessel-builds.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.
 - `make vessel` boots the kit wrappers under QEMU. It needs the OS build

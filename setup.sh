@@ -76,7 +76,9 @@ export NIL_SDK=$sdk
 cd "$root"
 ./dimension check
 execute=$tools/execute
-if ! "$execute/scripts/build.sh" --target vm >"$runtime/build-execute.log" 2>&1; then
+source code/kit/nilbuild.sh
+dimension_nilbuild_options "$sdk"
+if ! "$execute/scripts/build.sh" --target vm "${nilbuild_flags[@]}" >"$runtime/build-execute.log" 2>&1; then
     tail -n 15 "$runtime/build-execute.log" >&2
     fail "could not build Execute"
 fi

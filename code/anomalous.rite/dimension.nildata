@@ -38,5 +38,6 @@ object
   end array
   interop is an array
     item is "c"
+    item is "c++"
   end array
 end object

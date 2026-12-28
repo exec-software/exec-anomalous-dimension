@@ -50,7 +50,7 @@ example. Use NILData 1. The kit accepts up to 64 KiB per manifest and
 | `version` | Exact `vN` or `vN-rc.M`, with positive whole numbers |
 | `opens` | One or more named subsystems |
 | `languages` | Consumers supported by this source module, `ny` or `matrix` or both |
-| `interop` | Empty or `c` |
+| `interop` | Empty, `c`, or both `c` and `c++` for a shared C ABI header |
 | `reach.proven` | Public functions exercised in the documented environment |
 | `reach.specified` | Names of operations or decisions without a callable implementation here |
 | `reach.comment` | Optional summary of the evidence and its scope |
