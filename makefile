@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c cc cc-gnu cc-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
+.PHONY: check kit languages document applications lambda c cc cc-gnu cc-vessel cc-hag vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup properties wiring c
 
 kit:
@@ -47,6 +47,8 @@ cc:
 	./code/tests/cc.sh
 cc-gnu:
 	ANOMALOUS_TEST_GXX=1 ./code/tests/cc.sh
+cc-hag:
+	./code/tests/hag.sh
 cc-vessel:
 	./code/tests/cc_vessel.sh
 vessel:

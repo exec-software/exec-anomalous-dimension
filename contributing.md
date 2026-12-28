@@ -55,6 +55,10 @@ git diff --check
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
   runtime outside the checkout. See [ADR 0019](docs/adr/0019-clang-vessel-builds.md).
+- `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
+  HAG Info without changing its source, links an independent vessel
+  and compares the Linux test output with the hosted reference. See
+  [the integration guide](docs/integrations.md#compile-an-existing-c-application).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.
 - `make vessel` boots the kit wrappers under QEMU. It needs the OS build

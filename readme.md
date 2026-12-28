@@ -109,6 +109,13 @@ libraries. For example, run the included console program with these commands.
 ./build/hello-c
 ```
 
+### Existing C programs
+
+Use `make cc-hag` to compile the original HAG Info C utility and compare
+the output with a hosted build. Linux A2E can also select this compiler
+for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
+for checkouts, commands and the limits of each test.
+
 ### Library coverage
 
 | Environment | Tested facilities |

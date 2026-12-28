@@ -12,6 +12,12 @@ its licence, with the full licence text bundled under [`licenses/`](licenses).
 A shipped about or credits surface renders from this file, so an omission here
 is an omission in the product.
 
+## Execute integration sources
+
+The HAG Info check reads [Execute Software's archived C utility](https://github.com/exec-software/exec-hag/tree/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info)
+from a user-supplied checkout. Its source and headers remain in HAG.
+The linked application includes HAG code under the same [MIT licence](license).
+
 ## Third-party work
 
 <!-- Entry format:

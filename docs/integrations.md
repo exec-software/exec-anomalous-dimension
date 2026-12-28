@@ -8,6 +8,54 @@ to exercise application discovery, desk selection and durable preferences
 together. The compatibility checks below use separate runtimes. None
 changes the installed SDK or grants an application permission to run.
 
+## Compile an existing C application
+
+The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)
+is an archived Execute C program. Its source stays unchanged. Use a trusted
+HAG Git checkout containing revision `93c464c6`, the [compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and an assembled Anomalous OS checkout.
+
+```sh
+export HAG_ROOT=/path/to/exec-hag
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+make cc-hag
+readelf -lW build/hag-info.elf
+cat build/hag-info.txt
+```
+
+The [build](../code/tests/hag.sh) exports only the program and its two
+headers from that commit. The target uses `vessel-link --main hag-info`.
+The [platform interface](../code/tests/hag/platform.c) reports zero
+Linux DRM nodes because the program has no device namespace in this
+profile. It does not inspect the computer's GPU. The Linux driver advice
+printed by HAG is part of the original application.
+
+The check reuses the two freestanding objects with a Linux test entry
+and a write adapter. It compares all 172 output bytes against a hosted
+build of the same source with the same device policy. The ELF contains
+the OS assembly entry, Ny startup, the unmodified C program, the target
+platform interface, the selected C library functions and the NIL runtime.
+The Linux adapter is absent from that ELF.
+
+## A2E delivery guest
+
+The Linux A2E runtime supports Dimension for the C program that loads an
+ANPG edition. With a compatible clone of
+[the A2E runtime](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/commit/a4724e7b3ca89cedcaf1449dc057b20ddc32a37d),
+use an absolute path to the kit driver. Run from the kit root with the
+SDK installed or `NIL_SDK` set to an absolute path.
+
+```sh
+export A2E_DIMENSION="$PWD/dimension"
+cd /path/to/exec-anomalous-linux-a2eruntime
+python3 -B -m unittest discover -s tests -p test_guest.py -v
+```
+
+This executes the delivery guest through ANPG on Linux. The Linux host
+and the interpreter still use the original toolchain. The delivery test
+covers both server and desktop editions, multiple reads, malformed
+compression and invalid NIL sections.
+
 ## Execute and Djinn
 
 The [project manifest](../code/examples/nil.project.nildata) uses

@@ -39,6 +39,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/kit/cxx/{new,cstdlib,cstddef,cstdint} code/kit/libstdcxx/{bits/os_defines.h,headers.sh} \
         code/tests/{alloc.c,alloc.cpp,strings.c,strings.cpp,stdio.c,console.c,stdbit.c,exhaust.cpp} \
         code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,storage.c,compare.c,compare.cpp} \
+        code/tests/hag/{linux.S,platform.c} code/tests/hag.sh \
         code/tests/{backend,c,cc,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
