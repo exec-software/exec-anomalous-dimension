@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 # Darwin C calls for the static x86-64 fixture
 
 Include [`<interop/darwin/open.h>`](open.h) with `-Icode` when compiling
-a freestanding C11 object for `x86_64-apple-darwin`. The header declares
+a freestanding C11 object for `x86_64-apple-macos11`. The header declares
 three functions. The compiler adds one leading underscore to external C
 names. Use the spelling in the first column in a C program.
 

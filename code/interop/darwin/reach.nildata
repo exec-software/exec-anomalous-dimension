@@ -1,6 +1,6 @@
 nildata 1
 object
-  target is "x86_64-apple-darwin"
+  target is "x86_64-apple-macos11"
   linkage is "static"
   threads is 1
   reach is an object

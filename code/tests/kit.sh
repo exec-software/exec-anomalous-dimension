@@ -31,7 +31,7 @@ done
 # become operations on the native vessel host.
 "$NIL_SDK/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/darwin.json"
 jq -e '
-    .target == "x86_64-apple-darwin" and .linkage == "static" and .threads == 1 and
+    .target == "x86_64-apple-macos11" and .linkage == "static" and .threads == 1 and
     .reach.proven == [] and .reach.specified == ["write", "__error", "_exit"]
 ' "$work/darwin.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \

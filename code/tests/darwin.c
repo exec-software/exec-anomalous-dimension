@@ -1,8 +1,8 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * Compile only. This is a consumer of the public C names, separate from
- * the assembly caller in the guest. Linkage and execution belong to the OS.
+ * The kit checks this freestanding consumer. Anomalous supplies the entry,
+ * links the Darwin dimension and treats either ordinary return as a failure.
  */
 #include <interop/darwin/open.h>
 
@@ -17,11 +17,13 @@ _Static_assert(_Generic(&_exit, void (*)(int): 1, default: 0), "wrong _exit prot
 int darwin_consumer(void) {
     static const char message[] = "anomalous\n";
     int *slot = __error();
-    if (*slot != 0 || write(-1, message, sizeof message - 1) != -1 ||
+    /* Keep each signed result visible in the guest frame at the next call. */
+    volatile long result = 0;
+    if (*slot != 0 || (result = write(-1, message, sizeof message - 1)) != -1 ||
         __error() != slot || *slot != 9) {
         return 1;
     }
-    if (write(1, message, sizeof message - 1) != 10 || __error() != slot || *slot != 9) {
+    if ((result = write(1, message, sizeof message - 1)) != 10 || __error() != slot || *slot != 9) {
         return 2;
     }
     _exit(0);
