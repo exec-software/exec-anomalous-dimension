@@ -1,13 +1,49 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 """Keep one test origin alive while independent processes reopen two profiles."""
+import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 import threading
+
+
+def available(path):
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+    finally:
+        os.close(fd)
+
+
+def check_release_order(trace, owner, profile):
+    # Match releases to the actual locked descriptors. Ignore unrelated opens
+    # of the same path. A successful explicit unlock also ends ownership.
+    held = {}
+    events = []
+    for line in trace.read_text().splitlines():
+        call = re.fullmatch(r"(flock|close)\((\d+)<([^>]+)>(?:, ([^)]+))?\)\s+= 0", line)
+        if not call:
+            continue
+        op, fd, name, flags = call.groups()
+        path = Path(name)
+        if op == "flock" and "LOCK_EX" in flags:
+            held[fd] = path
+            events.append(("acquire", path))
+        elif held.get(fd) == path and (op == "close" or "LOCK_UN" in flags):
+            del held[fd]
+            events.append(("release", path))
+    expected = [("acquire", owner), ("acquire", profile), ("release", profile), ("release", owner)]
+    if events != expected:
+        raise RuntimeError(f"Unexpected profile lock order at return: {events!r}")
+    print("Verified profile release before application unlock at return")
 
 
 class Page(BaseHTTPRequestHandler):
@@ -15,6 +51,9 @@ class Page(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/profile":
+            # The client cannot finish loading until this probe completes.
+            self.server.unlocked.extend(path for path in self.server.locks if available(path))
         if self.path != "/favicon.ico":
             self.server.visits.append(self.path)
         body = b'<!doctype html><title>Private profile check</title><a href="/unapproved">Request</a>'
@@ -41,15 +80,33 @@ def run(provider, command):
             env[name] = str(path)
         for label in ("a", "b"):
             (root / label).mkdir(mode=0o700)
+        owner = root / "owner.lock"
+        owner.touch(mode=0o600)
         with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
             server.visits = []
+            server.unlocked = []
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
                 for step in ("seed-a", "seed-b", "read-a", "read-b"):
-                    args = [*command, provider, root / step[-1], str(server.server_port), step]
+                    profile = root / step[-1]
+                    server.locks = (owner, profile)
+                    args = [*command, provider, profile, str(server.server_port), step, owner]
+                    trace = step == "read-b" and env.get("DIMENSION_PROFILE_TRACE") == "1"
+                    if trace:
+                        # Only the owning UI thread and these two disposable paths.
+                        log = root / "locks.trace"
+                        args = ["strace", "-qq", "-y", "-e", "trace=flock,close", "-P", owner,
+                                "-P", profile, "-o", log, "--", *args]
                     result = subprocess.run(args, cwd=root, env=env, check=True, timeout=90,
                                             stdout=subprocess.PIPE, text=True)
+                    if trace:
+                        check_release_order(log, owner, profile)
+                    if server.unlocked:
+                        raise RuntimeError(f"Locks missing during {step}: {server.unlocked!r}")
+                    for path in server.locks:
+                        if not available(path):
+                            raise RuntimeError(f"Lock retained after {step}: {path}")
                     if f"Profile step passed {step}" not in result.stdout.splitlines():
                         raise RuntimeError(f"Incomplete profile test for {step}")
             finally:

@@ -4,6 +4,7 @@
 module tests.html_profile_browser
 
 import nil.std.core
+import nil.std.io
 import nil.std.system.std_sys
 import nil.std.threading
 import nil.std.ui
@@ -33,11 +34,13 @@ fn next_event(view: html_control) -> nilwebview::Event
 end fn
 
 fn main() -> i32
-    if nil.std.system::arg_count() != 4 then return 2 end if
+    if nil.std.system::arg_count() != 5 then return 2 end if
     let provider = nil.std.system::arg(0)
     let directory = nil.std.system::arg(1)
     let port = Convert.try_to_i64(nil.std.system::arg(2)).unwrap()
     let mode = nil.std.system::arg(3)
+    # The host owns a separate application lock until runtime teardown.
+    let owner = acquire_file_lock(nil.std.system::arg(4), false).unwrap()
     let host = nil.std.ui::create_window("Dimension profile check", 480, 320).unwrap()
     let slot = create_column(window_root(host)).unwrap()
     check(set_expansion(slot, true, true).unwrap(), "expand slot")
@@ -97,10 +100,14 @@ fn main() -> i32
             _ -> panic("Unexpected link event: " + event.detail)
         end match
     end while
-    check(close_html(view).unwrap() and close_html(view).unwrap(), "idempotent close")
-    check(view.closed and not view.ready and poll_html(view).is_error(), "closed control")
-    check(load_local(view, port, "/closed").is_error(), "load after close")
-    check(nil.std.ui::close_window(host).unwrap(), "release host")
+    # In the final process, let the runtime tear down a still-mounted view.
+    if mode != "read-b" then
+        check(close_html(view).unwrap() and close_html(view).unwrap(), "idempotent close")
+        check(view.closed and not view.ready and poll_html(view).is_error(), "closed control")
+        check(load_local(view, port, "/closed").is_error(), "load after close")
+        check(nil.std.ui::close_window(host).unwrap(), "release host")
+    end if
+    check(file_lock_is_held(owner).unwrap(), "application lock at return")
     println("Profile step passed " + mode)
     return 0
 end fn
