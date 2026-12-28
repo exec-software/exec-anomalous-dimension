@@ -19,7 +19,7 @@ fixture. There is no general application installer or production host.
 
 ## Build your first program
 
-Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nil-framework)
+Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
 SDK. The kit was tested with the clean SDK built at NIL Framework
@@ -52,7 +52,7 @@ commands.
 An unattended agent can rearrange a window, but starting a program requires
 approval. An application can check this rule before offering to queue a launch.
 
-With the [NIL SDK](https://github.com/exec-software/exec-nil-framework)
+With the [NIL SDK](https://github.com/exec-software/exec-nilf)
 installed, set `NIL_SDK` to the directory containing `nilcompiler` and
 `nilinterpreter`. From the repository root, create `build/` with
 `mkdir -p build` and save this example as `build/example.ny`.
@@ -174,6 +174,11 @@ the first attempt, including a refused attempt. Linux A2E can separately
 The kernel can also withdraw a right on a running supervised channel.
 There is no automatic connection between these hosts and kernel grants.
 
+For [Storage Cleanup](code/anomalous.cleanup/readme.md), a person or
+Atoma can request a local estimate. Applying the reviewed preview needs
+separate approval and a person present. Run `make cleanup` to exercise
+both decisions without touching storage.
+
 The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
 lets a shell search action titles and keywords, show disabled commands
 and validate shortcut changes together. Resolve the enabled ID on the
@@ -250,6 +255,7 @@ desktop and language checks.
 | --- | --- | --- |
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
+| [anomalous.cleanup](code/anomalous.cleanup/readme.md) | Approve a storage preview or one attended cleanup | Ny · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
@@ -323,3 +329,7 @@ is available only for `.nil` output.
 ## Project information
 
 [Contributing](contributing.md) · [Report a security issue](security.md) · [Contributors](contributors.md) · [MIT license](license) · [Notices](notice.md)
+
+## Source package
+
+[Package Dimension with Djinn](docs/djinn.md).

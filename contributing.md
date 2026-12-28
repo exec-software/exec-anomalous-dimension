@@ -69,6 +69,9 @@ git diff --check
   native comparison. `make fission` reads the real package declaration.
   `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
+- `make cleanup` checks both storage verbs and refused requests against
+  the isolated declaration. Set `CLEANUP_ROOT` to exercise the actual
+  service declaration with the same tests.
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make photon-placement`, `make fission-placement` and `make oculus-reactor`.

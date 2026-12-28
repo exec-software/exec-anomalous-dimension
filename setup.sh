@@ -48,7 +48,7 @@ if [[ -z $sdk ]]; then
 fi
 if [[ -z $sdk ]]; then
     if [[ $clone == yes && ! -e $sources/exec-nil-framework ]]; then
-        git clone --quiet https://github.com/exec-software/exec-nil-framework.git "$sources/exec-nil-framework"
+        git clone --quiet https://github.com/exec-software/exec-nilf.git "$sources/exec-nil-framework"
     fi
     if [[ -x $sources/exec-nil-framework/scripts/build-sdk.sh ]]; then
         fail "run .execute/runtime/exec-nil-framework/scripts/build-sdk.sh and retry, or set NIL_SDK"
