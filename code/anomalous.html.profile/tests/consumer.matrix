@@ -1,0 +1,24 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.profile_matrix
+read nil.std.core
+read nil.std.ui.types
+read everything from anomalous.html
+read everything from anomalous.html.profile
+
+main returns number begin paragraph
+    value slot is build nil.std.ui.Widget with handle being 0
+    consider mount-profile-html with "", slot, "relative"
+        when Result.Ok holding control then give 2
+        when Result.Error holding message then begin block
+            when message does not equal "Expected an absolute website profile directory" then give 3 end when
+        end block
+    end consider
+    value failed is mount-profile-html with "", slot, "/profile"
+    when failed.is-ok with nothing then give 4 end when
+    value origin is (local-address with 7171, "/").unwrap with nothing
+    when origin does not equal "http://127.0.0.1:7171/" then give 5 end when
+    say "Profile mount refused invalid inputs and exposed the base HTML control"
+    give 0
+end paragraph

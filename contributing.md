@@ -55,6 +55,10 @@ git diff --check
   without opening a display. `make html` adds WebKitGTK, HTTP and certificate
   refusal checks on a dedicated display. `make html-https` also checks a
   successful HTTPS load with a temporary CA inside a bubblewrap namespace.
+- `make html-profile-consumer` checks the optional profile API with Ny
+  and Matrix. `make html-profile` adds two isolated website profiles
+  across client restarts on a dedicated Linux display. See the
+  [profile guide](code/anomalous.html.profile/readme.md).
 - `make lambda` checks Reactor search and builds real Lambda lattices with
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.

@@ -287,6 +287,9 @@ Its dependencies are outside the pinned catalog. Inspect the contract with
 `./dimension show anomalous.html`. To build a browser card, follow the
 [host setup](code/anomalous.html/readme.md#build-and-verify) and request
 `anomalous.html anomalous.application` explicitly in `build` or `stage`.
+For persistent website data, request
+[anomalous.html.profile](code/anomalous.html.profile/readme.md). It includes
+the base HTML module and needs a profile-capable SDK and provider.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

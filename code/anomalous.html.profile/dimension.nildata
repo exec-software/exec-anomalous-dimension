@@ -1,0 +1,28 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.html.profile"
+  title is "Mount a WebView with a private website profile"
+  version is "v1-rc.1"
+  opens is an array
+    item is "html_profile"
+  end array
+  reach is an object
+    comment is "Optional Linux host extension. A profile-capable NIL SDK and WebKitGTK provider mount a regular HTML control with persistent website storage."
+    proven is an array
+      item is "mount_profile_html"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host selects and protects the profile directory. Website storage is not proof of identity or permission."
+      item is "Profile mounting does not enable browser navigation or grant native Anomalous guest access."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object
