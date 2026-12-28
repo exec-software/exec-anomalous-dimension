@@ -76,6 +76,21 @@ fn main() -> i32
     if arg_count() != 2 then return 2 end if
     let action = arg(0)
     let directory = arg(1)
+    # Only the interpreter can construct a text value containing NUL.
+    if action == "portable-write" then
+        let opened = open_portable_settings(directory, true)
+        check(opened.status == "ok", "portable create")
+        let writer = bind_setting(opened.store, scope("work"), "private", "title", "read_write")
+        check(write_setting(writer, "title", text_setting("original"), 0).status == "ok", "portable text")
+        let path = directory + "/settings.bin"
+        let saved = sha256_hex(read_regular_bytes(path, 262144).unwrap()).unwrap()
+        check(write_setting(writer, "title", text_setting("A\0B"), 1).status == "invalid", "accepted NUL")
+        let retained = read_setting(writer, "title")
+        check(retained.version == 1 and retained.setting.content == "original", "changed after invalid write")
+        check(sha256_hex(read_regular_bytes(path, 262144).unwrap()).unwrap() == saved, "changed portable snapshot")
+        check(close_settings_store(opened.store).unwrap(), "close portable")
+        return 0
+    end if
     if action == "create" then
         create_store(directory)
         return 0

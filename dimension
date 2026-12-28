@@ -12,11 +12,16 @@ Usage: dimension list
        dimension check
        dimension stage NEW_INCLUDE_DIRECTORY NAME [NAME ...]
        dimension reactor PACKAGE.nildata [SEARCH]
+       dimension palette PACKAGE.nildata [SEARCH]
+       dimension inventory DIRECTORY SCOPE_ID
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
+Request anomalous.html explicitly for the Linux preview or anomalous.html.profile
+for persistent views. Both need NILWEBVIEW_SRC and NILWEB_SRC for build or stage.
+The profile extension needs a matching profile-capable WebView and NIL SDK.
 Use full names such as anomalous.warrant. A .o is a freestanding x86-64
 vessel object. It still needs the Anomalous host and runtime to link.
 Set NIL_SDK to the directory containing nilcompiler and nilinterpreter.
@@ -40,14 +45,21 @@ case "$command" in
         [[ $destination == /* ]] || destination=$PWD/$destination
         [[ ! -e $destination && ! -L $destination ]] || fail "include directory already exists"
         ;;
-    reactor)
+    inventory)
+        [[ $# == 2 && -n $1 && -n $2 ]] || bad_usage
+        directory=$1
+        [[ $directory == /* ]] || directory=$PWD/$directory
+        scope=$2
+        set -- anomalous.inventory
+        ;;
+    reactor|palette)
         [[ $# == 1 || $# == 2 ]] || bad_usage
         declaration=$1
         [[ $declaration == /* ]] || declaration=$PWD/$declaration
         [[ -f $declaration ]] || fail "missing application declaration: $declaration"
         (( $(wc -c < "$declaration") <= 65536 )) || fail "application declaration exceeds 64 KiB"
         query=${2:-}
-        set -- anomalous.application
+        if [[ $command == palette ]]; then set -- anomalous.reactor; else set -- anomalous.application; fi
         ;;
     build)
         [[ $# -ge 3 && ( $1 == *.ny || $1 == *.matrix ) && ( $2 == *.nil || $2 == *.o ) ]] || bad_usage
@@ -90,18 +102,49 @@ fi
 # imports only when checking, compiling or publishing the source tree.
 declare -A direct=()
 for name in "$@"; do
-    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ ]] || fail "invalid dimension name"
+    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ || $name == anomalous.html.profile ]] || fail "invalid dimension name"
     [[ ! -v direct[$name] ]] || fail "duplicate dimension: $name"
     direct[$name]=1
 done
+# An explicit request opts into the separate Linux source preview. Keep
+# it out of default list/check and never discover packages by directory.
+extra_includes=()
+if [[ -v direct[anomalous.html.profile] ]]; then
+    versions[anomalous.html.profile]=v1-rc.1
+    profiles[anomalous.html.profile]=hosted
+    if [[ $command == build && $output == *.o ]]; then
+        fail "anomalous.html.profile requires the hosted NIL runtime"
+    fi
+    if [[ $command == build || $command == stage ]] && [[ ! -v direct[anomalous.html] ]]; then
+        set -- "$@" anomalous.html
+        direct[anomalous.html]=1
+    fi
+fi
+if [[ -v direct[anomalous.html] ]]; then
+    versions[anomalous.html]=v1-rc.1
+    profiles[anomalous.html]=hosted
+    if [[ $command == build && $output == *.o ]]; then
+        fail "anomalous.html requires the hosted NIL runtime"
+    fi
+    if [[ $command == build || $command == stage ]]; then
+        . "$root/code/anomalous.html/sources.sh"
+        dimension_web_sources "$root"
+        if [[ -v direct[anomalous.html.profile] && ! -f $webview/nilwebview/profile.matrix ]]; then
+            fail "anomalous.html.profile needs nilwebview/profile.matrix in NILWEBVIEW_SRC"
+        fi
+        extra_includes=(-I "$webview" -I "$web")
+    fi
+fi
 inspect=no
-if [[ $command == check || $command == build || $command == stage ]]; then
+if [[ $command == check || $command == build || $command == stage || $command == inventory || $command == palette ]]; then
     inspect=yes
     # Resolve composites from the outside in. Explicit imports always win
     # their original position and each dependency is included exactly once.
-    for composite in anomalous.cleanup anomalous.wiring anomalous.properties anomalous.admission; do
+    for composite in anomalous.inventory anomalous.reactor anomalous.cleanup anomalous.wiring anomalous.properties anomalous.admission; do
         [[ -v direct[$composite] ]] || continue
         case "$composite" in
+            anomalous.inventory) dependencies=(anomalous.reactor anomalous.admission) ;;
+            anomalous.reactor) dependencies=(anomalous.application anomalous.desk) ;;
             anomalous.cleanup) dependencies=(anomalous.admission) ;;
             anomalous.wiring) dependencies=(anomalous.admission anomalous.desk) ;;
             anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
@@ -130,19 +173,23 @@ trap cleanup EXIT
 primary=unknown
 analyze_hosted() {
     local root=$1 library=$2 output_file=$3 module=$4 help
+    local -a external=()
+    if [[ $module == anomalous/html.ny || $module == anomalous/html/profile.ny ]]; then
+        external=("${extra_includes[@]}")
+    fi
     if [[ $primary == unknown ]]; then
         help=$("$sdk/nilcompiler" --help 2>&1) || return 1
         primary=no
         if [[ $help == *--reflection-primary* ]]; then primary=yes; fi
     fi
     if [[ $primary == yes ]]; then
-        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze --reflection-primary "$root/$module" |
+        "$sdk/nilcompiler" -I "$root" -I "$library" "${external[@]}" --analyze --reflection-primary "$root/$module" |
             jq -ce --arg unit "$root/$module" '
                 select(.source == $unit and .reflection.scope == "primary" and
                        all(.reflection.declarations[]; .source_path == $unit)) |
                 {success, reflection}' > "$output_file"
     else
-        "$sdk/nilcompiler" -I "$root" -I "$library" --analyze "$root/$module" |
+        "$sdk/nilcompiler" -I "$root" -I "$library" "${external[@]}" --analyze "$root/$module" |
             jq -ce '.source as $source | {success, reflection: (.reflection |
                 .declarations |= map(select(.source_path == $source)))}' > "$output_file"
     fi
@@ -168,6 +215,7 @@ for name in "$@"; do
     source_path=$dir/open.ny
     if [[ $inspect == yes ]]; then
         source_path=$imports/${name//./\/}.ny
+        mkdir -p -- "${source_path%/*}"
         cp -- "$dir/open.ny" "$source_path"
     fi
     modules+=("$source_path")
@@ -183,7 +231,12 @@ if [[ $inspect == yes ]]; then
             # Older compilers may truncate a full report on long paths.
             # Retry those only with byte-identical copies under a short root.
             command -v jq >/dev/null || fail "hosted API checks require jq"
-            analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative" || fail "$name: hosted analysis failed"
+            if ! analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative"; then
+                if [[ $name == anomalous.html.profile ]]; then
+                    fail "$name: hosted analysis failed (requires nilwebview.profile and an SDK with webview.v1.mount_profile)"
+                fi
+                fail "$name: hosted analysis failed"
+            fi
             if [[ $primary == no ]] && jq -e '.reflection.truncated == true' "$work/$name.json" >/dev/null; then
                 if [[ -z $compact ]]; then
                     compact=$(mktemp -d "${TMPDIR:-/tmp}/dak.XXXXXXXX")
@@ -209,10 +262,19 @@ if [[ $command == reactor ]]; then
     "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/reactor.nil" \
         code/kit/reactor.ny code/kit/manifest.ny "${modules[@]}"
     "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/reactor.nil" -- "$declaration" "$query"
+elif [[ $command == inventory ]]; then
+    run_kit check >/dev/null
+    "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/inventory.nil" code/kit/inventory.ny "${modules[@]}"
+    "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/inventory.nil" -- "$directory" "$scope"
+elif [[ $command == palette ]]; then
+    run_kit check >/dev/null
+    "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/palette.nil" \
+        code/kit/palette.ny "${modules[@]}"
+    "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/palette.nil" -- "$declaration" "$query"
 elif [[ $command == stage ]]; then
     run_kit check >/dev/null
     # nilbuild resolves anomalous.foo at anomalous/foo.ny. Publish one
-    # self-contained include tree without changing an existing dependency.
+    # checked include tree. External host libraries stay with the project.
     parent=$(dirname -- "$destination")
     staged=$(mktemp -d "$parent/.dimension.XXXXXXXX")
     trap 'cleanup; rm -rf -- "$staged"' EXIT
@@ -229,7 +291,7 @@ elif [[ $command == stage ]]; then
 elif [[ $command == build ]]; then
     if (( $# )); then run_kit check >/dev/null; fi
     if [[ $reader == yes ]]; then modules+=(code/kit/manifest.ny); fi
-    flags=(-I "$sdk")
+    flags=(-I "$sdk" "${extra_includes[@]}")
     if [[ $output == *.o ]]; then
         [[ -x $sdk/nilassembler ]] || fail "native builds require nilassembler"
         flags=(--no-stdlib)

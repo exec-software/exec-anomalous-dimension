@@ -1,0 +1,25 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.html_matrix
+read nil.std.core
+read everything from nilwebview
+read everything from anomalous.html
+read everything from anomalous.desk
+
+main returns number begin paragraph
+    value strip is empty-strip with nothing
+    when strip.generation does not equal 0 then give 5 end when
+    value target is (local-address with 8080, "/lambda?q=1").unwrap with nothing
+    when target does not equal "http://127.0.0.1:8080/lambda?q=1" then give 2 end when
+    value old is build nilwebview.Window with handle being 0
+    value closed is build anomalous.html.html-control with surface being old, ready being no, pending being 0, terminal being yes, closed being yes
+    consider load-web with closed, target
+        when Result.Ok holding op then give 3
+        when Result.Error holding message then begin block
+            when message does not equal "HTML control is closed" then give 4 end when
+            say "Staged HTML and desk checks passed"
+            give 0
+        end block
+    end consider
+end paragraph

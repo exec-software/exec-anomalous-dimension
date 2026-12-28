@@ -11,8 +11,10 @@ The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
 `anomalous.properties` adds settings and admission. `anomalous.wiring`
 adds desk and admission. `anomalous.cleanup` adds admission. All three
-include admission's dependencies. The compiler resolves these checked
-sources ahead of project imports.
+include admission's dependencies.
+`anomalous.reactor` uses application and desk. Staging `anomalous.inventory`
+brings in Reactor and admission with their dependencies, six modules in
+all. The compiler resolves these checked sources ahead of project imports.
 
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's
@@ -23,9 +25,11 @@ library under a short private path. Both paths require successful,
 semantically checked and complete reflection. A failed primary report
 cannot trigger the legacy fallback.
 
-The catalog controls the CLI. The source archive separately includes
-the optional [HTML module](anomalous.html/readme.md) for a compatible
-Linux WebView host. Other unlisted directories are excluded.
+The catalog controls `list` and `check`. Name the optional
+[HTML module](anomalous.html/readme.md) explicitly to inspect, build or
+stage it for a compatible Linux host. Its optional
+[profile extension](anomalous.html.profile/readme.md) also stages the base
+module. Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
 Matrix imports the same module using `read everything from anomalous.warrant`,
@@ -35,6 +39,8 @@ for example. C interop requires `open.h`. The kit builds in the ignored
 The dimension manifest describes the kit API. An [application declaration](anomalous.application/readme.md)
 separately describes a package that a host can discover and arrange.
 Use `./dimension reactor PACKAGE.nildata` to inspect that declaration.
+Use `./dimension palette PACKAGE.nildata [SEARCH]` to preview the
+[placement commands](anomalous.reactor/readme.md) an empty desk would offer.
 
 ## Manifest v1
 
@@ -45,7 +51,7 @@ example. Use NILData 1. The kit accepts up to 64 KiB per manifest and
 | Field | Contract |
 | --- | --- |
 | `schema` | `anomalous.dimension.v1` |
-| `name` | `anomalous.` followed by a lowercase identifier, matching its directory |
+| `name` | `anomalous.` followed by a lowercase identifier, or the registered extension `anomalous.html.profile`, matching its directory |
 | `title` | Nonblank, single-line text |
 | `version` | Exact `vN` or `vN-rc.M`, with positive whole numbers |
 | `opens` | One or more named subsystems |

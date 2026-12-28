@@ -21,7 +21,9 @@ vm_bundle="$execute_tool_root/build/execute.nil"
 # Build only when neither artifact is present. Default to the bundle, so a
 # machine without a working C++ toolchain still gets a usable CLI.
 if [[ ! -x "$native_binary" && ! -f "$vm_bundle" ]]; then
-    "$script_directory/build.sh" --target vm >/dev/null
+    source "$execute_tool_root/../../../code/kit/nilbuild.sh"
+    dimension_nilbuild_options "$execute_sdk_directory"
+    "$script_directory/build.sh" --target vm "${nilbuild_flags[@]}" >/dev/null
 fi
 
 if [[ -x "$native_binary" ]]; then

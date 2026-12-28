@@ -33,3 +33,10 @@ fi
 ./dimension build code/examples/property_host.ny "$work/host.nil" \
     anomalous.settings anomalous.properties anomalous.admission >/dev/null
 python3 -B code/tests/property_host.py "$sdk/nilinterpreter" "$work/host.nil"
+
+if [[ ${DIMENSION_PROPERTIES_NATIVE:-0} == 1 ]]; then
+    "$sdk/nilassembler" -o "$work/host.o" "$work/host.nil"
+    "$sdk/nillinker" -o "$work/host" "$work/host.o"
+    python3 -B code/tests/property_host.py --native "$work/host"
+    echo 'Native property host passed the two-process restart and access checks'
+fi

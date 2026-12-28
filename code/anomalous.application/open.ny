@@ -249,6 +249,9 @@ fn check_package(root: Value) -> text
             if flag.unwrap() then chosen = true end if
         end if
         let layout = member(view, "lattice")
+        if string_at(layout, "arrangement") == "free" then
+            return "invalid view layout (free positioning belongs to the host field). Declare a tile such as stack."
+        end if
         if not fields(layout, ["arrangement", "modules"]) or
            not among(["stack", "columns", "grid", "hex"], string_at(layout, "arrangement")) or
            not collection(layout, "modules", true) or not words(layout, "modules", true) then return "invalid view layout" end if

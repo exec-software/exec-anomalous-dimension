@@ -81,7 +81,16 @@ application host has been qualified.
   catalogue and layout. It does not install an image or run a desktop.
 - `anomalous.desk` models tabs, UNIBAR metadata, drawer placement and
   system inlays. Its command catalogue supports search and shortcut
-  remapping. The host retains dispatch authority. `anomalous.html` is an optional Linux source preview.
+  remapping. [ADR 0012](docs/adr/0012-desk-removal-and-free-placement.md) covers
+  `remove_desk`, menu invalidation and free placement on a host field.
+  [ADR 0018](docs/adr/0018-desk-reordering.md) defines `move_desk` and
+  the final index for a tab drop. The host retains dispatch authority.
+- `anomalous.html` is an optional Linux source preview. [ADR 0010](docs/adr/0010-explicit-web-navigation.md)
+  covers explicit HTTP and HTTPS navigation for Photon. Embedded applications
+  retain the choice to ignore all navigation requests. [ADR 0011](docs/adr/0011-hosted-html-consumers.md)
+  covers staging the module, independent views and offline TLS verification.
+  [ADR 0019](docs/adr/0019-optional-website-profiles.md) adds the separate
+  `anomalous.html.profile` extension for persistent Linux website storage.
 - `anomalous.admission` binds approvals and receipts to a revocable
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
@@ -93,8 +102,17 @@ application host has been qualified.
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and
   separate Oculus and A2E checks. Verb admission remains independent.
+- `anomalous.reactor` builds a session's menu of installed cards and
+  checks selections against the live desk. [ADR 0016](docs/adr/0016-reactor-placement.md)
+  covers whole-view placement, the Fission and Oculus checks and the
+  remaining platform work for installation and launch.
+- `anomalous.inventory` remembers reviewed editions in a private Linux
+  directory. Restart requires fresh verification. Replacement retires
+  the old menu and installation-bound approvals. [ADR 0009](docs/adr/0009-application-inventory.md)
+  covers the limits of this host API and the remaining installer work.
 - `anomalous.settings` supports in-memory and durable settings on a trusted
-  Linux host. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
+  Linux host. `open_portable_settings` exchanges NUL-free text, integers
+  and booleans between interpreted and native workers. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission
   and production acceptance criteria.
 - Matrix imports Ny directly. Rite and warrant include C11 headers.
