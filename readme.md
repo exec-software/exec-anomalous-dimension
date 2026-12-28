@@ -47,6 +47,13 @@ command is `./setup.sh --no-clone --project-type nil-module`. Run
 `.execute/toolchain/execute/scripts/execute.sh --help` to see the Execute
 commands.
 
+Without an SDK, `./setup.sh` can fetch `exec-software/exec-nilf` and its
+pinned source units into `.execute/runtime/exec-nilf`. Run the build
+command printed by setup, then rerun `./setup.sh --offline`. Existing
+`.execute/runtime/exec-nil-framework` checkouts still work. Setup leaves
+both layouts in place. See [ADR 0015](docs/adr/0015-nil-source-units.md)
+for the source layout, SDK selection and compatibility checks.
+
 ## Try a permission check
 
 An unattended agent can rearrange a window, but starting a program requires
@@ -217,9 +224,10 @@ test policy and host responsibilities. This check uses Python 3 on Linux.
 [Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
 the desk API and a persistent preference. Each launch creates a new desk.
 The shell remembers the view by package and profile. Try the following
-commands with `NIL_SDK` set to an absolute SDK directory.
+commands in Bash with `NIL_SDK` set to an absolute SDK directory.
+The helper requests a separate `.nil` file on drivers that bundle by default.
 
-```sh
+```bash
 mkdir -p build
 project=$(mktemp -d "$PWD/build/workbench.XXXXXXXX")
 mkdir -p "$project/code/examples"
@@ -227,8 +235,10 @@ cp code/examples/workbench.ny code/examples/studio.nildata "$project/code/exampl
 cp code/examples/nil.project.nildata "$project/"
 ./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
 (
+    source code/kit/nilbuild.sh
+    dimension_nilbuild_options "$NIL_SDK"
     cd "$project"
-    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK"
+    "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK" "${nilbuild_flags[@]}"
     mkdir -m 700 state
     "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- create "$PWD/state" default
     "$NIL_SDK/nilinterpreter" --no-ai build/workbench.nil -- select "$PWD/state" a2e focus

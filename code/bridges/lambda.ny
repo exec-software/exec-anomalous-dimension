@@ -86,8 +86,8 @@ pub fn open_lambda(source: text) -> Result<lambda_package, text>
                     category = category_id
                     names = expanded
                 end if
-                shelf = add_atom(shelf, names, key, label, description, category)
-                let atom = atom_named(shelf, names, word(block, "id"))
+                shelf = lambda.host.catalogue::add_atom(shelf, names, key, label, description, category)
+                let atom = lambda.host.catalogue::atom_named(shelf, names, word(block, "id"))
                 let keywords = member(discovery, "keywords")
                 let words = size(keywords).unwrap()
                 let mut k: i64 = 0
@@ -152,7 +152,7 @@ fn materialize(pack: lambda_package, view: Value) -> Result<lambda_layout, text>
     let mut i: i64 = 0
     while i < count
         let key = text_value(item(modules, i)).unwrap()
-        let atom = atom_named(pack.catalogue, pack.names, key)
+        let atom = lambda.host.catalogue::atom_named(pack.catalogue, pack.names, key)
         if atom == not_found then return Result.Error("Lambda needs a card: " + key) end if
         let title = text_of(pack.names, value_at(pack.catalogue.atom_title, atom))
         let (placed, grown) = apply(page, Operation.PlaceMolecule(PlaceRequest {

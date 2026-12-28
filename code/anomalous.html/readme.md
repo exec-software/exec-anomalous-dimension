@@ -127,8 +127,11 @@ For a hosted build use a flat Linux NIL SDK with LLVM, `nil.std.ui`,
 `nilwebview_provider_v1_mount_gtk4`. Set the two source directories to
 the `src` trees of [exec-nilf-web](https://github.com/exec-software/exec-nilf-web)
 and [exec-nilf-webview](https://github.com/exec-software/exec-nilf-webview).
-The default sibling directories retain their original local names,
-`exec-nil-framework-web` and `exec-nil-framework-webview`.
+The kit finds sibling checkouts named `exec-nilf-web` and
+`exec-nilf-webview`. For either missing checkout it also accepts the
+older `exec-nil-framework-web` or `exec-nil-framework-webview` name.
+The explicit source paths below take priority. Both projects remain
+separate from the framework's recursive checkout.
 
 ```sh
 export NIL_SDK=/absolute/path/to/host-sdk

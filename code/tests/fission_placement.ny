@@ -53,7 +53,7 @@ fn verify_card(layout: lambda_layout, card: i32, key: text, title: text, suffix:
     require(text_of(layout.names, value_at(page.atom_type, atom)) == key, "wrong module")
     require(text_of(layout.names, value_at(page.card_title, card)) == title, "wrong card title")
     require(card_named(page, layout.names, "guest-card-" + suffix) == card, "wrong card ID")
-    require(atom_named(page, layout.names, "guest-atom-" + suffix) == atom, "wrong atom ID")
+    require(lambda.lattice.operation::atom_named(page, layout.names, "guest-atom-" + suffix) == atom, "wrong atom ID")
     require(card_holding(page, layout.names, "guest-molecule-" + suffix) == card, "wrong molecule ID")
 end fn
 

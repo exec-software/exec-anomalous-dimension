@@ -10,6 +10,10 @@ changes the installed SDK or grants an application permission to run.
 
 ## Execute and Djinn
 
+Use the [Djinn package guide](djinn.md) to inspect, check and package the
+Dimension source checkout. For a self-contained kit with the setup script
+and Execute tool sources, use `make verify-package` in a Git checkout.
+
 The [project manifest](../code/examples/nil.project.nildata) uses
 `nil.project.v1` with a project name, entry point, `includePaths` and
 `outputDirectory`. Stage a new include directory from the kit root.

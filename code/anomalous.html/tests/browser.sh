@@ -5,10 +5,10 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-siblings=$(cd "$here/../../../.." && pwd)
+root=$(cd "$here/../../.." && pwd -P)
 sdk=$(cd "${NIL_SDK:?Set NIL_SDK to the flat host SDK with LLVM and WebView mount}" && pwd)
-webview=${NILWEBVIEW_SRC:-"$siblings/exec-nil-framework-webview/src"}
-web=${NILWEB_SRC:-"$siblings/exec-nil-framework-web/src"}
+. "$root/code/anomalous.html/sources.sh"
+dimension_web_sources "$root"
 case "${NILWEBVIEW_PROVIDER:-}" in
     /*) test -f "$NILWEBVIEW_PROVIDER" || { echo "Provider is missing: $NILWEBVIEW_PROVIDER" >&2; exit 2; } ;;
     *) echo "Set NILWEBVIEW_PROVIDER to the absolute path of a trusted browser provider" >&2; exit 2 ;;

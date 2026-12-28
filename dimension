@@ -115,12 +115,8 @@ if [[ -v direct[anomalous.html] ]]; then
         fail "anomalous.html requires the hosted NIL runtime"
     fi
     if [[ $command == build || $command == stage ]]; then
-        webview=${NILWEBVIEW_SRC:-$root/../exec-nil-framework-webview/src}
-        web=${NILWEB_SRC:-$root/../exec-nil-framework-web/src}
-        [[ $webview == /* && -d $webview/nilwebview ]] ||
-            fail "set NILWEBVIEW_SRC to the absolute WebView source directory"
-        [[ $web == /* && -d $web/nilweb/template ]] ||
-            fail "set NILWEB_SRC to the absolute nil-web source directory"
+        . "$root/code/anomalous.html/sources.sh"
+        dimension_web_sources "$root"
         extra_includes=(-I "$webview" -I "$web")
     fi
 fi

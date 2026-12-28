@@ -13,7 +13,7 @@ redistribution of the text.
 
 | Work | Author | Licence | Used for |
 | --- | --- | --- | --- |
-| [NIL Framework](https://github.com/exec-software/exec-nil-framework) | Execute Software | MIT | Ny/Matrix compiler, interpreter, and standard library (build-time and runtime dependency) |
+| [NIL Framework](https://github.com/exec-software/exec-nilf) | Execute Software | MIT | Ny/Matrix compiler, interpreter, and standard library (build-time and runtime dependency) |
 | [Enigma](https://github.com/exec-software/exec-enigma) | Execute Software | MIT | Durable record store backing the Enigama runtime database (runtime dependency) |
 
 Required text that must not be edited: the house notice line
