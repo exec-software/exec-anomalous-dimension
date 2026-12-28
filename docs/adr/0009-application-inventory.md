@@ -8,7 +8,7 @@ Accepted for the hosted preview on 2026-12-27.
 ## Context
 
 A package groups modules, cards, views and headless actions. Its ID and
-public version can survive a rebuild. A [Reactor](0008-reactor-placement.md)
+public version can survive a rebuild. A [Reactor](0016-reactor-placement.md)
 menu and an [approval](0005-hosted-approval.md) both depend on the exact
 edition the host reviewed. Preferences have a different lifetime and
 separate [storage](0004-hosted-settings.md).

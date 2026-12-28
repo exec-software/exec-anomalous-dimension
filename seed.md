@@ -100,7 +100,7 @@ application host has been qualified.
   covers the attended connection, scoped purpose, session withdrawal and
   separate Oculus and A2E checks. Verb admission remains independent.
 - `anomalous.reactor` builds a session's menu of installed cards and
-  checks selections against the live desk. [ADR 0008](docs/adr/0008-reactor-placement.md)
+  checks selections against the live desk. [ADR 0016](docs/adr/0016-reactor-placement.md)
   covers whole-view placement, the Fission and Oculus checks and the
   remaining platform work for installation and launch.
 - `anomalous.inventory` remembers reviewed editions in a private Linux

@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0008 · Resolve a Reactor command against the current desk
+# 0016 · Resolve a Reactor command against the current desk
 
 Accepted for the hosted preview on 2026-12-27.
 

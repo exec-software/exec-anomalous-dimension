@@ -191,6 +191,10 @@ lets a shell search action titles and keywords, show disabled commands
 and validate shortcut changes together. Resolve the enabled ID on the
 current desk and check authorization again before dispatch.
 
+Atoma is the default agent on Anomalous. See the [Atoma integration
+guide](docs/integrations.md#atoma) for readiness, platform authorization
+and the current limits of native execution.
+
 ## Connect two cards
 
 ```sh
