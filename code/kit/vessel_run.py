@@ -56,6 +56,13 @@ def verify(raw, rx_size):
     require(0 <= count <= MAX_WRITES, 'invalid number of console records')
     rows = [json.loads(line, object_pairs_hook=record) for line in lines]
     require(all(isinstance(row, dict) for row in rows), 'expected serial records')
+    initial = verify_boot(rows[:len(BOOT)])
+    output = verify_task(rows[len(BOOT):-1], rx_size, initial)
+    check(rows[-1], 'kernel.console_vessel.passed', terminal=True)
+    return output
+
+
+def verify_boot(rows):
     # Keep the same boot prerequisites and frame ledger as the OS Ny proof.
     check(rows[0], BOOT[0], arch='x86_64')
     check(rows[1], BOOT[1], vectors=32, tss=True, double_fault_ist=1, nmi_ist=2, nmi_masked=True)
@@ -67,7 +74,13 @@ def verify(raw, rx_size):
           table_owned_frames=0)
     check(rows[5], BOOT[5], width=1024, height=768, pitch=3072, bpp=24)
     check(rows[6], BOOT[6], control_abi='0.1', framebuffer=True)
-    ready, task, *writes, exited, released, passed = rows[len(BOOT):]
+    return initial
+
+
+def verify_task(rows, rx_size, initial):
+    count = len(rows) - 4
+    require(0 <= count <= MAX_WRITES, 'invalid number of console records')
+    ready, task, *writes, exited, released = rows
     # During replay the approved artifact is the entire disk. There is no
     # separate ELF receipt, so validate the reported size against the ABI.
     size = integer(ready, 'image_bytes', 1, 8192)
@@ -96,7 +109,6 @@ def verify(raw, rx_size):
           free_frames=initial, data_owned_frames=0,
           table_owned_frames=0, active_circles=0, active_tasks=0, active_mappings=0,
           channel_retired=True, region_wiped=True, transition_stack_wiped=True)
-    check(passed, 'kernel.console_vessel.passed', terminal=True)
     return bytes(output), code
 
 
@@ -113,7 +125,14 @@ def read_disk(path):
     return disk
 
 
-def build(root, program, digest, stage):
+def os_checkout():
+    require(os.environ.get('ANOMALOUS_ROOT'), 'set ANOMALOUS_ROOT to a trusted OS checkout')
+    root = Path(os.environ['ANOMALOUS_ROOT']).resolve()
+    require((root / 'tools/xtask/Cargo.toml').is_file(), 'invalid ANOMALOUS_ROOT')
+    return root
+
+
+def build_disk(root, profile, inputs):
     # xtask owns approval, ELF inspection and wrapping. Its build directory
     # is shared. Serialize kit builds and boot a private snapshot of the disk.
     build_dir = root / 'build'
@@ -122,22 +141,40 @@ def build(root, program, digest, stage):
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         result = subprocess.run(
-            ['cargo', 'xtask', 'console-vessel-image', program.absolute(), digest],
+            ['cargo', 'xtask', f'console-{profile}-image', *inputs],
             cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
         if result.returncode:
             sys.stderr.buffer.write(result.stdout[-4096:])
             raise ValueError('console image build failed')
-        receipt = re.findall(
-            rf'^Console vessel inspected: sha256={digest} rx_bytes=([0-9]{{1,4}}) entry={ENTRY:#x}$'.encode(),
-            result.stdout, re.MULTILINE)
-        require(len(receipt) == 1 and 1 <= int(receipt[0]) <= 8192, 'invalid ELF inspection result')
-        disk = read_disk(build_dir / 'console-vessel-test.img')
-        verified = f'Console vessel disk verified: sha256={sha256(disk).hexdigest()}'
+        disk = read_disk(build_dir / f'console-{profile}-test.img')
+        verified = f'Console {profile} disk verified: sha256={sha256(disk).hexdigest()}'
         require(result.stdout.splitlines().count(verified.encode()) == 1, 'unverified boot disk')
-        (stage / 'guest.img').write_bytes(disk)
-        return int(receipt[0])
+        return disk, result.stdout
     finally:
         os.close(lock)
+
+
+def build(root, program, digest, stage):
+    disk, log = build_disk(root, 'vessel', [program.absolute(), digest])
+    receipt = re.findall(
+        rf'^Console vessel inspected: sha256={digest} rx_bytes=([0-9]{{1,4}}) entry={ENTRY:#x}$'.encode(),
+        log, re.MULTILINE)
+    require(len(receipt) == 1 and 1 <= int(receipt[0]) <= 8192, 'invalid ELF inspection result')
+    (stage / 'guest.img').write_bytes(disk)
+    return int(receipt[0])
+
+
+def stage_disk(stage, path, digest):
+    disk = read_disk(path)
+    require(sha256(disk).hexdigest() == digest, 'console disk SHA-256 mismatch')
+    (stage / 'guest.img').write_bytes(disk)
+
+
+QEMU = [
+    'qemu-system-x86_64', '-machine', 'q35', '-accel', 'tcg', '-m', '96M',
+    '-drive', 'format=raw,file=guest.img,snapshot=on', '-nic', 'none', '-no-reboot',
+    '-display', 'none', '-monitor', 'none', '-device', 'isa-debug-exit,iobase=0xf4,iosize=0x04',
+]
 
 
 def run(command, args):
@@ -150,21 +187,12 @@ def run(command, args):
     with tempfile.TemporaryDirectory(prefix='dimension-vessel-') as directory:
         stage = Path(directory)
         if replay:
-            disk = read_disk(Path(path))
-            require(sha256(disk).hexdigest() == digest, 'console disk SHA-256 mismatch')
-            (stage / 'guest.img').write_bytes(disk)
+            stage_disk(stage, Path(path), digest)
             size = None
         else:
-            require(os.environ.get('ANOMALOUS_ROOT'), 'set ANOMALOUS_ROOT to a trusted OS checkout')
-            root = Path(os.environ['ANOMALOUS_ROOT']).resolve()
-            require((root / 'tools/xtask/Cargo.toml').is_file(), 'invalid ANOMALOUS_ROOT')
-            size = build(root, Path(path), digest, stage)
-        vm = subprocess.run([
-            'qemu-system-x86_64', '-machine', 'q35', '-accel', 'tcg', '-m', '96M',
-            '-drive', 'format=raw,file=guest.img,snapshot=on', '-nic', 'none', '-no-reboot',
-            '-display', 'none', '-monitor', 'none', '-serial', 'stdio',
-            '-device', 'isa-debug-exit,iobase=0xf4,iosize=0x04',
-        ], cwd=directory, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=75, check=False)
+            size = build(os_checkout(), Path(path), digest, stage)
+        vm = subprocess.run([*QEMU, '-serial', 'stdio'], cwd=directory, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, timeout=75, check=False)
         if vm.returncode != 33:
             reason = re.search(rb'"reason":"([a-z0-9_]+)"', vm.stdout)
             detail = f' ({reason[1].decode()})' if reason else ''

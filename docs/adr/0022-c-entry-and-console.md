@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 # 0022 · Link C programs with their existing main and console output
 
 Accepted on 2026-12-28 for the x86-64 vessel profile.
-Extends [ADR 0019](0019-clang-vessel-builds.md).
+Extends [ADR 0025](0025-clang-vessel-builds.md).
 
 ## Problem
 

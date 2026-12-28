@@ -33,7 +33,7 @@ sequence, surface, and lifetime. Linking another program does not admit it.
 vessel build, [vessel.h](vessel.h) supplies `anomalous_rite_vessel_host()`.
 That adapter requires seven native symbols at link time. Both languages
 use the same C linkage. [Compile and link a vessel](../../readme.md#build-c-and-c-for-anomalous)
-with the NIL SDK. The [mixed guest check](../../docs/adr/0019-clang-vessel-builds.md)
+with the NIL SDK. The [mixed guest check](../../docs/adr/0025-clang-vessel-builds.md)
 executes a C and C++ helper inside the Ny fixture. The rite calls in that
 check still originate in Ny.
 

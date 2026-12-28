@@ -70,6 +70,52 @@ same console transcript as `vessel-run`. The guest reports its executable
 size within the 8 KiB limit. There is no independent ELF comparison during
 replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
 
+## Launch programs after boot
+
+For multiple applications, use the [loader-enabled OS](https://github.com/exec-software/exec-anomalous/tree/c9654326ae450577ea1ed75cb3e473c71ad7daf0)
+and the prerequisites above. Build `build/vessel.elf` as shown earlier,
+then add a C program. After reviewing both local builds, keep their
+complete ELF digests.
+
+```sh
+./dimension cc -c code/examples/hello.c -o build/hello.o
+./dimension vessel-link --main-void -o build/hello.elf build/hello.o
+hello=$(sha256sum < build/hello.elf | cut -d' ' -f1)
+vessel=$(sha256sum < build/vessel.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/console.img \
+  --sha256 "$hello" build/hello.elf --sha256 "$vessel" build/vessel.elf)
+printf '%s\n' "$disk"
+```
+
+Keep the printed digest alongside the reviewed disk. The catalog records
+one to eight distinct approved ELFs. Each file must be at most 64 KiB,
+including symbols and padding. The executable segment still has an 8 KiB
+limit. A changed file, even with identical instructions, needs a new
+approval and disk. Use a destination outside the OS build directory.
+
+On x86-64 Linux with Bash, Python 3.8 or later and QEMU, run any selection
+of one to eight approved files. Only the disk, its trusted digest, these
+files and the kit are needed. The examples use the value of `disk` above.
+
+```sh
+./dimension vessel-launch --transcript build/boot.jsonl \
+  --sha256 "$disk" build/console.img build/hello.elf build/hello.elf build/vessel.elf
+```
+
+Expect two lines from C followed by `Hello from C++` without a newline.
+The kernel requests each file after boot, releases the source before
+user entry and retires the task before requesting another. Output is
+concatenated without separators after the whole session succeeds. A
+nonzero exit allows later tasks to run. The shell receives the low byte
+of the first nonzero result, or zero if all succeed. The optional JSON
+lines file records every signed exit, file digest and release. Keep it
+private if program output is sensitive.
+
+A failed launch writes a diagnostic, returns 125 and publishes neither
+partial text nor a replacement transcript. The entire boot has a 75-second
+deadline. Run `make cc-loader` to test ordering, repeats and refusals,
+optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
+
 ## Compile an existing C application
 
 The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)

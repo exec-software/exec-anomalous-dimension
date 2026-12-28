@@ -112,11 +112,11 @@ The kit passes against a clean SDK at NIL Framework revision `167ae3a`.
 The OS pins a different runtime, built with uncommitted inputs. Replacing
 and qualifying that pin is separate work in the OS repository.
 
-The console development profile admits one reviewed static application
-per disk outside the fixed Ny test sequence. Add transport
+The console development profiles support a single embedded application
+or up to eight reviewed programs delivered after boot. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
-proofs. [ADR 0019](docs/adr/0019-clang-vessel-builds.md) qualifies a C23
-and C++23 helper in the Ny fixture. [ADR 0020](docs/adr/0020-vessel-standard-library.md)
+proofs. [ADR 0025](docs/adr/0025-clang-vessel-builds.md) qualifies a C23
+and C++23 helper in the Ny fixture. [ADR 0026](docs/adr/0026-vessel-standard-library.md)
 adds a bounded library and optional GNU header support.
 [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) enables C and C++
 storage reuse in the same region as Ny.
@@ -126,7 +126,9 @@ entry signatures and bounded console formatting.
 HAG Info ELF in a dedicated QEMU test with an exact output contract.
 [ADR 0024](docs/adr/0024-console-vessel.md) runs independent programs
 with console and exit rights and checks their QEMU transcripts in the kit.
-An installed host that can launch programs without a new boot disk remains open.
+[ADR 0027](docs/adr/0027-post-boot-console.md) lets the host select and
+repeat reviewed ELFs after boot. Installing applications or adding a new
+identity without rebuilding the disk remains open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

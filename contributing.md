@@ -36,6 +36,7 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
 ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
 ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
+ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
 git diff --check
@@ -49,16 +50,20 @@ git diff --check
   It checks hosted code, allocation, resizing, reuse alongside live Ny
   storage, and failure on exhaustion. It uses `ANOMALOUS_ROOT` for the full
   ELF link. `make cc-gnu` also checks
-  the optional GNU headers described in [ADR 0020](docs/adr/0020-vessel-standard-library.md).
+  the optional GNU headers described in [ADR 0026](docs/adr/0026-vessel-standard-library.md).
   `make cc-vessel` boots the mixed helper in a temporary OS checkout with
   its pinned runtime. Each successful comparison allocates and releases
   320 snapshots. See [ADR 0021](docs/adr/0021-vessel-storage-reuse.md).
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
-  runtime outside the checkout. See [ADR 0019](docs/adr/0019-clang-vessel-builds.md).
+  runtime outside the checkout. See [ADR 0025](docs/adr/0025-clang-vessel-builds.md).
 - `make cc-console` checks the shared console profile and the transcript
   verifier. Add `HAG_ROOT` for the archived C utility. See
   [the console instructions](docs/integrations.md#run-a-reviewed-console-elf).
+- `make cc-loader` builds a catalog and exercises selected and repeated
+  launches, the 64 KiB boundary, failed admissions and offline transcripts.
+  Set `HAG_ROOT` to include the archived utility in the same boot. See
+  [the loader instructions](docs/integrations.md#launch-programs-after-boot).
 - `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
   HAG Info without changing its source, links an independent vessel
   and compares the Linux test output with the hosted reference.

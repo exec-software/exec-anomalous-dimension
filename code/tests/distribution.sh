@@ -24,6 +24,7 @@ tar -xzf "$archive" -C "$stage"
     export NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin"
     make ANOMALOUS_ROOT= check
     python3 -B code/tests/console/transcript.py
+    python3 -B code/tests/console/loader.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
         make cc
     fi

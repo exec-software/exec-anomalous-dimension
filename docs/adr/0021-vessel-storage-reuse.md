@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT -->
 
 Accepted on 2026-12-28 for the single-threaded x86-64 development
 profile. Revises the allocation lifetime in
-[ADR 0020](0020-vessel-standard-library.md).
+[ADR 0026](0026-vessel-standard-library.md).
 
 ## Problem
 

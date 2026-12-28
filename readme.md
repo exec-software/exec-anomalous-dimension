@@ -74,7 +74,7 @@ freestanding build preserves the previous output. Clang 18 also accepts
 on the selected headers and runtime.
 
 The C and C++ examples above exchange a bounded byte count
-through C linkage. They are components of the [guest test](docs/adr/0019-clang-vessel-builds.md).
+through C linkage. They are components of the [guest test](docs/adr/0025-clang-vessel-builds.md).
 
 To use the native entry, implement `int32_t anomalous_main(void)` once.
 Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
@@ -126,6 +126,15 @@ If you already have a reviewed console disk, use the **disk** digest with
 `./dimension vessel-replay --sha256 "$DISK_SHA256" program.img`.
 [Replay](docs/integrations.md#replay-a-reviewed-console-disk) needs only
 Bash, Python 3 and QEMU on x86-64 Linux.
+
+### Launch several programs in one boot
+
+Use [the post-boot loader](docs/integrations.md#launch-programs-after-boot)
+to approve up to eight different ELFs together. After the kernel starts,
+`vessel-launch` delivers your selection in order. You can repeat programs
+and change the order without rebuilding the disk. Every task gets a fresh
+address space. The command releases output only after the last task has
+exited and the kernel has accounted for all memory.
 
 ### Existing C programs
 
@@ -194,7 +203,7 @@ register rules. It leaves the installed library untouched. In that
 profile use `<stdlib.h>` for C allocation because GNU's freestanding
 `<cstdlib>` omits those names. The kit does not provide hosted I/O,
 exceptions, RTTI or the full C and C++ standard libraries. See
-[ADR 0020](docs/adr/0020-vessel-standard-library.md) for library selection
+[ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation
 rules and QEMU checks.
 
