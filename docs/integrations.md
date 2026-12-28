@@ -303,6 +303,14 @@ describes the private trust setup. No provider binaries are distributed. A host 
 private server before calling `load_local`. A page message is never proof
 of caller identity.
 
+For a persistent Photon view, explicitly stage
+[anomalous.html.profile](../code/anomalous.html.profile/readme.md). The
+host supplies a private directory and imports both the base and profile
+modules. `mount_profile_html` returns the standard pending HTML control.
+Keep the temporary mount path for older SDKs. See
+[ADR 0019](adr/0019-optional-website-profiles.md) for the lifetime and
+verification requirements.
+
 ## Hivemind
 
 Run `HIVE_SDK=/path/to/Hivemind/sdk make hivemind` with the graph-enabled

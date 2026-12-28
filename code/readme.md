@@ -27,7 +27,9 @@ cannot trigger the legacy fallback.
 
 The catalog controls `list` and `check`. Name the optional
 [HTML module](anomalous.html/readme.md) explicitly to inspect, build or
-stage it for a compatible Linux host. Other unlisted directories are excluded.
+stage it for a compatible Linux host. Its optional
+[profile extension](anomalous.html.profile/readme.md) also stages the base
+module. Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
 Matrix imports the same module using `read everything from anomalous.warrant`,
@@ -49,7 +51,7 @@ example. Use NILData 1. The kit accepts up to 64 KiB per manifest and
 | Field | Contract |
 | --- | --- |
 | `schema` | `anomalous.dimension.v1` |
-| `name` | `anomalous.` followed by a lowercase identifier, matching its directory |
+| `name` | `anomalous.` followed by a lowercase identifier, or the registered extension `anomalous.html.profile`, matching its directory |
 | `title` | Nonblank, single-line text |
 | `version` | Exact `vN` or `vN-rc.M`, with positive whole numbers |
 | `opens` | One or more named subsystems |

@@ -19,8 +19,9 @@ Usage: dimension list
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
-Request anomalous.html explicitly to use the optional Linux preview.
-Its hosted builds and staging need NILWEBVIEW_SRC and NILWEB_SRC.
+Request anomalous.html explicitly for the Linux preview or anomalous.html.profile
+for persistent views. Both need NILWEBVIEW_SRC and NILWEB_SRC for build or stage.
+The profile extension needs a matching profile-capable WebView and NIL SDK.
 Use full names such as anomalous.warrant. A .o is a freestanding x86-64
 vessel object. It still needs the Anomalous host and runtime to link.
 Set NIL_SDK to the directory containing nilcompiler and nilinterpreter.
@@ -101,13 +102,24 @@ fi
 # imports only when checking, compiling or publishing the source tree.
 declare -A direct=()
 for name in "$@"; do
-    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ ]] || fail "invalid dimension name"
+    [[ $name =~ ^anomalous\.[a-z][a-z0-9_]*$ || $name == anomalous.html.profile ]] || fail "invalid dimension name"
     [[ ! -v direct[$name] ]] || fail "duplicate dimension: $name"
     direct[$name]=1
 done
 # An explicit request opts into the separate Linux source preview. Keep
 # it out of default list/check and never discover packages by directory.
 extra_includes=()
+if [[ -v direct[anomalous.html.profile] ]]; then
+    versions[anomalous.html.profile]=v1-rc.1
+    profiles[anomalous.html.profile]=hosted
+    if [[ $command == build && $output == *.o ]]; then
+        fail "anomalous.html.profile requires the hosted NIL runtime"
+    fi
+    if [[ $command == build || $command == stage ]] && [[ ! -v direct[anomalous.html] ]]; then
+        set -- "$@" anomalous.html
+        direct[anomalous.html]=1
+    fi
+fi
 if [[ -v direct[anomalous.html] ]]; then
     versions[anomalous.html]=v1-rc.1
     profiles[anomalous.html]=hosted
@@ -117,6 +129,9 @@ if [[ -v direct[anomalous.html] ]]; then
     if [[ $command == build || $command == stage ]]; then
         . "$root/code/anomalous.html/sources.sh"
         dimension_web_sources "$root"
+        if [[ -v direct[anomalous.html.profile] && ! -f $webview/nilwebview/profile.matrix ]]; then
+            fail "anomalous.html.profile needs nilwebview/profile.matrix in NILWEBVIEW_SRC"
+        fi
         extra_includes=(-I "$webview" -I "$web")
     fi
 fi
@@ -159,7 +174,9 @@ primary=unknown
 analyze_hosted() {
     local root=$1 library=$2 output_file=$3 module=$4 help
     local -a external=()
-    if [[ $module == anomalous/html.ny ]]; then external=("${extra_includes[@]}"); fi
+    if [[ $module == anomalous/html.ny || $module == anomalous/html/profile.ny ]]; then
+        external=("${extra_includes[@]}")
+    fi
     if [[ $primary == unknown ]]; then
         help=$("$sdk/nilcompiler" --help 2>&1) || return 1
         primary=no
@@ -198,6 +215,7 @@ for name in "$@"; do
     source_path=$dir/open.ny
     if [[ $inspect == yes ]]; then
         source_path=$imports/${name//./\/}.ny
+        mkdir -p -- "${source_path%/*}"
         cp -- "$dir/open.ny" "$source_path"
     fi
     modules+=("$source_path")
@@ -213,7 +231,12 @@ if [[ $inspect == yes ]]; then
             # Older compilers may truncate a full report on long paths.
             # Retry those only with byte-identical copies under a short root.
             command -v jq >/dev/null || fail "hosted API checks require jq"
-            analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative" || fail "$name: hosted analysis failed"
+            if ! analyze_hosted "$imports" "$sdk" "$work/$name.json" "$relative"; then
+                if [[ $name == anomalous.html.profile ]]; then
+                    fail "$name: hosted analysis failed (requires nilwebview.profile and an SDK with webview.v1.mount_profile)"
+                fi
+                fail "$name: hosted analysis failed"
+            fi
             if [[ $primary == no ]] && jq -e '.reflection.truncated == true' "$work/$name.json" >/dev/null; then
                 if [[ -z $compact ]]; then
                     compact=$(mktemp -d "${TMPDIR:-/tmp}/dak.XXXXXXXX")

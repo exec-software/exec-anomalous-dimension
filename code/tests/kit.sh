@@ -53,7 +53,15 @@ expect_error 'unknown dimension' ./dimension show anomalous.absent
 # The optional host can be inspected without pulling its external sources
 # into the pinned release set. Failed staging and builds publish nothing.
 [[ $(./dimension reach anomalous.html load_web) == proven ]]
-if grep -q '^anomalous[.]html ' "$work/list"; then exit 1; fi
+[[ $(./dimension reach anomalous.html.profile mount_profile_html) == proven ]]
+if grep -Eq '^anomalous[.]html([.]| )' "$work/list"; then exit 1; fi
+expect_error 'unknown' ./dimension reach anomalous.html mount_profile_html
+expect_error 'invalid dimension name' ./dimension show anomalous.html.other
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/profile.o" anomalous.html.profile
+mkdir -p "$work/old/nilwebview" "$work/old/nilweb/template"
+expect_error 'nilwebview/profile.matrix' env NILWEBVIEW_SRC="$work/old" NILWEB_SRC="$work/old" \
+    ./dimension stage "$work/no-profile" anomalous.html.profile
+[[ ! -e $work/profile.o && ! -e $work/no-profile ]]
 expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/optional.o" anomalous.html
 expect_error 'NILWEBVIEW_SRC' env NILWEBVIEW_SRC="$work/absent" ./dimension stage "$work/no-html" anomalous.html
 mkdir -p "$work/sources/nilwebview"

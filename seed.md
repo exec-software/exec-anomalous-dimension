@@ -89,6 +89,8 @@ application host has been qualified.
   covers explicit HTTP and HTTPS navigation for Photon. Embedded applications
   retain the choice to ignore all navigation requests. [ADR 0011](docs/adr/0011-hosted-html-consumers.md)
   covers staging the module, independent views and offline TLS verification.
+  [ADR 0019](docs/adr/0019-optional-website-profiles.md) adds the separate
+  `anomalous.html.profile` extension for persistent Linux website storage.
 - `anomalous.admission` binds approvals and receipts to a revocable
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
