@@ -14,9 +14,10 @@ names. Use the spelling in the first column in a C program.
 | `int *__error(void)` | `___error` | Each call returns the same pointer to a 32-bit integer. Its initial value is 0. The failed write sets it to 9 (`EBADF`). The successful retry leaves it at 9. |
 | `_Noreturn void _exit(int)` | `__exit` | The fixture calls `_exit(0)` once. It never resumes. |
 
-The [static](reach.nildata) and [dynamic](dynamic-reach.nildata) records
-mark these calls **proven** for the same C11 object at 96 and 320 MiB.
-The evidence covers one thread and only the buffer, descriptors and
+The [static](reach.nildata), [one-library](dynamic-reach.nildata) and
+[two-library](startup-reach.nildata) records mark these calls **proven**
+for the same C11 object at 96 and 320 MiB. The evidence covers one
+thread and only the buffer, descriptors and
 call order above. The header grants no additional native [rite](../../anomalous.rite/readme.md)
 authority. General file descriptors, library search and multithreaded
 errno storage remain open.
@@ -36,9 +37,9 @@ DARWIN_CALLER=/path/to/exec-anomalous-grimoire-darwin/target/caller.o make darwi
 
 ## Boot the C consumer
 
-Use a trusted [Anomalous checkout](https://github.com/exec-software/exec-anomalous/tree/1e546519bcffa8c8f54bbce2e478f6a22ed283d1)
+Use a trusted [Anomalous checkout](https://github.com/exec-software/exec-anomalous/tree/f527d9c4549b5ce37d4c497550dabb9726a31f28)
 with its source units, pinned guest SDK, QEMU and the
-[Mach-O runtime prerequisites](https://github.com/exec-software/exec-anomalous/blob/1e546519bcffa8c8f54bbce2e478f6a22ed283d1/docs/optional-runtime.md#darwin-dynamic-linking).
+[Mach-O runtime prerequisites](https://github.com/exec-software/exec-anomalous/blob/f527d9c4549b5ce37d4c497550dabb9726a31f28/docs/optional-runtime.md#darwin-library-startup).
 Select the NIL assembler with freestanding Mach-O exports. The reference
 build uses LLVM 18.1.3 on x86-64 Linux. From the kit root, run
 
@@ -48,9 +49,10 @@ export ANOMALOUS_DARWIN_NILASSEMBLER=/path/to/nilassembler
 export LLVM_BIN=/usr/lib/llvm-18/bin
 make darwin-guest
 make darwin-dynamic-guest
+make darwin-startup-guest
 ```
 
-Each target can run independently. Both require `jq` and GNU coreutils.
+Each target can run independently. All require `jq` and GNU coreutils.
 They supply the kit root as `ANOMALOUS_DARWIN_DIMENSION` and check the
 header, C source and independently compiled object against the selected
 reach record.
@@ -90,3 +92,25 @@ logs, `build/qemu_darwin_dynamic_96M.log` and
 `build/qemu_darwin_dynamic_320M.log`, must pass dynamic replay and fail
 static replay. [ADR 0016](../../../docs/adr/0016-darwin-dynamic-guest.md)
 describes the evidence and its limits.
+
+### Executable with two dynamic libraries
+
+`make darwin-startup-guest` runs `./djinn run -- darwin-startup-smoke`
+in the OS checkout. The executable lists two bundled libraries. The
+first provides `_write` and `__exit`. The second provides `___error` and
+the Ny write result function that the first library imports.
+
+The kit compares `build/darwin-startup/consumer.o` with its own object
+and checks the digests of `consumer.macho`, `libanomalous_darwin.dylib`
+and `libanomalous_reply.dylib` in that directory. LLVM nm and objdump
+check which library owns each symbol, all four binds, a rebase in the
+reply library and one initializer offset in each library.
+
+In user mode the reply initializer reads through the rebased pointer.
+The other initializer checks that the reply initializer ran first.
+The OS verifies the binding and initialization records, the
+`c11-startup` caller and the same C results as before. The kit replays
+`build/qemu_darwin_startup_96M.log` and `build/qemu_darwin_startup_320M.log`
+through `verify-darwin-startup-log` and requires `verify-darwin-dynamic-log`
+to reject the extra record. [ADR 0017](../../../docs/adr/0017-darwin-startup-guest.md)
+describes the scope of the startup test.

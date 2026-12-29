@@ -48,7 +48,8 @@ git diff --check
   to the assembly caller object to compare the requested symbols.
   Run `make darwin-guest` for the static executable and
   `make darwin-dynamic-guest` for the executable with one dylib.
-  Both need `ANOMALOUS_ROOT`, the Mach-O export assembler and LLVM 18.
+  Run `make darwin-startup-guest` for two dylibs with ordered initializers.
+  All three need `ANOMALOUS_ROOT`, the Mach-O export assembler and LLVM 18.
   See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.

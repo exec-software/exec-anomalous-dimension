@@ -13,7 +13,8 @@ manifest distinguishes tested operations from specifications.
 **Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
 (supervised service) under QEMU. The Darwin C11 consumer exercises three
-calls with a static archive and with one dynamically bound library.
+calls with a static archive, one dynamic library and two dynamic
+libraries that initialize in dependency order.
 These tests admit fixed programs. There is no general application
 installer or production host.
 
@@ -256,8 +257,9 @@ cover `write`, `__error` and `_exit`. The kit's C11 consumer sees −1 and
 errno 9 after an invalid write, writes ten bytes to stdout with errno
 still 9 and exits with status zero. Run `make darwin` to check the object
 without a vendor SDK. [Boot the same consumer](code/interop/darwin/readme.md#boot-the-c-consumer)
-with `make darwin-guest` for a static link or `make darwin-dynamic-guest`
-for three imports resolved by Anomalous before guest entry.
+with `make darwin-guest` for a static link, `make darwin-dynamic-guest`
+for one dynamic library or `make darwin-startup-guest` for two libraries
+with a rebased pointer and ordered initializers.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

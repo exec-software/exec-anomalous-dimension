@@ -26,9 +26,10 @@ cannot trigger the legacy fallback.
 The catalog controls the CLI. The source archive separately includes
 the optional [HTML module](anomalous.html/readme.md) for a compatible
 Linux WebView host and the [Darwin C header](interop/darwin/readme.md)
-for the x86-64 consumer. The [static](interop/darwin/reach.nildata) and
-[dynamic](interop/darwin/dynamic-reach.nildata) records cover only that
-C interface. The CLI does not stage it as a Ny module.
+for the x86-64 consumer. The [static](interop/darwin/reach.nildata),
+[one-library](interop/darwin/dynamic-reach.nildata) and
+[two-library](interop/darwin/startup-reach.nildata) records cover only
+that C interface. The CLI does not stage it as a Ny module.
 Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.

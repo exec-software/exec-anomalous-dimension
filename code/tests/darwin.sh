@@ -2,7 +2,18 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-if [[ $# == 1 && ( $1 == --guest || $1 == --dynamic-guest ) ]]; then
+usage() {
+    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest]' >&2
+    exit 2
+}
+(( $# <= 1 )) || usage
+if (( $# )); then
+    case $1 in
+        --guest) profile=c; record=reach.nildata; previous= ;;
+        --dynamic-guest) profile=dynamic; record=dynamic-reach.nildata; previous=c; label=static ;;
+        --startup-guest) profile=startup; record=startup-reach.nildata; previous=dynamic; label=dynamic ;;
+        *) usage ;;
+    esac
     : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
     : "${ANOMALOUS_DARWIN_NILASSEMBLER:?set ANOMALOUS_DARWIN_NILASSEMBLER to the export-capable Mach-O assembler}"
     host=$(cd -- "$ANOMALOUS_ROOT" && pwd -P)
@@ -11,9 +22,6 @@ if [[ $# == 1 && ( $1 == --guest || $1 == --dynamic-guest ) ]]; then
     export ANOMALOUS_DARWIN_NILASSEMBLER LLVM_BIN
     : "${CLANG:=$LLVM_BIN/clang}"
     : "${LLVM_NM:=$LLVM_BIN/llvm-nm}"
-elif [[ $# != 0 ]]; then
-    echo 'usage: darwin.sh [--guest | --dynamic-guest]' >&2
-    exit 2
 fi
 cd "$(dirname "$0")/../.."
 export LC_ALL=C
@@ -52,12 +60,6 @@ fi
 # Only the OS builds the disk and judges a boot. Independently compile our
 # public consumer and require the exact object that the OS used to link it.
 export ANOMALOUS_DARWIN_DIMENSION="$PWD"
-profile=c
-record=reach.nildata
-if [[ $1 == --dynamic-guest ]]; then
-    profile=dynamic
-    record=dynamic-reach.nildata
-fi
 "$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
 check_pin() {
     local key=$1 file=$2 expected
@@ -73,12 +75,12 @@ check_pin object_sha256 "$work/client.o"
     for size in 96M 320M; do
         log="build/qemu_darwin_${profile}_${size}.log"
         ./djinn run -- "verify-darwin-${profile}-log" "$log"
-        if [[ $profile == dynamic ]]; then
-            # A dynamic transcript has one extra record for the bound imports.
-            # A command or build failure cannot count as a rejected replay.
-            if output=$(./djinn run -- verify-darwin-c-log "$log" 2>&1) ||
+        if [[ -n $previous ]]; then
+            # Binding adds one record to the static run. Initialization adds
+            # another. A command failure cannot count as a rejected replay.
+            if output=$(./djinn run -- "verify-darwin-${previous}-log" "$log" 2>&1) ||
                     ! grep -Fq 'extra or oversized Darwin record' <<<"$output"; then
-                printf 'Expected static replay to reject the extra record in %s\n%s\n' "$log" "$output" >&2
+                printf 'Expected %s replay to reject the extra record in %s\n%s\n' "$label" "$log" "$output" >&2
                 exit 1
             fi
         fi
@@ -86,21 +88,67 @@ check_pin object_sha256 "$work/client.o"
 )
 artifacts="$host/build/darwin-$profile"
 cmp "$work/client.o" "$artifacts/consumer.o"
-if [[ $profile == dynamic ]]; then
-    image="$artifacts/consumer.macho"
-    library="$artifacts/libanomalous_darwin.dylib"
-    check_pin image_sha256 "$image"
-    check_pin library_sha256 "$library"
-    # The executable must still import the names the compiler requested.
-    # Exactly the same three definitions must be public in the library.
-    "$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
-    "$reader" --defined-only --extern-only --just-symbol-name "$library" | sort > "$work/library-exports"
-    diff -u "$work/imports" "$work/image-imports"
-    diff -u "$work/imports" "$work/library-exports"
-    "$reader" --undefined-only --just-symbol-name "$library" > "$work/library-imports"
-    test ! -s "$work/library-imports"
-    echo 'The kit consumer matched the dynamically bound Darwin executable and library at 96 and 320 MiB.'
-else
+if [[ $profile == c ]]; then
     check_pin image_sha256 "$artifacts/fixture.macho"
     echo 'The kit consumer matched the booted Darwin C fixture at 96 and 320 MiB.'
+    exit 0
 fi
+
+image="$artifacts/consumer.macho"
+library="$artifacts/libanomalous_darwin.dylib"
+check_pin image_sha256 "$image"
+check_pin library_sha256 "$library"
+"$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
+diff -u "$work/imports" "$work/image-imports"
+"$reader" --defined-only --extern-only --just-symbol-name "$library" | sort > "$work/library-exports"
+"$reader" --undefined-only --just-symbol-name "$library" > "$work/library-imports"
+if [[ $profile == dynamic ]]; then
+    diff -u "$work/imports" "$work/library-exports"
+    test ! -s "$work/library-imports"
+    echo 'The kit consumer matched the dynamically bound Darwin executable and library at 96 and 320 MiB.'
+    exit 0
+fi
+
+reply="$artifacts/libanomalous_reply.dylib"
+check_pin reply_sha256 "$reply"
+result=_anomalous_darwin_system__exec_anomalous_darwin_write_result
+printf '%s\n' __exit _write | diff -u - "$work/library-exports"
+printf '%s\n' "$result" | diff -u - "$work/library-imports"
+"$reader" --defined-only --extern-only --just-symbol-name "$reply" | sort > "$work/reply-exports"
+printf '%s\n' ___error "$result" | diff -u - "$work/reply-exports"
+"$reader" --undefined-only --just-symbol-name "$reply" > "$work/reply-imports"
+test ! -s "$work/reply-imports"
+
+# Inspect the actual chains, including the provider of every import, and
+# the single initializer offset in each library. LLVM lists the install
+# name of a dylib first, then its dependencies in ordinal order.
+for file in "$image" "$library" "$reply"; do
+    echo "${file##*/}"
+    "$LLVM_BIN/llvm-objdump" --macho --dyld-info --chained-fixups --dylibs-used --section-headers "$file" |
+        awk '$2 == "__init_offsets" { print "initializer", $3 }
+             $5 == "bind" { print "bind", $1, $2, $7, $8 }
+             $5 == "rebase" { print "rebase", $1, $2 }
+             $1 == "pointer_format" { print "pointer", $4 }
+             $2 == "(compatibility" { print "install", $1 }'
+done > "$work/startup"
+diff -u - "$work/startup" <<EXPECTED
+consumer.macho
+bind __DATA_CONST __got libanomalous_darwin __exit
+bind __DATA_CONST __got libanomalous_reply ___error
+bind __DATA_CONST __got libanomalous_darwin _write
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_darwin.dylib
+install @rpath/libanomalous_reply.dylib
+libanomalous_darwin.dylib
+initializer 00000004
+bind __DATA_CONST __got libanomalous_reply $result
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_darwin.dylib
+install @rpath/libanomalous_reply.dylib
+libanomalous_reply.dylib
+initializer 00000004
+rebase __DATA_CONST __const
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_reply.dylib
+EXPECTED
+echo 'The kit consumer matched both Darwin libraries and the startup run at 96 and 320 MiB.'

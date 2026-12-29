@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c darwin darwin-guest darwin-dynamic-guest vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
+.PHONY: check kit languages document applications lambda c darwin darwin-guest darwin-dynamic-guest darwin-startup-guest vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup properties wiring c
 
 kit:
@@ -49,6 +49,8 @@ darwin-guest:
 	./code/tests/darwin.sh --guest
 darwin-dynamic-guest:
 	./code/tests/darwin.sh --dynamic-guest
+darwin-startup-guest:
+	./code/tests/darwin.sh --startup-guest
 vessel:
 	./code/tests/vessel.sh
 

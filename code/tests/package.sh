@@ -27,7 +27,7 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0014-darwin-c-interop,0015-darwin-c-guest,0016-darwin-dynamic-guest}.md docs/integrations.md code/readme.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0014-darwin-c-interop,0015-darwin-c-guest,0016-darwin-dynamic-guest,0017-darwin-startup-guest}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny} code/bridges/lambda.ny \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{cleanup.ny,cleanup.nildata,cleanup.sh} \
@@ -43,7 +43,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/anomalous.html/examples/{local.matrix,status.nyhtml} \
         code/anomalous.html/tests/{browser.ny,browser.sh,contract.sh} \
         code/tests/hivemind.sh code/tests/hivemind/{main.ny,author.py,review.hvb} \
-        code/interop/darwin/{open.h,reach.nildata,dynamic-reach.nildata,readme.md} code/tests/darwin.{c,sh} \
+        code/interop/darwin/{open.h,reach.nildata,dynamic-reach.nildata,startup-reach.nildata,readme.md} code/tests/darwin.{c,sh} \
         code/anomalous.rite/vessel.h
     while read -r unit pin profile extra || [[ -n $unit ]]; do
         [[ $unit =~ ^anomalous\.[a-z][a-z0-9_]*$ && -n $pin && ( -z $profile || $profile == hosted ) && -z $extra ]] || fail "invalid catalog"

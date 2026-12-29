@@ -53,6 +53,23 @@ jq -e --slurpfile original "$work/darwin.json" '
     (.evidence.library_sha256 | test("^[0-9a-f]{64}$")) and
     ([$static.evidence.image_sha256, .evidence.image_sha256, .evidence.library_sha256] | unique | length == 3)
 ' "$work/dynamic.json" >/dev/null
+# The startup client keeps the same C inputs. Its first dependency
+# imports from the second, which must initialize first.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/startup-reach.nildata > "$work/startup.json"
+jq -e --slurpfile original "$work/darwin.json" --slurpfile single "$work/dynamic.json" '
+    $original[0] as $static | $single[0] as $dynamic |
+    .target == $static.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == $dynamic.minimum_os and
+    .install_names == [$dynamic.install_name, "@rpath/libanomalous_reply.dylib"] and
+    .initializer_order == (.install_names | reverse) and
+    .reach.proven == $static.reach.proven and .reach.specified == [] and
+    .evidence.header_sha256 == $static.evidence.header_sha256 and
+    .evidence.source_sha256 == $static.evidence.source_sha256 and
+    .evidence.object_sha256 == $static.evidence.object_sha256 and
+    ([$static.evidence.image_sha256, $dynamic.evidence.image_sha256, $dynamic.evidence.library_sha256,
+      .evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
+' "$work/startup.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
