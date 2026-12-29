@@ -13,6 +13,7 @@
 #define EFAULT 14
 #define EINVAL 22
 #define EMFILE 24
+#define ESPIPE 29
 #define EROFS 30
 #define EDOM 33
 #define ERANGE 34

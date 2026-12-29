@@ -82,6 +82,9 @@ git diff --check
   the hosted C++ library across eleven types and 35 bases. It also checks
   constant evaluation in C++17, C++20, C++23 and experimental C++26 modes.
   See [ADR 0030](docs/adr/0030-integer-ranges.md).
+- `make cc-streams` exercises the standard streams and descriptors in
+  both C and C++. `make cc-streams-guest` runs the line filter under
+  QEMU with the snapshot-enabled OS.
 - `make cc-file` exercises the freestanding C and C++ streams on Linux.
   `make cc-input` also boots the [snapshot-enabled loader](docs/integrations.md#supply-a-file-to-one-launch)
   and checks that each launch gets only its selected data. Set `HAG_ROOT`

@@ -27,7 +27,7 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0021-vessel-storage-reuse,0022-c-entry-and-console,0023-hag-info-vessel,0024-console-vessel,0025-clang-vessel-builds,0026-vessel-standard-library,0027-post-boot-console,0028-integer-conversions,0029-launch-input,0030-integer-ranges,0031-descriptor-output,0032-cmake-vessel-builds,0033-explicit-archive-search,0034-host-debug-companions}.md docs/integrations.md code/readme.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0013-cleanup-approval,0021-vessel-storage-reuse,0022-c-entry-and-console,0023-hag-info-vessel,0024-console-vessel,0025-clang-vessel-builds,0026-vessel-standard-library,0027-post-boot-console,0028-integer-conversions,0029-launch-input,0030-integer-ranges,0031-descriptor-output,0032-cmake-vessel-builds,0033-explicit-archive-search,0034-host-debug-companions,0035-standard-streams}.md docs/integrations.md code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,entry.ny,main.c,anomalous.cmake,vessel-profile.sh,vessel-debug.ld,vessel-link.sh,vessel_run.py,vessel_loader.py,vessel-library.sh,nilbuild.sh} code/bridges/lambda.ny \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{cleanup.ny,cleanup.nildata,cleanup.sh} \
@@ -35,14 +35,14 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,workbench.sh,lambda.ny,lambda.sh} \
-        code/kit/freestanding/{string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,sys/types.h,unistd.h,write.c,file.c,input.c,alloc.c,stdlib.h,errno.h,integer.c,new.cpp,stdbit.h} \
+        code/kit/freestanding/{string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,alloc.c,stdlib.h,errno.h,integer.c,new.cpp,stdbit.h} \
         code/kit/cxx/{new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,headers.sh} \
-        code/tests/{alloc.c,alloc.cpp,integer.c,integer.cpp,integer-reference.c,file.c,file.cpp,ctype.c,ctype.cpp,charconv.cpp,charconv-reference.cpp,strings.c,strings.cpp,stdio.c,write.c,console.c,stdbit.c,exhaust.cpp} \
+        code/tests/{alloc.c,alloc.cpp,integer.c,integer.cpp,integer-reference.c,file.c,file.cpp,streams.c,streams.cpp,ctype.c,ctype.cpp,charconv.cpp,charconv-reference.cpp,strings.c,strings.cpp,stdio.c,write.c,console.c,stdbit.c,exhaust.cpp} \
         code/examples/count/{CMakeLists.txt,counter.c,counter.h,main.cpp} \
-        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,storage.c,readings.c,inspect.cpp,total.cpp,compare.c,compare.cpp} \
+        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,storage.c,readings.c,lines.c,inspect.cpp,total.cpp,compare.c,compare.cpp} \
         code/tests/hag/{allocator/CMakeLists.txt,allocator/main.c,info/CMakeLists.txt} \
         code/tests/hag/{boot.sh,linux.S,platform.c,snapshot.c,capture.py,verify.py,vessel.patch} code/tests/{hag,hag-snapshot,hag-allocator}.sh \
-        code/tests/console/{limits.c,transcript.py,loader.py,input_rejections.py} code/tests/{backend,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-input,cc-ndk,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
+        code/tests/console/{limits.c,transcript.py,loader.py,input_rejections.py} code/tests/{backend,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-streams,cc-streams-guest,cc-input,cc-ndk,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html/{readme.md,dimension.nildata,open.ny} \

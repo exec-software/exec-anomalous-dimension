@@ -159,8 +159,11 @@ exited and the kernel has accounted for all memory.
 
 ### Read a launch snapshot
 
-Pass `--input FILE` before the program that should receive it. Open
-`"input"` with mode `"rb"` from C or C++. The [C++ example](code/examples/inspect.cpp)
+Pass `--input FILE` before the program that should receive it. Read
+`stdin` directly or open `"input"` with mode `"rb"` from C or C++.
+The [line filter](code/examples/lines.c) uses `getchar`, `fprintf` and
+`fputs` without a platform-specific filename. Both output streams share
+one console. See [standard streams](docs/integrations.md#use-standard-streams). The [C++ example](code/examples/inspect.cpp)
 counts bytes and sums their values. A second launch can use a different
 file or omit it entirely. Each attachment is a private copy of up to
 64 KiB. See [the commands and OS revision](docs/integrations.md#supply-a-file-to-one-launch).
@@ -194,7 +197,8 @@ output. This path compiles its source without an Android runtime.
 | Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
 | Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
 | C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
-| Counted output | `<unistd.h>` supplies `write(STDOUT_FILENO, data, count)` for one NUL-free UTF-8 record of up to 511 bytes. |
+| Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and the default C++ headers. |
+| Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |

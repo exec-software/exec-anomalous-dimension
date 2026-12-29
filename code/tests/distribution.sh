@@ -28,7 +28,7 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/transcript.py
     python3 -B code/tests/console/loader.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
-        make cc cc-file cc-charconv
+        make cc cc-file cc-streams cc-charconv
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake

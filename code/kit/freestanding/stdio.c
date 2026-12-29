@@ -1,23 +1,65 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
-#include <anomalous.rite/vessel.h>
+#include "file_internal.h"
 #include <limits.h>
-#include <stdio.h>
+#include <stdckdint.h>
+#include <stdint.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { console_capacity = 512 };
 
-static int write_console(const char *text, size_t count) {
-    if (!anomalous_rite_valid_text(text, count))
-        return EOF;
-    return anomalous_rite_console_write(text) == (int64_t)count ? (int)count : EOF;
+int fflush(FILE *stream) {
+    if (stream && (!stream->descriptor || stream->closed))
+        return file_error(stream, EBADF);
+    return 0;
+}
+
+static int write_console(FILE *stream, const char *text, size_t bytes) {
+    if (!stream->descriptor || stream->closed)
+        return file_error(stream, EBADF);
+    int written = anomalous_console_record(text, bytes);
+    if (written == EOF)
+        stream->error = true;
+    return written;
+}
+
+size_t fwrite(const void *data, size_t size, size_t count, FILE *stream) {
+    if (!size || !count)
+        return 0;
+    size_t bytes;
+    if (ckd_mul(&bytes, size, count)) {
+        file_error(stream, EOVERFLOW);
+        return 0;
+    }
+    if (!stream->descriptor || stream->closed) {
+        file_error(stream, EBADF);
+        return 0;
+    }
+    ssize_t written = write(stream->descriptor, data, bytes);
+    if (written < 0 || (size_t)written != bytes) {
+        file_error(stream, written < 0 ? errno : EIO);
+        return 0;
+    }
+    return count;
+}
+
+int fputc(int value, FILE *stream) {
+    char text[] = {(char)value, 0};
+    return write_console(stream, text, 1) == 1 ? (unsigned char)value : EOF;
+}
+
+int putc(int value, FILE *stream) {
+    return fputc(value, stream);
 }
 
 int putchar(int value) {
-    unsigned char byte = (unsigned char)value;
-    char text[2] = {(char)byte, 0};
-    return write_console(text, 1) == 1 ? byte : EOF;
+    return fputc(value, stdout);
+}
+
+int fputs(const char *text, FILE *stream) {
+    return write_console(stream, text, strlen(text));
 }
 
 int puts(const char *text) {
@@ -25,17 +67,18 @@ int puts(const char *text) {
     size_t count = 0;
     while (*text) {
         if (count == sizeof line - 2)
-            return EOF;
+            return file_error(stdout, EMSGSIZE);
         line[count++] = *text++;
     }
     line[count++] = '\n';
     line[count] = 0;
-    return write_console(line, count);
+    return write_console(stdout, line, count);
 }
 
 int vsnprintf(char *out, size_t size, const char *format, va_list args) {
     /* Count even the bytes that do not fit. Reserve room for the final
      * terminator, and never dereference the pointer for a sizing call. */
+    int error = EINVAL;
     size_t room = size ? size - 1 : 0;
     size_t count = 0;
     while (*format) {
@@ -54,7 +97,7 @@ int vsnprintf(char *out, size_t size, const char *format, va_list args) {
         while (*format >= '0' && *format <= '9') {
             width = width * 10 + (*format++ - '0');
             if (width > INT_MAX)
-                goto invalid;
+                goto overflow;
         }
         enum { normal, wide, widest } length = normal;
         if (*format == 'l' || *format == 'z') {
@@ -130,13 +173,18 @@ int vsnprintf(char *out, size_t size, const char *format, va_list args) {
             out[count + i] = text[i];
         count += bytes;
         if (count > INT_MAX)
-            goto invalid;
+            goto overflow;
     }
+    if (count > INT_MAX)
+        goto overflow;
     if (size)
         out[count < room ? count : room] = 0;
-    return count <= INT_MAX ? (int)count : EOF;
+    return (int)count;
 
+overflow:
+    error = EOVERFLOW;
 invalid:
+    errno = error;
     if (size)
         out[0] = 0;
     return EOF;
@@ -150,15 +198,26 @@ int snprintf(char *out, size_t size, const char *format, ...) {
     return result;
 }
 
-int vprintf(const char *format, va_list args) {
+int vfprintf(FILE *stream, const char *format, va_list args) {
     char text[console_capacity];
     int count = vsnprintf(text, sizeof text, format, args);
-    if (count <= 0)
-        return count;
-    /* The rite accepts a terminated string. Never send a truncated prefix. */
+    if (count < 0)
+        return file_error(stream, errno);
     if ((size_t)count >= sizeof text)
-        return EOF;
-    return write_console(text, (size_t)count);
+        return file_error(stream, EMSGSIZE);
+    return write_console(stream, text, (size_t)count);
+}
+
+int fprintf(FILE *stream, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    int result = vfprintf(stream, format, args);
+    va_end(args);
+    return result;
+}
+
+int vprintf(const char *format, va_list args) {
+    return vfprintf(stdout, format, args);
 }
 
 int printf(const char *format, ...) {

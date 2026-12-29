@@ -13,18 +13,26 @@ namespace std {
     using ::fclose;
     using ::feof;
     using ::ferror;
+    using ::fflush;
     using ::fgetc;
     using ::fgets;
     using ::fopen;
+    using ::fprintf;
+    using ::fputc;
+    using ::fputs;
     using ::fread;
+    using ::fwrite;
     using ::fseek;
     using ::ftell;
     using ::getc;
+    using ::getchar;
     using ::printf;
+    using ::putc;
     using ::putchar;
     using ::puts;
     using ::rewind;
     using ::snprintf;
+    using ::vfprintf;
     using ::vprintf;
     using ::vsnprintf;
 }

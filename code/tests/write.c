@@ -39,7 +39,7 @@ int test_write(void) {
     errno = ERANGE;
     if (send(STDOUT_FILENO, NULL, 0) != 0 || calls || errno != ERANGE)
         return 1;
-    if (!rejected(0, data, 2, EBADF) || !rejected(2, data, 2, EBADF) ||
+    if (!rejected(0, data, 2, EBADF) || !rejected(3, data, 2, EBADF) ||
         !rejected(-1, NULL, 0, EBADF) || !rejected(1, NULL, 1, EFAULT))
         return 2;
     if (!rejected(1, data, 3, EILSEQ) || !rejected(1, "a\0b", 3, EILSEQ) ||

@@ -1,20 +1,22 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
-#include <errno.h>
+#include "file_internal.h"
 #include <stdckdint.h>
-#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 extern const unsigned char *anomalous_file_input(size_t *length);
 
-struct anomalous_file {
-    const unsigned char *data;
-    size_t length;
-    long position;
-    bool eof;
-    bool error;
-};
+FILE *anomalous_standard_input(void) {
+    static FILE input;
+    if (!input.data && !input.closed) {
+        input.data = anomalous_file_input(&input.length);
+        if (!input.data)
+            input.data = (const unsigned char *)"";
+    }
+    return &input;
+}
 
 static FILE streams[FOPEN_MAX];
 
@@ -56,15 +58,22 @@ failed:
 }
 
 int fclose(FILE *stream) {
-    if (!stream || !stream->data) {
+    if (!stream || stream->closed || (!stream->data && !stream->descriptor)) {
         errno = EBADF;
         return EOF;
     }
+    stream->closed = true;
     stream->data = NULL;
     return 0;
 }
 
+int getchar(void) {
+    return fgetc(stdin);
+}
+
 int fgetc(FILE *stream) {
+    if (!stream->data)
+        return file_error(stream, EBADF);
     if ((size_t)stream->position >= stream->length) {
         stream->eof = true;
         return EOF;
@@ -79,6 +88,10 @@ int getc(FILE *stream) {
 size_t fread(void *out, size_t size, size_t count, FILE *stream) {
     if (!size || !count)
         return 0;
+    if (!stream->data) {
+        file_error(stream, EBADF);
+        return 0;
+    }
     size_t bytes;
     if (ckd_mul(&bytes, size, count)) {
         errno = EOVERFLOW;
@@ -97,7 +110,24 @@ size_t fread(void *out, size_t size, size_t count, FILE *stream) {
     return bytes / size;
 }
 
+ssize_t read(int descriptor, void *buffer, size_t count) {
+    if (descriptor != STDIN_FILENO || stdin->closed) {
+        errno = EBADF;
+        return -1;
+    }
+    if (count && !buffer) {
+        errno = EFAULT;
+        return -1;
+    }
+    // No more than one 64 KiB snapshot remains at any position.
+    return (ssize_t)fread(buffer, 1, count, stdin);
+}
+
 char *fgets(char *out, int size, FILE *stream) {
+    if (!stream->data) {
+        file_error(stream, EBADF);
+        return NULL;
+    }
     if (size <= 0) {
         errno = EINVAL;
         stream->error = true;
@@ -120,6 +150,10 @@ char *fgets(char *out, int size, FILE *stream) {
 }
 
 int fseek(FILE *stream, long offset, int origin) {
+    if (!stream->data) {
+        errno = stream->closed ? EBADF : ESPIPE;
+        return -1;
+    }
     long base, position;
     switch (origin) {
         case SEEK_SET: base = 0; break;
@@ -141,11 +175,15 @@ int fseek(FILE *stream, long offset, int origin) {
 }
 
 long ftell(FILE *stream) {
+    if (!stream->data) {
+        errno = stream->closed ? EBADF : ESPIPE;
+        return -1;
+    }
     return stream->position;
 }
 
 void rewind(FILE *stream) {
-    stream->position = 0;
+    (void)fseek(stream, 0, SEEK_SET);
     clearerr(stream);
 }
 

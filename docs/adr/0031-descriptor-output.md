@@ -3,7 +3,8 @@ SPDX-License-Identifier: MIT -->
 
 # 0031 · Write a bounded byte range to standard output
 
-Accepted on 2026-12-28. Extends [console output](0022-c-entry-and-console.md)
+Accepted on 2026-12-28. Extended by [standard streams](0035-standard-streams.md).
+Extends [console output](0022-c-entry-and-console.md)
 and the [console execution profile](0024-console-vessel.md).
 
 ## Problem

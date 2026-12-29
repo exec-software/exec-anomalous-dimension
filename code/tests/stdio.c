@@ -1,6 +1,7 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
+#include <errno.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -59,8 +60,8 @@ int test_stdio(void) {
     /* A sizing query or a tiny destination must not loop over absent
      * padding. The count returned by a successful call fits in int. */
     if (format_into(text, 4, "%02147483647u", 1u) != INT_MAX || strcmp(text, "000") ||
-            format_into(NULL, 0, "%2147483647d!", 0) != EOF ||
-            format_into(NULL, 0, "%2147483648u", 0u) != EOF)
+            format_into(NULL, 0, "%2147483647d!", 0) != EOF || errno != EOVERFLOW ||
+            format_into(NULL, 0, "%2147483648u", 0u) != EOF || errno != EOVERFLOW)
         return 11;
     const char *unsupported[] = {
         "%", "%l", "%ll", "%z", "%q", "%f", "%p", "%lc", "%ls", "%0s",
@@ -68,7 +69,7 @@ int test_stdio(void) {
     };
     for (size_t i = 0; i < sizeof unsupported / sizeof *unsupported; ++i) {
         text[0] = '!';
-        if (format_into(text, sizeof text, unsupported[i]) != EOF || text[0])
+        if (format_into(text, sizeof text, unsupported[i]) != EOF || errno != EINVAL || text[0])
             return 12;
     }
     int untouched = 42;

@@ -261,6 +261,34 @@ Use `<stdio.h>` in C or the default `<cstdio>` and `std::` names in C++.
 There is no host path lookup, device handle or writeback. See
 [ADR 0029](adr/0029-launch-input.md) for the memory and transfer contract.
 
+### Use standard streams
+
+Read the optional snapshot with `getchar()`, `fread(..., stdin)` or
+`read(STDIN_FILENO, ...)`. They share a position. With no attachment,
+reads return EOF immediately. Open `"input"` separately when your
+application needs to distinguish a missing file from an empty one.
+
+Both `stdout` and `stderr` write unbuffered records to the same guest
+console. The launcher returns both on its standard output in order.
+Launcher diagnostics still go to the host's standard error. Each
+nonempty operation must fit the 511-byte UTF-8 limit. Both streams
+share the budget of fifteen writes. `fflush(NULL)` and flushing an open
+output stream succeed without making a console call. See
+[ADR 0035](adr/0035-standard-streams.md).
+
+The [line filter](../code/examples/lines.c) numbers up to fifteen lines,
+each containing at most 480 bytes before the newline. It adds a final
+newline when needed. With the loader prerequisites above, run
+
+```sh
+./dimension cc -c code/examples/lines.c -o build/lines.o
+./dimension vessel-link --main-void -o build/lines.elf build/lines.o
+approved=$(sha256sum < build/lines.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/lines.img --sha256 "$approved" build/lines.elf)
+printf 'first\nlast' > build/message
+./dimension vessel-launch --sha256 "$disk" build/lines.img --input build/message build/lines.elf
+```
+
 ### Total a document in C++
 
 Build the [integer example](../code/examples/total.cpp) with the same
