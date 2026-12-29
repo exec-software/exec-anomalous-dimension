@@ -17,12 +17,13 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
+"$root/dimension" c++ -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/file.c" -o "$work/file.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/input.c" -o "$work/input.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
-library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o"
+library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
          "$work/integer.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.

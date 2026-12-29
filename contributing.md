@@ -78,6 +78,10 @@ git diff --check
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.
   See [ADR 0038](docs/adr/0038-large-console-layout.md).
+- `make cc-string-view` uses GNU 13 or 14, the large binding and the
+  post-boot loader. It compares text parsing with the hosted reader
+  and checks task recovery after out-of-range access. See
+  [ADR 0039](docs/adr/0039-gnu-string-view.md).
 - `make cc-make` checks GNU Make compile and link recipes, generated
   dependencies, debug lookup and failed builds. See [ADR 0037](docs/adr/0037-gnu-make-driver.md).
 - `make cc-cmake` uses CMake, Ninja and Unix Makefiles with an installed

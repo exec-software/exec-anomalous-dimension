@@ -223,7 +223,7 @@ output. This path compiles its source without an Android runtime.
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
-| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform` and narrow `std::string_view`. |
 
 One console call can send up to 511 bytes of NUL-free UTF-8 to a
 host that has granted the console right. On failure, character, string
@@ -272,6 +272,10 @@ compile the program. Try the [trimmed sum example](code/examples/samples.cpp).
 make cc-gnu
 ```
 
+The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-views)
+uses the same profile and the large layout. Run `make cc-string-view`
+with the matching OS checkout to test it.
+
 For a custom header installation, set both variables below. They select
 the GNU profile for all freestanding C++ compilations in that environment.
 
@@ -283,7 +287,9 @@ unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
 ```
 
 The GNU profile adapts two temporary header copies for the vessel's
-register rules. It leaves the installed library untouched. In that
+register rules and disables the Linux wide-character dependency for
+[GNU string views](docs/adr/0039-gnu-string-view.md). It leaves the
+installed library untouched. In that
 profile use `<stdlib.h>` for C allocation and integer parsing because
 GNU's freestanding `<cstdlib>` omits those names. The kit does not provide hosted I/O,
 exceptions, RTTI or the full C and C++ standard libraries. See

@@ -263,6 +263,30 @@ most frequent, breaking ties alphabetically. It exits 2 on an overlong
 word or 3 on a 257th distinct word. Each error produces one diagnostic
 without a partial report.
 
+## Parse log records with GNU string views
+
+Use the [large layout](#link-a-larger-program) with
+[GNU 13 or 14](../readme.md#library-coverage). The
+[log reader](../code/examples/log-summary.cpp) takes a snapshot of up
+to 6,144 bytes. It splits lines with `std::string_view` and compares
+each level in place. Empty lines and lines beginning with `#` are ignored.
+
+```sh
+mkdir -p build
+./dimension c++ --libstdc++ -std=c++23 -c code/examples/log-summary.cpp -o build/log.o
+./dimension vessel-link --main-void --large -o build/log.elf build/log.o
+approved=$(sha256sum < build/log.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/log.img --sha256 "$approved" build/log.elf)
+printf '[INFO] Booted\n[WARN] Late\n[ERROR] Offline\n' > build/events
+./dimension vessel-launch --sha256 "$disk" build/log.img --input build/events build/log.elf
+```
+
+Expect `info=1 warnings=1 errors=1`. Oversized or unreadable input
+exits 1. A malformed record, unknown level or embedded NUL exits 2.
+With exceptions disabled, an out-of-range `at()` call terminates the
+task with status 70. Use `make cc-string-view` to check that failure
+and the next seven launches on one disk.
+
 ## Launch programs after boot
 
 For multiple applications, use the [loader-enabled OS](https://github.com/exec-software/exec-anomalous/tree/c9654326ae450577ea1ed75cb3e473c71ad7daf0)
