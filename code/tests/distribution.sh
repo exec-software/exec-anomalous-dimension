@@ -34,7 +34,10 @@ tar -xzf "$archive" -C "$stage"
             make cc-cmake
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 ]]; then
                 ./code/tests/cc-large.sh --link-only
-                if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then ./code/tests/cc-string-view.sh --link-only; fi
+                if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                    ./code/tests/cc-string-view.sh --link-only
+                    ./code/tests/cc-vector.sh --link-only
+                fi
             fi
             if "$NIL_SDK/nilcc" --help | grep -Fq -- '-gline-tables-only'; then make cc-debug cc-make; fi
         fi

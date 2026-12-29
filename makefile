@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-streams cc-streams-guest cc-input cc-large cc-string-view cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
+.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-streams cc-streams-guest cc-input cc-large cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup properties wiring c
 
 kit:
@@ -65,6 +65,8 @@ cc-large:
 	./code/tests/cc-large.sh
 cc-string-view:
 	./code/tests/cc-string-view.sh
+cc-vector:
+	./code/tests/cc-vector.sh
 cc-sort:
 	./code/tests/cc-sort.sh
 cc-sort-guest: cc-sort

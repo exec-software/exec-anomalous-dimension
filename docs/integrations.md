@@ -308,6 +308,30 @@ With exceptions disabled, an out-of-range `at()` call terminates the
 task with status 70. Use `make cc-string-view` to check that failure
 and the next seven launches on one disk.
 
+## Calculate percentiles with a GNU vector
+
+The [reader](../code/examples/percentiles.cpp) takes one to 4,096
+unsigned 16-bit readings in little-endian order. It grows a vector,
+sorts it and uses nearest ranks for the median and 95th percentile.
+Use GNU 13 or 14 with the [large layout](#link-a-larger-program).
+
+```sh
+mkdir -p build
+./dimension c++ --libstdc++ -std=c++23 -c code/examples/percentiles.cpp -o build/stats.o
+./dimension vessel-link --main-void --large -o build/stats.elf build/stats.o
+approved=$(sha256sum < build/stats.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/stats.img --sha256 "$approved" build/stats.elf)
+python3 -c 'import struct, sys; sys.stdout.buffer.write(struct.pack("<5H", 80, 12, 5, 30, 60))' > build/readings.bin
+./dimension vessel-launch --sha256 "$disk" build/stats.img --input build/readings.bin build/stats.elf
+```
+
+Expect `samples=5 p50=30 p95=80 max=80`. Empty input exits 1.
+An incomplete sample or a 4,097th sample exits 2. The vector uses the
+same arena as C allocations and Ny objects. Growth may temporarily
+need both the old and new buffers. For known sizes, `reserve` can help.
+See [ADR 0041](adr/0041-gnu-vector.md) for the GNU header requirements,
+failure behavior and limits.
+
 ## Launch programs after boot
 
 For multiple applications, use the [loader-enabled OS](https://github.com/exec-software/exec-anomalous/tree/c9654326ae450577ea1ed75cb3e473c71ad7daf0)

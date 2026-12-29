@@ -38,6 +38,26 @@ dimension_gnu_headers() {
         END { if (skip || count != 1) exit 1 }
     ' "$include/limits" > "$target/limits" ||
         fail 'unexpected GNU long-double limits definition for this target'
+    # The target has new and delete. Enable just the vendor's unique_ptr
+    # factories, leaving stream insertion and other hosted facilities off.
+    if [[ -f $include/bits/unique_ptr.h ]]; then
+        awk -v release="$release" '
+            BEGIN { print "// Adapted for Anomalous vessel allocation, 2026-12-28"; print "#line 1 \"bits/unique_ptr.h\"" }
+            (release == 13 && $0 == "#if __cplusplus >= 201402L && _GLIBCXX_HOSTED") ||
+            (release == 14 && $0 == "#ifdef __glibcxx_make_unique // C++ >= 14 && HOSTED") {
+                print "#if __cplusplus >= 201402L"
+                if (release == 14) {
+                    print "#define __cpp_lib_make_unique 201304L"
+                    print "#line " (NR + 1)
+                }
+                count++
+                next
+            }
+            { print }
+            END { if (count != 1) exit 1 }
+        ' "$include/bits/unique_ptr.h" > "$target/bits/unique_ptr.h" ||
+            fail 'unexpected GNU unique_ptr factory guard for this target'
+    fi
 }
 
 # Only the system-inclusive dependency mode records the temporary GNU
@@ -65,7 +85,7 @@ def make_path(path):
 
 overlay, include, depfile = map(Path, sys.argv[1:])
 original = data = depfile.read_bytes()
-for header in ('bits/stl_algobase.h', 'limits'):
+for header in ('bits/stl_algobase.h', 'limits', 'bits/unique_ptr.h'):
     data = data.replace(make_path(overlay / header), make_path(include / header))
 if data != original:
     temp = tempfile.NamedTemporaryFile(dir=depfile.parent, delete=False)
