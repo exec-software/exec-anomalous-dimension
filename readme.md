@@ -186,7 +186,7 @@ file or omit it entirely. Each attachment is a private copy of up to
 The [total example](code/examples/total.cpp) reads signed decimal integers
 from a document of up to 256 bytes. It uses `std::isspace` to separate
 fields and `std::from_chars` to parse them without a trailing NUL. It
-formats the 64-bit sum with `std::to_chars`. Use the default C++ headers.
+formats the 64-bit sum with `std::to_chars`. Either C++ header profile works.
 
 ### Existing C programs
 
@@ -215,11 +215,11 @@ output. This path compiles its source without an Android runtime.
 | --- | --- |
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
-| Sorting and search | [`qsort` and `bsearch`](docs/adr/0040-sort-and-search.md) for arbitrary record widths in C and the default C++ headers. |
-| Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
+| Sorting and search | [`qsort` and `bsearch`](docs/adr/0040-sort-and-search.md) for arbitrary record widths in C and both C++ header profiles. |
+| Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. Both C++ header profiles expose the same seven conversions in `std`. |
 | Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
 | C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
-| Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and the default C++ headers. |
+| Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
 | Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
@@ -292,10 +292,13 @@ The GNU profile adapts temporary header copies for the vessel's
 register rules and [allocation functions](docs/adr/0041-gnu-vector.md).
 It disables the Linux wide-character dependency for
 [GNU string views](docs/adr/0039-gnu-string-view.md). It leaves the
-installed library untouched. In that
-profile use `<stdlib.h>` for C allocation and integer parsing because
-GNU's freestanding `<cstdlib>` omits those names. The kit does not provide hosted I/O,
-exceptions, RTTI or the full C and C++ standard libraries. See
+installed library untouched. Both profiles use the kit's `<cstdio>`,
+integer `<charconv>` and `<cstdlib>` operations. Use
+`c++ --make --libstdc++` or configure CMake with
+`-DANOMALOUS_GNU_HEADERS=ON` to select the
+[combined headers](docs/adr/0042-gnu-project-headers.md).
+The kit does not provide hosted I/O, exceptions, RTTI or the full C
+and C++ standard libraries. See
 [ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation
 rules and QEMU checks.

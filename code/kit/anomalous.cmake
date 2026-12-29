@@ -11,7 +11,19 @@ set(CMAKE_FIND_ROOT_PATH "${CMAKE_CURRENT_LIST_DIR}/freestanding")
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 get_filename_component(_dimension "${CMAKE_CURRENT_LIST_DIR}/../../dimension" ABSOLUTE)
 set(CMAKE_C_COMPILER "${_dimension}" cc)
+option(ANOMALOUS_GNU_HEADERS "Use freestanding GNU C++ headers with Dimension" OFF)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ANOMALOUS_GNU_HEADERS)
+list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 set(CMAKE_CXX_COMPILER "${_dimension}" c++)
+if(ANOMALOUS_GNU_HEADERS)
+    # CMake caches the compiler's initial arguments across reconfiguration.
+    # Select headers in the C++ recipes so changing the option rebuilds C++
+    # objects and leaves the C compiler and the final link untouched.
+    set(_dimension_cxx "<CMAKE_CXX_COMPILER> --libstdc++ <DEFINES> <INCLUDES> <FLAGS>")
+    set(CMAKE_CXX_COMPILE_OBJECT "${_dimension_cxx} -o <OBJECT> -c <SOURCE>")
+    set(CMAKE_CXX_CREATE_PREPROCESSED_SOURCE "${_dimension_cxx} -E <SOURCE> -o <PREPROCESSED_SOURCE>")
+    set(CMAKE_CXX_CREATE_ASSEMBLY_SOURCE "${_dimension_cxx} -S <SOURCE> -o <ASSEMBLY_SOURCE>")
+endif()
 set(CMAKE_EXE_LINKER_FLAGS_INIT "--main-void")
 
 # CMake's normal compiler identification tries an implicit hosted link.

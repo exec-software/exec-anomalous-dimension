@@ -6,6 +6,12 @@ set -euo pipefail
 fail() { printf 'dimension --make: %s\n' "$*" >&2; exit 2; }
 kit=$(cd "$(dirname "$0")/../.." && pwd -P)/dimension
 language=$1; shift
+profile=()
+if [[ ${1:-} == --libstdc++ ]]; then
+    [[ $language == c++ ]] || fail '--libstdc++ requires the C++ driver'
+    profile=(--libstdc++)
+    shift
+fi
 if (( $# == 1 )); then
     case $1 in --version|--help|-h) exec "$kit" "$language" "$1" ;; esac
 fi
@@ -62,7 +68,7 @@ if [[ -n $phase ]]; then
         name=${output##*/}
         flags+=(-MF "${output%"$name"}${name%.*}.d")
     fi
-    exec "$kit" "$language" "$phase" "${flags[@]}" "${inputs[0]}"
+    exec "$kit" "$language" "${profile[@]}" "$phase" "${flags[@]}" "${inputs[0]}"
 fi
 
 [[ -n $output ]] || fail 'linking requires -o PROGRAM'
@@ -70,7 +76,7 @@ fi
 # Some projects also pass CFLAGS or CXXFLAGS when linking objects.
 # Ask the real target driver to validate them, even without a source.
 if (( ! ${#sources[@]} && ${#flags[@]} )); then
-    printf 'typedef int dimension_link_check;\n' | "$kit" "$language" -fsyntax-only "${flags[@]}" -
+    printf 'typedef int dimension_link_check;\n' | "$kit" "$language" "${profile[@]}" -fsyntax-only "${flags[@]}" -
 fi
 if (( ! ${#entry[@]} )); then entry=(--main-void); fi
 if [[ ${entry[0]} == --native ]]; then entry=(); fi
@@ -85,7 +91,9 @@ if (( ${#sources[@]} )); then
             -) compiler=$language ;;
             *) compiler=c++ ;;
         esac
-        "$kit" "$compiler" -c "${flags[@]}" "${inputs[index]}" -o "$stage/$index.o"
+        selection=()
+        if [[ $compiler == c++ ]]; then selection=("${profile[@]}"); fi
+        "$kit" "$compiler" "${selection[@]}" -c "${flags[@]}" "${inputs[index]}" -o "$stage/$index.o"
         inputs[index]=$stage/$index.o
     done
 fi

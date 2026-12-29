@@ -81,6 +81,9 @@ git diff --check
 - `make cc-sort` compares sorting and binary search with the host library.
   `make cc-sort-guest` adds a mixed C and C++ launch and the C23
   [score reader](code/examples/rank.c) using the large layout.
+- `make cc-gnu-projects` combines Dimension streams and integer parsing
+  with GNU containers. It checks mixed Make builds, CMake reconfiguration
+  and direct link equivalence. See [ADR 0042](docs/adr/0042-gnu-project-headers.md).
 - `make cc-vector` tests the [GNU vector profile](docs/adr/0041-gnu-vector.md)
   with GNU 13 or 14 and the large-layout OS. It compares percentile reports
   and checks destruction, over-alignment and recovery from failed allocation.

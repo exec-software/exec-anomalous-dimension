@@ -28,7 +28,7 @@ C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
 Use --make first for GNU Make recipes. Link with -o PROGRAM, optionally
 --main NAME or --native. The default is main(void) or C++ main().
-Use --libstdc++ first for selected freestanding GNU C++ headers.
+Use --libstdc++ first or immediately after c++ --make for GNU C++ headers.
 vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROOT.
 vessel-replay boots a reviewed console disk using its own SHA-256 and needs no OS checkout.
 vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.

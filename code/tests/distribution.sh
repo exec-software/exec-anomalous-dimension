@@ -37,6 +37,7 @@ tar -xzf "$archive" -C "$stage"
                 if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only
+                    ./code/tests/cc-gnu-projects.sh
                 fi
             fi
             if "$NIL_SDK/nilcc" --help | grep -Fq -- '-gline-tables-only'; then make cc-debug cc-make; fi

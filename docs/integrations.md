@@ -15,7 +15,7 @@ with `--make` first. Use the installed Ny binding or set `ANOMALOUS_ROOT`
 as described below. The [counter](../code/examples/count/Makefile) uses
 Make's built-in C and C++ compile rules, GNU ar and dependency files.
 Use the [compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
-and the default Dimension headers. The single-command example below
+and the default headers for this first build. The single-command example below
 also needs a driver that supports `-g`.
 
 Make and CMake run commands in other directories. Use absolute paths
@@ -47,12 +47,21 @@ A link selects C for `.c` and C++ for `.cpp`, `.cc`, `.cxx`, `.c++` and
 separately for different language-specific flags. Standalone compile
 phases use the explicitly selected compiler. See [ADR 0037](adr/0037-gnu-make-driver.md).
 
+For GNU containers, use `CXX="'$PWD/dimension' c++ --make --libstdc++"`.
+Keep `CC` unchanged. Start with fresh objects when changing Make's
+compiler commands. A direct build can use the same selection.
+
+```sh
+./dimension c++ --make --libstdc++ --large code/examples/percentiles.cpp -o build/percentiles.elf
+```
+
 ## Build an application with CMake
 
 Use x86-64 Linux, CMake 3.22 or later, GNU binutils, Ninja or GNU Make,
 Clang 18 or later and [NIL with dependency file support](https://github.com/exec-software/exec-nilf/commit/1985bc6b407e2c3a7f73a94b09b358027f438da0).
-Use the default Dimension headers. If you previously selected GNU headers,
-run `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG` first.
+For a project-local header choice, first run
+`unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
+select the GNU profile for all C++ builds in that environment.
 From the kit root, install the
 [Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/5c64ec041aa8e7bae878f9b207f40f59a0f746a3)
 once from an assembled checkout. Skip this step if it is already installed.
@@ -76,6 +85,19 @@ cmake -S code/examples/count -B build/count -G Ninja \
 cmake --build build/count
 readelf -lW build/count/count.elf
 ```
+
+To use [GNU 13 or 14](../readme.md#library-coverage) alongside Dimension's
+`<cstdio>`, `<cstdlib>` and integer `<charconv>`, change the setting and
+rebuild. The option also applies to CMake compiler checks.
+
+```sh
+cmake -S code/examples/count -B build/count -DANOMALOUS_GNU_HEADERS=ON
+cmake --build build/count
+```
+
+Set the option to `OFF` to restore the default headers. Keep the same
+GNU installation available during configuration and subsequent builds.
+See [ADR 0042](adr/0042-gnu-project-headers.md).
 
 Use the same toolchain with your own `project(... LANGUAGES C CXX)`,
 `add_library(... STATIC ...)`, `add_executable` and `target_link_libraries`.
@@ -409,7 +431,7 @@ The program can print its contents. Keep transcripts private.
 | `fseek`, `ftell`, `rewind` | Seek relative to start, current position or end. A successful seek clears EOF. |
 | `feof`, `ferror`, `clearerr`, `fclose` | Each cursor has separate flags. Close frees one of four slots. A fifth simultaneous open sets `EMFILE`. |
 
-Use `<stdio.h>` in C or the default `<cstdio>` and `std::` names in C++.
+Use `<stdio.h>` in C or `<cstdio>` and `std::` names in C++.
 There is no host path lookup, device handle or writeback. See
 [ADR 0029](adr/0029-launch-input.md) for the memory and transfer contract.
 
