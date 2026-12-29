@@ -17,7 +17,7 @@ Usage: dimension list
        dimension cc|c++ [--host] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o [INPUT.o|LIBRARY.a ...]
+       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o|LIBRARY.a [...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]

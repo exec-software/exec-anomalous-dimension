@@ -27,7 +27,7 @@ Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
 SDK for Ny and Matrix. The C and C++ commands require the newer
-`nilcc` driver, tested at NIL Framework revision `50f3d39`.
+`nilcc` driver, tested at NIL Framework revision `1985bc6`.
 With Bash 5, GNU coreutils and jq, run these commands
 from the kit root.
 
@@ -54,8 +54,10 @@ commands.
 
 ## Build C and C++ for Anomalous
 
-On x86-64 Linux use Clang 18 or later, GNU binutils and a NIL SDK
-whose `nilcc --help` lists `-ffunction-sections`. Set `NIL_SDK` to that SDK, or install it using the offline
+On x86-64 Linux use Clang 18 or later, GNU binutils and an LLVM NIL SDK
+with the freestanding runtime archive. Check that `nilcc --help` lists
+`-ffunction-sections` and, for CMake, `-MD|-MMD`. Set `NIL_SDK` to that
+SDK or install it using the offline
 instructions above. To keep an older pinned SDK, set `NILCC` to the
 new driver executable. `NIL_CLANG` selects a Clang executable by path.
 
@@ -89,8 +91,9 @@ cmake --build build/count
 
 To use the native entry, implement `int32_t anomalous_main(void)` once.
 Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
-so C++ uses C linkage. Set `ANOMALOUS_ROOT` to a trusted, assembled
-Anomalous checkout with the Ny vessel sources.
+so C++ uses C linkage. Both direct and CMake links use the installed
+binding when `ANOMALOUS_ROOT` is unset. Set it to a trusted, assembled
+Anomalous checkout to use its Ny vessel sources directly.
 
 ```sh
 ./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
@@ -109,8 +112,9 @@ null pointer. The linker cannot infer a prototype from an object file.
 ```
 
 The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
-and the vessel memory map. Additional C or C++ objects and static archives may follow
-`build/vessel.o`. The linker rejects unresolved calls, unsupported sections
+and the vessel memory map. The linker accepts C or C++ objects and
+static archives. The entry may live in an archive. It rejects unresolved
+calls, unsupported sections
 and an image larger than the OS budget. To boot the linked program, use
 a [console-enabled OS checkout](docs/integrations.md#run-a-reviewed-console-elf).
 After reviewing your build, record its digest and run the exact ELF.
@@ -242,6 +246,7 @@ the GNU profile for all freestanding C++ compilations in that environment.
 export ANOMALOUS_GXX_INCLUDE=/usr/include/c++/13
 export ANOMALOUS_GXX_CONFIG=/usr/include/x86_64-linux-gnu/c++/13
 make cc
+unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
 ```
 
 The GNU profile adapts two temporary header copies for the vessel's

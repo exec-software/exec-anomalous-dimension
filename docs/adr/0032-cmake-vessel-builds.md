@@ -30,7 +30,12 @@ vendor paths. Preserve Make escaping and phony header rules.
 
 Accept `.o`, `.obj` and `.a` inputs. Use a relocatable GNU link for
 archives so only referenced members contribute C library imports.
-Retain every application section in those members. The final link still
+The Ny startup and main adapter enter the final link after archive
+selection. If no direct object defines the entry, pass its symbol to
+the relocatable link as an undefined reference. This extracts an entry
+stored in an archive without forcing in unrelated members. Prefer an
+explicit object over an unused library alternative and reject ambiguous
+C and C++ candidates. Retain every application section in selected members. The final link still
 checks the original memory map, unsupported sections and unresolved
 symbols. On this target freestanding Clang encodes C++ `main` with the
 Itanium ABI. Compile the adapter as C++ when the requested encoded
@@ -59,7 +64,8 @@ The user must review and approve any changed ELF before execution.
 Run `make cc-cmake` with either the installed binding or the assembled OS.
 The check builds a C library and C++ program with Ninja and Unix Makefiles,
 compares the ELFs, verifies a no-op build and a selective header rebuild,
-and checks failed compilation and a damaged binding. Add
+and checks failed compilation and a damaged binding. Exercise archived
+C, C++ and native entries, direct-object precedence and ambiguity refusal. Add
 `ANOMALOUS_TEST_GXX=1` for the GNU dependency paths.
 
 Run `make cc-cmake-guest` with the [integration prerequisites](../integrations.md#build-an-application-with-cmake).

@@ -17,19 +17,20 @@ case ${1:-} in
         shift 2 ;;
     --main-void) entry=(-DANOMALOUS_MAIN_VOID=1); cxx_entry=_Z4mainv; shift ;;
 esac
-[[ $# -ge 3 && $1 == -o && $2 == *.elf ]] || fail 'expected -o OUTPUT.elf INPUT.o [INPUT.o|LIBRARY.a ...]'
+[[ $# -ge 3 && $1 == -o && $2 == *.elf ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a [...]'
 output=$2; shift 2
 [[ ! -e $output || -f $output ]] || fail "expected a file: $output"
 objects=()
-archives=false
+direct=()
+archives=()
 for input in "$@"; do
     [[ -f $input ]] || fail "missing input: $input"
+    [[ $input == /* ]] || input=$PWD/$input
     case $input in
-        *.o|*.obj) ;;
-        *.a) archives=true ;;
+        *.o|*.obj) direct+=("$input") ;;
+        *.a) archives+=("$input") ;;
         *) fail "expected an object or static library: $input" ;;
     esac
-    [[ $input == /* ]] || input=$PWD/$input
     objects+=("$input")
 done
 source "$root/code/kit/vessel-profile.sh"
@@ -49,21 +50,37 @@ trap 'rm -rf -- "$work"' EXIT
 "$sdk/nilassembler" --unmanaged --freestanding --no-red-zone --code-model large \
     -o "$work/ny.o" "$work/entry.nil" >/dev/null
 as --64 --fatal-warnings -o "$work/entry.o" "$vessel/entry.S"
-if $archives; then
-    # Extract referenced archive members before computing the C library
-    # imports. Keep all sections from the selected objects for validation.
-    ld -r --fatal-warnings -nostdlib -o "$work/application.o" --start-group "${objects[@]}" --end-group
+# Freestanding Clang gives ordinary C++ main the target's Itanium
+# linkage. Match only the requested signature, or the native C entry.
+entry_symbol() {
+    if (( ! $# )); then return 0; fi
+    nm -P -g --defined-only -- "$@" > "$work/defined.nm" || fail 'cannot inspect input symbols'
+    if [[ -z $cxx_entry ]]; then
+        if grep -Eq '^anomalous_main [TW] ' "$work/defined.nm"; then echo anomalous_main; fi
+    elif grep -Eq "^$cxx_entry [TW] " "$work/defined.nm"; then
+        if grep -Eq '^main [TW] ' "$work/defined.nm"; then fail 'ambiguous C and C++ entry points'; fi
+        echo "$cxx_entry"
+    elif grep -Eq '^main [TW] ' "$work/defined.nm"; then
+        echo main
+    fi
+}
+if (( ${#archives[@]} )); then
+    # Startup is linked later. Seed its reference only when no ordinary
+    # object supplies the entry, so an unused archive cannot override it.
+    seed=()
+    symbol=$(entry_symbol "${direct[@]}")
+    if [[ -z $symbol ]]; then
+        symbol=$(entry_symbol "${archives[@]}")
+        if [[ -n $symbol ]]; then seed=("--undefined=$symbol"); fi
+    fi
+    # Keep all sections of selected members for the final layout checks.
+    ld -r --fatal-warnings -nostdlib -o "$work/application.o" "${seed[@]}" --start-group "${objects[@]}" --end-group
     objects=("$work/application.o")
 fi
 if (( ${#entry[@]} )); then
-    # Freestanding Clang gives ordinary C++ main the target's Itanium
-    # linkage. Compile the same adapter as C++ for the requested signature.
     language=cc
-    nm -P -g --defined-only -- "${objects[@]}" > "$work/defined.nm"
-    if grep -Eq "^$cxx_entry [TW] " "$work/defined.nm"; then
-        if grep -Eq '^main [TW] ' "$work/defined.nm"; then fail 'ambiguous C and C++ entry points'; fi
-        language=c++
-    fi
+    symbol=$(entry_symbol "${objects[@]}")
+    if [[ $symbol == "$cxx_entry" ]]; then language=c++; fi
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi

@@ -67,6 +67,26 @@ echo 'extern int missing(void); int unused(void) { return missing(); }' > "$proj
     ninja > rebuild.log
     grep -q 'no work to do' rebuild.log
 
+    # Startup must pull the requested entry from an archive, even when
+    # no ordinary object refers to it. Keep the broken member unselected.
+    ar rcs libentry.a "$main"
+    "$kit/dimension" vessel-link --main-void -o archived.elf libcounter.a libentry.a
+    cmp before.elf archived.elf
+    echo 'int main(void) { return 0; }' > entry.c
+    "$kit/dimension" cc -c entry.c -o entry.o
+    ar rcs libc-entry.a entry.o
+    "$kit/dimension" vessel-link --main-void -o c.elf libc-entry.a
+    echo 'int anomalous_main(void) { return 0; }' > native.c
+    "$kit/dimension" cc -c native.c -o native.o
+    ar rcs libnative.a native.o
+    "$kit/dimension" vessel-link -o native.elf libnative.a
+    # A direct main wins over an unused alternative in a library.
+    "$kit/dimension" vessel-link --main-void -o direct.elf "$main" libc-entry.a libcounter.a
+    cmp before.elf direct.elf
+    if "$kit/dimension" vessel-link --main-void -o count.elf libentry.a libc-entry.a libcounter.a > error.log 2>&1; then exit 1; fi
+    grep -q 'ambiguous C and C++ entry points' error.log
+    cmp before.elf count.elf
+
     # Only the installed copy is changed. A damaged binding must not
     # replace the previously approved application.
     echo '# damaged' >> "$kit/.execute/toolchain/ny-vessel/entry.S"
@@ -74,5 +94,5 @@ echo 'extern int missing(void); int unused(void) { return missing(); }' > "$proj
     grep -q 'profile differs' error.log
     cmp before.elf count.elf
 )
-echo 'Ninja and Make agree. Selective rebuild, failed compile, unused archive member and offline binding checks passed.'
+echo 'Ninja and Make agree. Selective rebuild, failed compile, archive entry selection and offline binding checks passed.'
 mv -fT "$stage/Ninja/count.elf" build/count.elf

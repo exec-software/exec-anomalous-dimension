@@ -12,7 +12,9 @@ changes the installed SDK or grants an application permission to run.
 
 Use x86-64 Linux, CMake 3.22 or later, GNU binutils, Ninja or GNU Make,
 Clang 18 or later and [NIL with dependency file support](https://github.com/exec-software/exec-nilf/commit/1985bc6b407e2c3a7f73a94b09b358027f438da0).
-Use the default Dimension headers. From the kit root, install the
+Use the default Dimension headers. If you previously selected GNU headers,
+run `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG` first.
+From the kit root, install the
 [Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/4da68551cbde87b44cc6324ad62cbeb1157cbd07)
 once from an assembled checkout. Skip this step if it is already installed.
 
@@ -42,7 +44,10 @@ Use a clean build directory for each generator and toolchain. The
 default build and Release are tested. Options outside the freestanding
 driver's supported set, including debug information, can fail the build.
 Link to actual target archives. Host library searches, shared libraries
-and arbitrary linker options are unsupported.
+and arbitrary linker options are unsupported. An object supplied directly
+can define the entry point. Otherwise the linker searches the archives
+for the requested entry. If both C and C++ entries match, supply just
+one of them.
 
 | Application entry | CMake configuration |
 | --- | --- |
@@ -65,6 +70,7 @@ Expect `2 lines, 4 words, 23 bytes`. Later launches need only the
 reviewed disk, digest, ELF, kit launcher and chosen file.
 
 Run `make cc-cmake` to check incremental builds and offline linking.
+This test uses both Ninja and GNU Make.
 `make cc-cmake-guest` also needs an assembled OS, the pinned NDK source
 and QEMU. Set `HAG_ROOT` for the [archived HAG source](#compile-an-existing-c-application).
 The test rebuilds HAG Info with CMake, compares the entire ELF with the
