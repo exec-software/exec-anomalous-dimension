@@ -12,9 +12,10 @@ manifest distinguishes tested operations from specifications.
 
 **Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
-(supervised service) under QEMU. A separate static Darwin guest exercises
-three C calls through the kit header. Each proof admits a fixed program.
-There is no general application installer or production host.
+(supervised service) under QEMU. The Darwin C11 consumer exercises three
+calls with a static archive and with one dynamically bound library.
+These tests admit fixed programs. There is no general application
+installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
@@ -250,12 +251,13 @@ The optional [anomalous.html](code/anomalous.html/readme.md) source preview
 requires a separate Linux host SDK, WebView provider and web sources.
 Its dependencies are outside the pinned catalog.
 
-For the static x86-64 guest, the [Darwin C declarations](code/interop/darwin/readme.md)
+For the x86-64 guest, the [Darwin C declarations](code/interop/darwin/readme.md)
 cover `write`, `__error` and `_exit`. The kit's C11 consumer sees −1 and
 errno 9 after an invalid write, writes ten bytes to stdout with errno
 still 9 and exits with status zero. Run `make darwin` to check the object
-without a vendor SDK or [`make darwin-guest`](code/interop/darwin/readme.md#boot-the-c-consumer)
-to exercise that caller in Anomalous.
+without a vendor SDK. [Boot the same consumer](code/interop/darwin/readme.md#boot-the-c-consumer)
+with `make darwin-guest` for a static link or `make darwin-dynamic-guest`
+for three imports resolved by Anomalous before guest entry.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

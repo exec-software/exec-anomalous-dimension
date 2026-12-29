@@ -102,10 +102,10 @@ application host has been qualified.
   bindings also check callback availability and invalidate copied handles
   on close. Static code remains linked.
 - The [Darwin header](code/interop/darwin/readme.md) declares three C
-  calls for a separate static x86-64 guest. `make darwin` checks the
-  compiler's external names. `make darwin-guest` verifies the same C
-  consumer in Anomalous at 96 and 320 MiB. [ADR 0015](docs/adr/0015-darwin-c-guest.md)
-  limits proven reach to that single-threaded caller.
+  calls for a separate x86-64 guest. `make darwin` checks the compiler's
+  external names. `make darwin-guest` verifies the [static link](docs/adr/0015-darwin-c-guest.md)
+  and `make darwin-dynamic-guest` verifies [one dynamic dependency](docs/adr/0016-darwin-dynamic-guest.md).
+  Both run the same single-threaded C consumer at 96 and 320 MiB.
 - `./dimension check` verifies manifests against compiler reflection.
   `make check` runs consumers. `make vessel` exercises the Ny wrappers
   inside an isolated OS image. `make verify-package` checks reproducibility

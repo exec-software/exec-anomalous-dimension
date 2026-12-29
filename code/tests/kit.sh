@@ -38,6 +38,21 @@ jq -e --arg header "$(sha256sum code/interop/darwin/open.h | cut -d' ' -f1)" \
     (.evidence.object_sha256 | test("^[0-9a-f]{64}$")) and
     (.evidence.image_sha256 | test("^[0-9a-f]{64}$"))
 ' "$work/darwin.json" >/dev/null
+# The dynamic profile reuses the exact source and object. Its executable
+# and single dependency have separate identities from the static proof.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/dynamic-reach.nildata > "$work/dynamic.json"
+jq -e --slurpfile original "$work/darwin.json" '
+    $original[0] as $static |
+    .target == $static.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == "12.0" and .install_name == "@rpath/libanomalous_darwin.dylib" and
+    .reach.proven == $static.reach.proven and .reach.specified == [] and
+    .evidence.header_sha256 == $static.evidence.header_sha256 and
+    .evidence.source_sha256 == $static.evidence.source_sha256 and
+    .evidence.object_sha256 == $static.evidence.object_sha256 and
+    (.evidence.image_sha256 | test("^[0-9a-f]{64}$")) and
+    (.evidence.library_sha256 | test("^[0-9a-f]{64}$")) and
+    ([$static.evidence.image_sha256, .evidence.image_sha256, .evidence.library_sha256] | unique | length == 3)
+' "$work/dynamic.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"

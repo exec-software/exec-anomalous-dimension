@@ -2,7 +2,7 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-if [[ $# == 1 && $1 == --guest ]]; then
+if [[ $# == 1 && ( $1 == --guest || $1 == --dynamic-guest ) ]]; then
     : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
     : "${ANOMALOUS_DARWIN_NILASSEMBLER:?set ANOMALOUS_DARWIN_NILASSEMBLER to the export-capable Mach-O assembler}"
     host=$(cd -- "$ANOMALOUS_ROOT" && pwd -P)
@@ -12,7 +12,7 @@ if [[ $# == 1 && $1 == --guest ]]; then
     : "${CLANG:=$LLVM_BIN/clang}"
     : "${LLVM_NM:=$LLVM_BIN/llvm-nm}"
 elif [[ $# != 0 ]]; then
-    echo 'usage: darwin.sh [--guest]' >&2
+    echo 'usage: darwin.sh [--guest | --dynamic-guest]' >&2
     exit 2
 fi
 cd "$(dirname "$0")/../.."
@@ -52,7 +52,13 @@ fi
 # Only the OS builds the disk and judges a boot. Independently compile our
 # public consumer and require the exact object that the OS used to link it.
 export ANOMALOUS_DARWIN_DIMENSION="$PWD"
-"$host/runtime/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/reach.json"
+profile=c
+record=reach.nildata
+if [[ $1 == --dynamic-guest ]]; then
+    profile=dynamic
+    record=dynamic-reach.nildata
+fi
+"$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
 check_pin() {
     local key=$1 file=$2 expected
     expected=$(jq -er --arg key "$key" '.evidence[$key] | select(test("^[0-9a-f]{64}$"))' "$work/reach.json")
@@ -63,11 +69,38 @@ check_pin source_sha256 code/tests/darwin.c
 check_pin object_sha256 "$work/client.o"
 (
     cd "$host"
-    ./djinn run -- darwin-c-smoke
+    ./djinn run -- "darwin-${profile}-smoke"
     for size in 96M 320M; do
-        ./djinn run -- verify-darwin-c-log "build/qemu_darwin_c_${size}.log"
+        log="build/qemu_darwin_${profile}_${size}.log"
+        ./djinn run -- "verify-darwin-${profile}-log" "$log"
+        if [[ $profile == dynamic ]]; then
+            # A dynamic transcript has one extra record for the bound imports.
+            # A command or build failure cannot count as a rejected replay.
+            if output=$(./djinn run -- verify-darwin-c-log "$log" 2>&1) ||
+                    ! grep -Fq 'extra or oversized Darwin record' <<<"$output"; then
+                printf 'Expected static replay to reject the extra record in %s\n%s\n' "$log" "$output" >&2
+                exit 1
+            fi
+        fi
     done
 )
-cmp "$work/client.o" "$host/build/darwin-c/consumer.o"
-check_pin image_sha256 "$host/build/darwin-c/fixture.macho"
-echo 'The kit consumer matched the booted Darwin C fixture at 96 and 320 MiB.'
+artifacts="$host/build/darwin-$profile"
+cmp "$work/client.o" "$artifacts/consumer.o"
+if [[ $profile == dynamic ]]; then
+    image="$artifacts/consumer.macho"
+    library="$artifacts/libanomalous_darwin.dylib"
+    check_pin image_sha256 "$image"
+    check_pin library_sha256 "$library"
+    # The executable must still import the names the compiler requested.
+    # Exactly the same three definitions must be public in the library.
+    "$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
+    "$reader" --defined-only --extern-only --just-symbol-name "$library" | sort > "$work/library-exports"
+    diff -u "$work/imports" "$work/image-imports"
+    diff -u "$work/imports" "$work/library-exports"
+    "$reader" --undefined-only --just-symbol-name "$library" > "$work/library-imports"
+    test ! -s "$work/library-imports"
+    echo 'The kit consumer matched the dynamically bound Darwin executable and library at 96 and 320 MiB.'
+else
+    check_pin image_sha256 "$artifacts/fixture.macho"
+    echo 'The kit consumer matched the booted Darwin C fixture at 96 and 320 MiB.'
+fi
