@@ -39,6 +39,8 @@ ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
 ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
 make cc-file
 make cc-charconv
+ANOMALOUS_ROOT=/path/to/assembled-os make cc-cmake
+ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-cmake-guest
 ANOMALOUS_ROOT=/path/to/snapshot-enabled-os HAG_ROOT=/path/to/exec-hag make cc-input
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
@@ -71,6 +73,11 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-cmake` uses CMake, Ninja and Unix Makefiles with an installed
+  profile or `ANOMALOUS_ROOT`. Set `ANOMALOUS_TEST_GXX=1` for GNU header
+  dependency checks. `make cc-cmake-guest` boots the counter, a C++ argument
+  probe and the pinned NDK C example. Set `HAG_ROOT` to add HAG Info and
+  the allocator. See [ADR 0032](docs/adr/0032-cmake-vessel-builds.md).
 - `make cc-charconv` compares the freestanding C++ integer conversions to
   the hosted C++ library across eleven types and 35 bases. It also checks
   constant evaluation in C++17, C++20, C++23 and experimental C++26 modes.

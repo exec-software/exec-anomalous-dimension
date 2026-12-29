@@ -26,6 +26,10 @@ under the same [MIT licence](license).
 The native NDK example check reads [Execute Software’s C source](https://github.com/exec-software/exec-anomalous-tools-android-ndk/tree/f57f75f6791d4720cee2d525d8a2fd286aa40307)
 from the OS submodule under the [MIT licence](license).
 
+The CMake tests also build the [archived HAG allocator](https://github.com/exec-software/exec-hag/tree/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/hag/memory)
+under the same licence. The optional [Ny vessel installation](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/4da68551cbde87b44cc6324ad62cbeb1157cbd07)
+keeps Execute Software's MIT licence alongside the assembly and linker script.
+
 ## Third-party work
 
 <!-- Entry format:

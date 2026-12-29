@@ -52,6 +52,7 @@ Thumbs.db
 /.execute/temp/
 /.execute/toolchain/*/build/
 /.execute/toolchain/nil-sdk/
+/.execute/toolchain/ny-vessel/
 # library/ is install output; its readme documents the area and is kept.
 /.execute/library/*
 !/.execute/library/readme.md

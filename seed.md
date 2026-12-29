@@ -136,6 +136,9 @@ per selected launch. The original HAG Info entry can report a captured
 render node. Persistent storage and live device access remain open.
 [ADR 0030](docs/adr/0030-integer-ranges.md) adds C locale byte operations
 and C++ integer conversions over bounded character ranges.
+[ADR 0031](docs/adr/0031-descriptor-output.md) lets the unchanged NDK
+sample send counted text to the console. [ADR 0032](docs/adr/0032-cmake-vessel-builds.md)
+adds CMake, static libraries, ordinary C++ main and offline linking.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

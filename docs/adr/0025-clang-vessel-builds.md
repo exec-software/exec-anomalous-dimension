@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT -->
 
 Accepted on 2026-12-28 for development builds. Related records include
 [the Ny vessel proof](0003-vessel-links.md) and NIL Framework design record
-NIL-0211.
+NIL-0230.
 
 ## Problem
 

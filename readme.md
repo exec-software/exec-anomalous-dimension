@@ -76,6 +76,17 @@ on the selected headers and runtime.
 The C and C++ examples above exchange a bounded byte count
 through C linkage. They are components of the [guest test](docs/adr/0025-clang-vessel-builds.md).
 
+For a project with multiple files, use the [CMake toolchain](docs/integrations.md#build-an-application-with-cmake).
+The [word counter](code/examples/count) links a C static library to a
+C++23 `main()`. After installing the pinned entry once, you can compile
+and link without an OS checkout.
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
+cmake -G Ninja --toolchain "$PWD/code/kit/anomalous.cmake" -S code/examples/count -B build/count
+cmake --build build/count
+```
+
 To use the native entry, implement `int32_t anomalous_main(void)` once.
 Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
 so C++ uses C linkage. Set `ANOMALOUS_ROOT` to a trusted, assembled
@@ -87,7 +98,7 @@ Anomalous checkout with the Ny vessel sources.
 readelf -lW build/vessel.elf
 ```
 
-For existing C programs, select the signature already in the source.
+For existing C and C++ programs, select the signature already in the source.
 `--main-void` calls `int main(void)`. For `int main(int, char **)`, use
 `--main NAME`. The program receives one writable name and a terminating
 null pointer. The linker cannot infer a prototype from an object file.
@@ -98,7 +109,7 @@ null pointer. The linker cannot infer a prototype from an object file.
 ```
 
 The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
-and the vessel memory map. Additional C or C++ objects may follow
+and the vessel memory map. Additional C or C++ objects and static archives may follow
 `build/vessel.o`. The linker rejects unresolved calls, unsupported sections
 and an image larger than the OS budget. To boot the linked program, use
 a [console-enabled OS checkout](docs/integrations.md#run-a-reviewed-console-elf).

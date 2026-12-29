@@ -8,6 +8,71 @@ to exercise application discovery, desk selection and durable preferences
 together. The compatibility checks below use separate runtimes. None
 changes the installed SDK or grants an application permission to run.
 
+## Build an application with CMake
+
+Use x86-64 Linux, CMake 3.22 or later, GNU binutils, Ninja or GNU Make,
+Clang 18 or later and [NIL with dependency file support](https://github.com/exec-software/exec-nilf/commit/1985bc6b407e2c3a7f73a94b09b358027f438da0).
+Use the default Dimension headers. From the kit root, install the
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/4da68551cbde87b44cc6324ad62cbeb1157cbd07)
+once from an assembled checkout. Skip this step if it is already installed.
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
+```
+
+The installation contains only the entry assembly, linker script and
+licence. Each offline link verifies the pinned files. You can also set
+`ANOMALOUS_ROOT` to link directly against a different trusted checkout.
+Keep the SDK location available at configure and build time.
+
+The [word counter](../code/examples/count) has an ordinary C++ `main()`
+and a C static library. It counts newline bytes, whitespace-delimited
+words and total bytes. The same project builds under Ninja or Unix Makefiles.
+
+```sh
+cmake -S code/examples/count -B build/count -G Ninja \
+  --toolchain "$PWD/code/kit/anomalous.cmake"
+cmake --build build/count
+readelf -lW build/count/count.elf
+```
+
+Use the same toolchain with your own `project(... LANGUAGES C CXX)`,
+`add_library(... STATIC ...)`, `add_executable` and `target_link_libraries`.
+Use a clean build directory for each generator and toolchain. The
+default build and Release are tested. Options outside the freestanding
+driver's supported set, including debug information, can fail the build.
+Link to actual target archives. Host library searches, shared libraries
+and arbitrary linker options are unsupported.
+
+| Application entry | CMake configuration |
+| --- | --- |
+| C `main(void)` or C++ `main()` | Default |
+| `main(int, char **)` | Add `-DCMAKE_EXE_LINKER_FLAGS="--main counter"` to supply the program name |
+| `anomalous_main(void)` | Add `-DCMAKE_EXE_LINKER_FLAGS=` to select native startup without a main adapter |
+
+An executable still needs an approved disk. After reviewing the build,
+set `ANOMALOUS_ROOT` to a snapshot-enabled OS and run the example.
+
+```sh
+elf=build/count/count.elf
+approved=$(sha256sum < "$elf" | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/count.img --sha256 "$approved" "$elf")
+printf 'first word\nsecond line\n' > build/message
+./dimension vessel-launch --sha256 "$disk" build/count.img --input build/message "$elf"
+```
+
+Expect `2 lines, 4 words, 23 bytes`. Later launches need only the
+reviewed disk, digest, ELF, kit launcher and chosen file.
+
+Run `make cc-cmake` to check incremental builds and offline linking.
+`make cc-cmake-guest` also needs an assembled OS, the pinned NDK source
+and QEMU. Set `HAG_ROOT` for the [archived HAG source](#compile-an-existing-c-application).
+The test rebuilds HAG Info with CMake, compares the entire ELF with the
+direct build, and links the upstream allocator as a separate C library.
+The allocator probe exercises alignment, growth, reuse, overflow
+refusal and reset. `make cc-hag-allocator` builds just that probe and the
+hosted reference. See [ADR 0032](adr/0032-cmake-vessel-builds.md).
+
 ## Run a reviewed console ELF
 
 Use x86-64 Linux, Python 3, QEMU with TCG and a trusted checkout of

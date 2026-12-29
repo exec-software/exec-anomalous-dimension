@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 # 0026 · Supply a bounded C and C++ library for vessels
 
 Accepted on 2026-12-28 for the x86-64 development profile. Extends
-[ADR 0025](0025-clang-vessel-builds.md) and uses NIL-0212.
+[ADR 0025](0025-clang-vessel-builds.md) and uses NIL-0231.
 [ADR 0021](0021-vessel-storage-reuse.md) supersedes the original
 allocation lifetime and adds resizing.
 

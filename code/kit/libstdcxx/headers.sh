@@ -39,3 +39,42 @@ dimension_gnu_headers() {
     ' "$include/limits" > "$target/limits" ||
         fail 'unexpected GNU long-double limits definition for this target'
 }
+
+# Only the system-inclusive dependency mode records the temporary GNU
+# headers. Track their original sources in both the rule and -MP entries.
+dimension_gnu_dependencies() {
+    local overlay=$1 include=$2 depfile='' mode=''
+    shift 2
+    while (( $# )); do
+        case $1 in
+            -MD) mode=$1 ;;
+            -MF) depfile=$2; shift ;;
+        esac
+        shift
+    done
+    [[ -n $mode && -n $depfile ]] || return 0
+    python3 -B - "$overlay" "$include" "$depfile" <<'PY'
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+def make_path(path):
+    # Use Clang's Make escaping, including in paths with spaces.
+    return os.fsencode(path).replace(b'$', b'$$').replace(b'#', b'\\#').replace(b' ', b'\\ ')
+
+overlay, include, depfile = map(Path, sys.argv[1:])
+original = data = depfile.read_bytes()
+for header in ('bits/stl_algobase.h', 'limits'):
+    data = data.replace(make_path(overlay / header), make_path(include / header))
+if data != original:
+    temp = tempfile.NamedTemporaryFile(dir=depfile.parent, delete=False)
+    try:
+        with temp:
+            os.fchmod(temp.fileno(), depfile.stat().st_mode & 0o777)
+            temp.write(data)
+        os.replace(temp.name, depfile)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+PY
+}

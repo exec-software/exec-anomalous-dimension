@@ -153,7 +153,7 @@ mkdir library
 "$root/code/kit/vessel-library.sh" library "${objects[@]}" test-exhaust-cxx.o
 ld -static -nostdlib --no-undefined @library/heap.ldflags start.o "${objects[@]}" library/libvessel.a "$archive" -o run
 ./run
-# Only this executable provides a console. Buffer formatting above must
+# Only these probes provide a console. Buffer formatting above must
 # work without it, including when the rest of stdio is unreferenced.
 for name in console write; do
     mkdir "$name"

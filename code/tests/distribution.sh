@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
+checkout=
+if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/distribution.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -15,7 +17,7 @@ cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
-    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk ]]
+    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel ]]
     unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
@@ -27,6 +29,10 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/loader.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
         make cc cc-file cc-charconv
+        if [[ -n $checkout ]]; then
+            ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
+            make cc-cmake
+        fi
     fi
 )
 printf 'Reproducible archive verified: %s\n' "$archive"

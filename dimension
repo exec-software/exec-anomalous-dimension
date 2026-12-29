@@ -16,7 +16,8 @@ Usage: dimension list
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
        dimension cc|c++ [--host] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
-       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o [INPUT.o ...]
+       dimension vessel-install
+       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o [INPUT.o|LIBRARY.a ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
@@ -30,8 +31,9 @@ vessel-replay boots a reviewed console disk using its own SHA-256 and needs no O
 vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
 vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
 --input FILE supplies only the following program with a read-only snapshot as "input".
-vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
-The default entry is anomalous_main(void). For C programs use --main NAME
+vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
+vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.
+The default entry is anomalous_main(void). For C and C++ use --main NAME
 for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).
 
 Build with at least one dimension or --reflect for the runtime reader.
@@ -49,6 +51,13 @@ member=
 reader=no
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
+    vessel-install)
+        [[ $# == 0 ]] || bad_usage
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        source "$root/code/kit/vessel-profile.sh"
+        dimension_install_profile "$root"
+        exit
+        ;;
     vessel-loader|vessel-launch)
         root=$(cd "$(dirname "$0")" && pwd -P)
         exec python3 -B "$root/code/kit/vessel_loader.py" "$command" "$@"
@@ -92,6 +101,7 @@ case "$command" in
             flags+=(-isystem "$root/code/kit/libstdcxx" -isystem "$overlay"
                     -isystem "$ANOMALOUS_GXX_INCLUDE" -isystem "$ANOMALOUS_GXX_CONFIG")
             "$driver" "$command" --freestanding "${flags[@]}" -isystem "$root/code/kit/cxx" "$@"
+            dimension_gnu_dependencies "$overlay" "$ANOMALOUS_GXX_INCLUDE" "$@"
             exit
         fi
         if [[ $command == c++ ]]; then flags+=(-isystem "$root/code/kit/cxx"); fi
