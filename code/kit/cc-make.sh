@@ -10,7 +10,7 @@ if (( $# == 1 )); then
     case $1 in --version|--help|-h) exec "$kit" "$language" "$1" ;; esac
 fi
 phase= output= deps= depfile=
-entry=() flags=() inputs=() sources=()
+layout=() entry=() flags=() inputs=() sources=()
 while (( $# )); do
     arg=$1; shift
     case $arg in
@@ -25,6 +25,9 @@ while (( $# )); do
         -o)
             [[ -z $output ]] || fail 'duplicate -o'
             output=$value ;;
+        --large)
+            (( ! ${#layout[@]} )) || fail "duplicate --large"
+            layout=(--large) ;;
         --main|--main-void|--native)
             (( ! ${#entry[@]} )) || fail 'select one entry point'
             entry=("$arg")
@@ -47,7 +50,7 @@ while (( $# )); do
 done
 
 if [[ -n $phase ]]; then
-    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} )) || fail 'compile one source without link options'
+    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} && ! ${#layout[@]} )) || fail 'compile one source without link options'
     if [[ -z $output && ( $phase == -c || $phase == -S ) ]]; then
         name=${inputs[0]##*/}
         [[ $name != - ]] || fail 'specify -o for standard input'
@@ -86,4 +89,4 @@ if (( ${#sources[@]} )); then
         inputs[index]=$stage/$index.o
     done
 fi
-"$kit" vessel-link "${entry[@]}" -o "$output" "${inputs[@]}"
+"$kit" vessel-link "${entry[@]}" "${layout[@]}" -o "$output" "${inputs[@]}"

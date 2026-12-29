@@ -8,15 +8,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd -P)
 sdk=$1; shift
 entry=()
 cxx_entry=
-case ${1:-} in
-    --main)
-        [[ ${2:-} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$ ]] ||
-            fail 'expected --main NAME with a simple program name of up to 63 bytes'
-        entry=("-DANOMALOUS_PROGRAM_NAME=\"$2\"")
-        cxx_entry=_Z4mainiPPc
-        shift 2 ;;
-    --main-void) entry=(-DANOMALOUS_MAIN_VOID=1); cxx_entry=_Z4mainv; shift ;;
-esac
+layout=()
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -30,6 +22,21 @@ while (( $# )); do
         input+=$1; shift
     fi
     case $input in
+        --main|--main-void)
+            [[ -z $cxx_entry ]] || fail 'select one entry point'
+            if [[ $input == --main ]]; then
+                [[ ${1:-} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$ ]] ||
+                    fail 'expected --main NAME with a simple program name of up to 63 bytes'
+                entry=("-DANOMALOUS_PROGRAM_NAME=\"$1\"")
+                cxx_entry=_Z4mainiPPc
+                shift
+            else
+                entry=(-DANOMALOUS_MAIN_VOID=1)
+                cxx_entry=_Z4mainv
+            fi ;;
+        --large)
+            (( ! ${#layout[@]} )) || fail 'duplicate --large'
+            layout=(--large) ;;
         -o)
             [[ -z $output && -n ${1:-} && $1 != -* ]] || fail 'expected one -o PROGRAM'
             output=$1; shift
@@ -77,8 +84,8 @@ source "$root/code/kit/vessel-profile.sh"
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
     vessel=$(dimension_vessel_source)
 else
-    vessel=$root/.execute/toolchain/ny-vessel
-    dimension_verify_profile "$vessel"
+    vessel=$(dimension_installed_profile "$root")
+    [[ $(dimension_verify_profile "$vessel") == "${vessel##*/}" ]] || fail "installed profile differs"
 fi
 runtime=$sdk/nillib/native/libnilruntime_freestanding.a
 if [[ ! -f $runtime ]]; then runtime=$sdk/libnilruntime_freestanding.a; fi
@@ -89,7 +96,14 @@ trap 'rm -rf -- "$work"' EXIT
 "$sdk/nilcompiler" -q --no-bundle --no-stdlib -o "$work/entry.nil" "$root/code/kit/entry.ny"
 "$sdk/nilassembler" --unmanaged --freestanding --no-red-zone --code-model large \
     -o "$work/ny.o" "$work/entry.nil" >/dev/null
-as --64 --fatal-warnings -o "$work/entry.o" "$vessel/entry.S"
+assembler=()
+if (( ${#layout[@]} )); then assembler=(--defsym anomalous_console_large=1); fi
+as --64 --fatal-warnings "${assembler[@]}" -o "$work/entry.o" "$vessel/entry.S"
+if (( ${#layout[@]} )); then
+    nm -P -g --defined-only "$work/entry.o" > "$work/entry.nm"
+    grep -Eq '^anomalous_ny_vessel_large A 1( |$)' "$work/entry.nm" ||
+        fail 'the large layout requires the Ny binding at 5c64ec0 or later'
+fi
 # Freestanding Clang gives ordinary C++ main the target's Itanium
 # linkage. Match only the requested signature, or the native C entry.
 entry_symbol() {
@@ -124,13 +138,21 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
-# Match the OS linker and script, including the two-page RX budget and
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+# Match the OS linker and script, including the selected RX budget and
 # rejection of initialized writable data, TLS, constructors and dynamic imports.
 ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags" \
     -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" \
     -T "$root/code/kit/vessel-debug.ld" -o "$work/vessel.elf" \
     "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime"
+# This absolute symbol is reserved for the selected assembly binding.
+# An application definition would silently move compact state and arena.
+if (( ! ${#layout[@]} )); then
+    nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
+    if grep -q '^anomalous_ny_vessel_large ' "$work/linked.nm"; then
+        fail 'unexpected large layout marker in compact link'
+    fi
+fi
 # Console admission checks an exact section table. Keep the fully
 # linked DWARF on the host and publish the guest ELF last.
 readelf -SW "$work/vessel.elf" > "$work/sections"

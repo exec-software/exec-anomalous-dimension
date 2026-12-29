@@ -12,11 +12,12 @@ from transcript import event, transcript, encode, rx_size
 from vessel_loader import exchange, launch, session, snapshot
 
 
-def program(size, marker):
+def program(size, marker, *, large=False):
     data = bytearray(4096 + size + 1)
     data[:4] = b'\x7fELF'
     struct.pack_into('<Q', data, 32, 64)
     struct.pack_into('<Q', data, 96, size)
+    struct.pack_into('<Q', data, 136, 0x600000009000 if large else 0x600000003000)
     data[-1] = marker  # Outside RX, still covered by the receipt.
     return bytes(data)
 
@@ -57,6 +58,22 @@ class LoaderExchange(unittest.TestCase):
         self.assertEqual(output, b'first\n' + text + 'λ'.encode() + b'first\nlast')
         self.assertEqual(status, -37)
         self.assertEqual(b''.join(sent), b'NYC1\x05\0\0\0' + b''.join(map(upload, programs)))
+
+    def test_layout_is_independent_of_image_size(self):
+        for size in (1, 8192, 8193, 32768, 32769):
+            programs, rows = batch((program(size, 4, large=True), 0, []))
+            with self.assertRaises(ValueError):
+                exchange(iter(rows).__next__, lambda _: None, programs)
+            rows[10]['layout'] = 'large'
+            if size <= 32768:
+                self.assertEqual(exchange(iter(rows).__next__, lambda _: None, programs), (b'', 0))
+            else:
+                with self.assertRaises(ValueError):
+                    exchange(iter(rows).__next__, lambda _: None, programs)
+        programs, rows = batch(first)
+        rows[10]['layout'] = 'large'
+        with self.assertRaises(ValueError):
+            exchange(iter(rows).__next__, lambda _: None, programs)
 
     def test_count_is_independent_of_catalog_size(self):
         for count in (1, 8):

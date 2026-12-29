@@ -54,7 +54,7 @@ Clang 18 or later and [NIL with dependency file support](https://github.com/exec
 Use the default Dimension headers. If you previously selected GNU headers,
 run `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG` first.
 From the kit root, install the
-[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/4da68551cbde87b44cc6324ad62cbeb1157cbd07)
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/5c64ec041aa8e7bae878f9b207f40f59a0f746a3)
 once from an assembled checkout. Skip this step if it is already installed.
 
 ```sh
@@ -220,6 +220,49 @@ same console transcript as `vessel-run`. The guest reports its executable
 size within the 8 KiB limit. There is no independent ELF comparison during
 replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
 
+## Link a larger program
+
+Use [Anomalous 4dca977](https://github.com/exec-software/exec-anomalous/tree/4dca977e44255f4388779851dfd9d6d2c5a77535)
+with its pinned Ny binding. Run `./dimension vessel-install` again to
+install the updated binding alongside an earlier compact installation.
+Set `ANOMALOUS_ROOT` for installation and disk creation. Once installed,
+the binding also works offline.
+
+| Per task | Default | `--large` |
+| --- | ---: | ---: |
+| Code and constants | 8 KiB | 32 KiB |
+| Zeroed writable state including runtime tables | 4 KiB | 8 KiB |
+| Shared Ny, C and C++ arena | 4 KiB | 16 KiB |
+| Stack | 4 KiB | 4 KiB |
+
+Select the layout at the final link. Use `--large` with `vessel-link` or
+`cc --make`, add it to Make's `LDFLAGS`, or use
+`target_link_options(myapp PRIVATE --large)` with the CMake toolchain.
+There is no automatic upgrade when a program is too large.
+
+```sh
+mkdir -p build
+./dimension cc --make --large code/examples/count/main.cpp code/examples/count/counter.c -o build/big.elf
+approved=$(sha256sum < build/big.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/big.img --sha256 "$approved" build/big.elf)
+printf 'one two\nthree\n' > build/message
+./dimension vessel-launch --sha256 "$disk" build/big.img --input build/message build/big.elf
+```
+
+Expect `2 lines, 3 words, 14 bytes`. Use `vessel-loader` and
+`vessel-launch` for a large executable. The embedded `vessel-run` command
+accepts compact programs only. Both layouts still reject initialized
+writable data, TLS and global constructors.
+
+For a larger example, export `HAG_ROOT` as described in the
+[HAG instructions](#compile-an-existing-c-application) and run
+`make cc-hag-words`. The [C++23 example](../code/tests/hag/words)
+requests 12 KiB through HAG's C arena allocator. It folds ASCII case,
+counts alphanumeric words of up to 43 characters and reports the ten
+most frequent, breaking ties alphabetically. It exits 2 on an overlong
+word or 3 on a 257th distinct word. Each error produces one diagnostic
+without a partial report.
+
 ## Launch programs after boot
 
 For multiple applications, use the [loader-enabled OS](https://github.com/exec-software/exec-anomalous/tree/c9654326ae450577ea1ed75cb3e473c71ad7daf0)
@@ -239,8 +282,8 @@ printf '%s\n' "$disk"
 
 Keep the printed digest alongside the reviewed disk. The catalog records
 one to eight distinct approved ELFs. Each file must be at most 64 KiB,
-including symbols and padding. The executable segment still has an 8 KiB
-limit. A changed file, even with identical instructions, needs a new
+including symbols and padding. The default executable segment has an
+8 KiB limit. The [large layout](#link-a-larger-program) permits 32 KiB. A changed file, even with identical instructions, needs a new
 approval and disk. Use a destination outside the OS build directory.
 
 On x86-64 Linux with Bash, Python 3.8 or later and QEMU, run any selection

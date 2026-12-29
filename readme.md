@@ -167,6 +167,11 @@ and change the order without rebuilding the disk. Every task gets a fresh
 address space. The command releases output only after the last task has
 exited and the kernel has accounted for all memory.
 
+For larger ports, pass `--large` at link time. This selects the
+[large console layout](docs/integrations.md#link-a-larger-program)
+with 32 KiB for code and constants, 8 KiB of zeroed state and a 16 KiB
+arena. Both layouts can run on the same post-boot disk.
+
 ### Read a launch snapshot
 
 Pass `--input FILE` before the program that should receive it. Read
@@ -193,6 +198,9 @@ vendor and device from a file supplied at launch.
 The [HAG registry test](docs/integrations.md#cross-compile-the-hag-driver-registry)
 links the original C driver selector with a C++ frontend. It reads
 a six-byte record from standard input and scores test callbacks.
+The [word-frequency tool](code/tests/hag/words/main.cpp) combines
+the original HAG C allocator with a C++23 reader. Run
+`make cc-hag-words` to compare its output with the hosted program.
 Linux A2E can also select this compiler
 for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
 for checkouts, commands and the limits of each test.
@@ -235,7 +243,8 @@ with its own zeroed error cell. See [ADR 0028](docs/adr/0028-integer-conversions
 ./dimension vessel-link --main-void -o build/readings.elf build/readings.o
 ```
 
-**Ny, C and C++ share one 4 KiB region.** A call to `free` or `delete`
+**Ny, C and C++ share a 4 KiB arena by default or 16 KiB with `--large`.**
+A call to `free` or `delete`
 makes the released slots available to subsequent C and C++ allocations.
 Ny keeps its own live objects until the context ends. Requests use 16-byte
 slots, so fragmentation and alignment can limit the largest available

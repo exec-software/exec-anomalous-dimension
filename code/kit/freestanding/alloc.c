@@ -1,9 +1,9 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * The host installs one page for the single-threaded vessel. NIL alone
+ * The host installs one arena for the single-threaded vessel. NIL alone
  * advances the shared cursor. Below it, C may reuse only slots it released.
- * Keep the size table in the state page so a full-page request still fits.
+ * Keep the size table in state so a full-arena request still fits.
  */
 #include <stdint.h>
 #include <stdlib.h>
@@ -14,7 +14,13 @@ extern uint64_t nyrt_heap_used(void);
 extern void __real_nyrt_heap_init(void *base, uint64_t size);
 extern void __real_nyrt_context_end(void);
 
-enum { stride = 16, capacity = 4096, available = UINT16_MAX };
+#ifdef ANOMALOUS_CONSOLE_LARGE
+enum { capacity = 16384 };
+#else
+enum { capacity = 4096 };
+#endif
+enum { stride = 16, available = UINT16_MAX };
+static_assert(capacity < available && capacity % stride == 0);
 static unsigned char *region;
 static size_t limit;
 /* First slot of a live C block holds its exact byte count. A zero below

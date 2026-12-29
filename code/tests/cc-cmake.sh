@@ -20,7 +20,8 @@ if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
     "$kit/dimension" vessel-install
     "$kit/dimension" vessel-install
 else
-    cp -R .execute/toolchain/ny-vessel "$kit/.execute/toolchain/"
+    source code/kit/vessel-profile.sh
+    cp -R "$(dimension_installed_profile "$PWD")" "$kit/.execute/toolchain/"
 fi
 if [[ ${ANOMALOUS_TEST_GXX:-0} == 1 ]]; then
     TMPDIR="$stage" ./dimension c++ --libstdc++ -MD -MP -MF "$stage/sample result.d" \
@@ -89,7 +90,8 @@ echo 'extern int missing(void); int unused(void) { return missing(); }' > "$proj
 
     # Only the installed copy is changed. A damaged binding must not
     # replace the previously approved application.
-    echo '# damaged' >> "$kit/.execute/toolchain/ny-vessel/entry.S"
+    source "$kit/code/kit/vessel-profile.sh"
+    echo '# damaged' >> "$(dimension_installed_profile "$kit")/entry.S"
     if "$kit/dimension" vessel-link --main-void -o count.elf "$main" libcounter.a > error.log 2>&1; then exit 1; fi
     grep -q 'profile differs' error.log
     cmp before.elf count.elf

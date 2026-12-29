@@ -77,16 +77,17 @@ def verify_boot(rows):
     return initial
 
 
-def verify_task(rows, rx_size, initial):
+def verify_task(rows, rx_size, initial, *, large=False):
     count = len(rows) - 4
     require(0 <= count <= MAX_WRITES, 'invalid number of console records')
     ready, task, *writes, exited, released = rows
     # During replay the approved artifact is the entire disk. There is no
     # separate ELF receipt, so validate the reported size against the ABI.
-    size = integer(ready, 'image_bytes', 1, 8192)
+    size = integer(ready, 'image_bytes', 1, 32768 if large else 8192)
     require(rx_size is None or size == rx_size, 'ELF and guest image sizes disagree')
     check(ready, 'kernel.console_vessel.ready', arch='x86_64', vector=243, grant=5,
-          image_bytes=size, entry=ENTRY, max_writes=MAX_WRITES, max_bytes=MAX_BYTES)
+          image_bytes=size, entry=ENTRY, max_writes=MAX_WRITES, max_bytes=MAX_BYTES,
+          **({'layout': 'large'} if large else {}))
     check(task, 'kernel.ny_vessel.task.entered', run='console', origin='user', grant=5,
           mappings=3, code_permissions='user_rx', writable_permissions='user_rw_nx',
           stack_permissions='user_rw_nx', guards_absent=True)

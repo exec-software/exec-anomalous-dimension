@@ -109,11 +109,13 @@ def exchange(read, send, programs, inputs=None):
         if blob is not None:
             check(read(), 'kernel.console_loader.input_ready', index=index, source_released=True,
                   bytes=len(blob), sha256=digest.hex())
-        # The inspected ELF64 profile puts RX first. Compare its p_filesz
-        # with the actual mapping reported by the guest for this task.
+        # Match the first LOAD's byte count and the second LOAD's state
+        # address independently. Even a tiny program may use a large arena.
         phoff = int.from_bytes(data[32:40], 'little')
-        require(64 <= phoff <= len(data) - 56, 'invalid ELF program table')
-        rx_size = int.from_bytes(data[phoff + 32:phoff + 40], 'little')
+        require(phoff == 64 and len(data) >= phoff + 112, 'invalid ELF program table')
+        rx_size = struct.unpack_from('<Q', data, phoff + 32)[0]
+        state = struct.unpack_from('<Q', data, phoff + 56 + 16)[0]
+        require(state in (0x600000003000, 0x600000009000), 'invalid ELF state address')
         task = [read(), read()]
         for _ in range(MAX_WRITES + 1):
             row = read()
@@ -123,7 +125,7 @@ def exchange(read, send, programs, inputs=None):
         else:
             raise ValueError('too many console writes')
         task.append(read())
-        text, code = verify_task(task, rx_size, initial)
+        text, code = verify_task(task, rx_size, initial, large=state == 0x600000009000)
         output.extend(text)
         status = status or code
     check(read(), 'kernel.console_loader.passed', terminal=True)

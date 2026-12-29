@@ -73,6 +73,11 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-large` checks both memory layouts on the same post-boot disk,
+  including full-size allocation, input and state reuse. `make cc-hag-words`
+  also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
+  error handling with a hosted build using the pinned HAG C allocator.
+  See [ADR 0038](docs/adr/0038-large-console-layout.md).
 - `make cc-make` checks GNU Make compile and link recipes, generated
   dependencies, debug lookup and failed builds. See [ADR 0037](docs/adr/0037-gnu-make-driver.md).
 - `make cc-cmake` uses CMake, Ninja and Unix Makefiles with an installed

@@ -6,15 +6,20 @@
 set -euo pipefail
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
+layout=()
+if [[ ${1:-} == --large ]]; then
+    layout=(-DANOMALOUS_CONSOLE_LARGE=1)
+    shift
+fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/alloc.c" -o "$work/alloc.o"
+"$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/file.c" -o "$work/file.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/input.c" -o "$work/input.o"
+"$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/input.c" -o "$work/input.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o"
