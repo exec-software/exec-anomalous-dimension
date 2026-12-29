@@ -20,7 +20,7 @@ Usage: dimension list
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
-       dimension vessel-launch [--transcript LOG.jsonl] --sha256 HEX DISK.img PROGRAM.elf [...]
+       dimension vessel-launch [--transcript LOG.jsonl] --sha256 HEX DISK.img [--input FILE] PROGRAM.elf [...]
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
@@ -29,6 +29,7 @@ vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROO
 vessel-replay boots a reviewed console disk using its own SHA-256 and needs no OS checkout.
 vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
 vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
+--input FILE supplies only the following program with a read-only snapshot as "input".
 vessel-link uses ANOMALOUS_ROOT and the NIL SDK's freestanding runtime.
 The default entry is anomalous_main(void). For C programs use --main NAME
 for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).

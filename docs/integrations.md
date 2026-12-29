@@ -116,6 +116,41 @@ partial text nor a replacement transcript. The entire boot has a 75-second
 deadline. Run `make cc-loader` to test ordering, repeats and refusals,
 optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
 
+## Supply a file to one launch
+
+Build the disk with [OS revision 2275ce3](https://github.com/exec-software/exec-anomalous/tree/2275ce33a371d57f1571a687285cddcae9f3baa8)
+or a compatible later checkout. Use the compiler and loader prerequisites
+above. Build the [C++ reader](../code/examples/inspect.cpp) with the kit's
+default headers and review it before creating the catalog.
+
+```sh
+mkdir -p build
+./dimension c++ -c code/examples/inspect.cpp -o build/inspect.o
+./dimension vessel-link -o build/inspect.elf build/inspect.o
+reader=$(sha256sum < build/inspect.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/input.img --sha256 "$reader" build/inspect.elf)
+printf 'ABC' > build/letters
+./dimension vessel-launch --sha256 "$disk" build/input.img \
+  --input build/letters build/inspect.elf build/inspect.elf
+```
+
+Expect `Read 3 bytes, sum = 198` followed by `No input`. Each `--input`
+applies only to the next ELF. Select a regular file of 0 through 65,536
+bytes. The launcher takes a copy before boot and sends it after the kernel
+confirms the recipient. Changing the file needs no new program approval.
+The program can print its contents. Keep transcripts private.
+
+| Operation | Guest behavior |
+| --- | --- |
+| `fopen("input", "rb")` or `"r"` | Both preserve bytes. Missing input or another name sets `ENOENT`. An empty file opens normally. Write modes fail with `EROFS`. |
+| `fread`, `fgetc`, `getc`, `fgets` | Each open has its own position. `fread` returns the number of complete elements. |
+| `fseek`, `ftell`, `rewind` | Seek relative to start, current position or end. A successful seek clears EOF. |
+| `feof`, `ferror`, `clearerr`, `fclose` | Each cursor has separate flags. Close frees one of four slots. A fifth simultaneous open sets `EMFILE`. |
+
+Use `<stdio.h>` in C or the default `<cstdio>` and `std::` names in C++.
+There is no host path lookup, device handle or writeback. See
+[ADR 0029](adr/0029-launch-input.md) for the memory and transfer contract.
+
 ## Compile an existing C application
 
 The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)
@@ -144,6 +179,42 @@ build of the same source with the same device policy. The ELF contains
 the OS assembly entry, Ny startup, the unmodified C program, the target
 platform interface, the selected C library functions and the NIL runtime.
 The Linux adapter is absent from that ELF.
+
+### Report a captured render node
+
+Use the snapshot-enabled OS above and set `HAG_ROOT` as shown. The
+following build uses the same archived source with a different platform
+provider. It writes a deterministic Intel fixture, its hosted report
+and a guest ELF. Keep the digest returned by the loader.
+
+```sh
+make cc-hag-snapshot
+hag=$(sha256sum < build/hag-snapshot.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/hag-input.img --sha256 "$hag" build/hag-snapshot.elf)
+./dimension vessel-launch --sha256 "$disk" build/hag-input.img \
+  --input build/hag-snapshot.bin build/hag-snapshot.elf > build/guest.txt
+cmp build/hag-snapshot.txt build/guest.txt
+```
+
+To use a Linux render node present on your machine, capture its metadata
+and run the same disk and ELF again.
+
+```sh
+python3 -B code/tests/hag/capture.py --node renderD128 > build/node.bin
+./dimension vessel-launch --sha256 "$disk" build/hag-input.img \
+  --input build/node.bin build/hag-snapshot.elf
+```
+
+The host reads the PCI vendor and device attributes from sysfs. It
+never opens the GPU. The record holds three little-endian 16-bit values
+for the render minor (128–191), vendor and device. The adapter rejects
+missing, short or extra data, invalid minors and reserved vendors 0 and
+65535 with status 2 before HAG prints anything. The path in the report
+is a label for the source device.
+
+Run `make cc-input` with `HAG_ROOT` set for guest and hosted comparisons.
+Set either `HAG_RENDER_NODE=renderD128` or `HAG_SNAPSHOT=/path/to/node.bin`
+to select your own record. Both variables also work with `make cc-hag-snapshot`.
 
 ### Boot the C program under QEMU
 

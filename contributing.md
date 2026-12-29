@@ -37,6 +37,8 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
 ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
 ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
 ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
+make cc-file
+ANOMALOUS_ROOT=/path/to/snapshot-enabled-os HAG_ROOT=/path/to/exec-hag make cc-input
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
 git diff --check
@@ -68,6 +70,11 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-file` exercises the freestanding C and C++ streams on Linux.
+  `make cc-input` also boots the [snapshot-enabled loader](docs/integrations.md#supply-a-file-to-one-launch)
+  and checks that each launch gets only its selected data. Set `HAG_ROOT`
+  for a hosted comparison and guest runs with valid and malformed records.
+  `make cc-hag-snapshot` builds the application and its reference separately.
 - `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
   HAG Info without changing its source, links an independent vessel
   and compares the Linux test output with the hosted reference.

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from transcript import event, transcript, encode, rx_size
-from vessel_loader import exchange, launch, session
+from vessel_loader import exchange, launch, session, snapshot
 
 
 def program(size, marker):
@@ -129,6 +129,82 @@ class LoaderExchange(unittest.TestCase):
             with self.subTest(index=index, changes=changes), self.assertRaises(ValueError):
                 exchange(iter(rows).__next__, lambda _: None, programs)
 
+
+class LoaderInputs(unittest.TestCase):
+    def attachment(self, blob):
+        programs, rows = batch(first, silent)
+        recipient = sha256(programs[0]).hexdigest()
+        rows.insert(9, event('kernel.console_loader.input_requested', index=1,
+                             max_bytes=65536, recipient=recipient))
+        rows.insert(11, event('kernel.console_loader.input_ready', index=1,
+                              bytes=len(blob), sha256=sha256(blob).hexdigest(),
+                              source_released=True))
+        return programs, rows
+
+    def test_nonregular_input_is_refused_before_open(self):
+        with patch('vessel_loader.os.open') as opened:
+            with self.assertRaisesRegex(ValueError, 'regular input file'):
+                snapshot(Path('/dev/null'), 0, 'input file')
+            opened.assert_not_called()
+
+    def test_only_selected_occurrence_receives_bytes(self):
+        for data in (b'', b'\x00END1\xff', bytes(range(256)) * 256):
+            programs, rows = self.attachment(data)
+            sent = []
+            self.assertEqual(exchange(iter(rows).__next__, sent.append, programs, [data, None]),
+                             (b'first\n', 0))
+            expected = b'INP1' + struct.pack('<II', len(data), 1)
+            expected += sha256(first[0]).digest() + sha256(data).digest() + data + b'END1'
+            self.assertEqual(sent, [b'NYC1\x02\0\0\0', b'ELF2' + upload(first[0])[4:],
+                                    expected, upload(silent[0])])
+
+    def test_no_input_sent_until_exact_recipient_confirmed(self):
+        for change in [dict(index=True), dict(index=2), dict(max_bytes=65537),
+                       dict(recipient=sha256(silent[0]).hexdigest()), dict(extra=True),
+                       dict(event='kernel.console_loader.accepted')]:
+            programs, rows = self.attachment(b'selected')
+            rows[9].update(change)
+            sent = []
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                exchange(iter(rows).__next__, sent.append, programs, [b'selected', None])
+            self.assertEqual(len(sent), 2)
+            self.assertEqual(sent[-1], b'ELF2' + upload(first[0])[4:])
+
+    def test_receipt_must_match_before_next_upload(self):
+        for change in [dict(index=2), dict(bytes=0), dict(sha256='a' * 64),
+                       dict(source_released=1), dict(source_released=False)]:
+            programs, rows = self.attachment(b'file')
+            rows[11].update(change)
+            sent = []
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                exchange(iter(rows).__next__, sent.append, programs, [b'file', None])
+            self.assertEqual(len(sent), 3)
+            self.assertTrue(sent[-1].startswith(b'INP1'))
+
+    @patch('vessel_run.DISK_BYTES', 4)
+    def test_cli_input_is_local_to_one_selection(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('vessel_loader.session') as boot:
+            root = Path(tmp)
+            disk, elf, data = root / 'disk', root / 'a.elf', root / 'with spaces'
+            disk.write_bytes(b'disk')
+            elf.write_bytes(first[0])
+            data.write_bytes(b'')
+            args = ['--sha256', sha256(b'disk').hexdigest(), str(disk)]
+            group = ['--input', str(data), str(elf)]
+            for rest in (['--input'], group[:-1], ['--input', *group],
+                         [*group, '--input'], ['--unknown', str(elf)], group * 9):
+                with self.assertRaises(ValueError):
+                    launch(args + rest)
+            with self.assertRaisesRegex(ValueError, 'replace input'):
+                launch(['--transcript', str(data), *args, *group])
+            data.write_bytes(bytes(65537))
+            with self.assertRaisesRegex(ValueError, 'regular input file'):
+                launch(args + group)
+            boot.assert_not_called()
+            data.write_bytes(b'')
+            boot.return_value = ((b'ok', 0), b'log')
+            self.assertEqual(launch(args + [str(elf), *group, str(elf)]), (b'ok', 0))
+            self.assertEqual(boot.call_args.args[2], [None, b'', None])
 
 
 class LoaderSession(unittest.TestCase):

@@ -136,11 +136,21 @@ and change the order without rebuilding the disk. Every task gets a fresh
 address space. The command releases output only after the last task has
 exited and the kernel has accounted for all memory.
 
+### Read a launch snapshot
+
+Pass `--input FILE` before the program that should receive it. Open
+`"input"` with mode `"rb"` from C or C++. The [C++ example](code/examples/inspect.cpp)
+counts bytes and sums their values. A second launch can use a different
+file or omit it entirely. Each attachment is a private copy of up to
+64 KiB. See [the commands and OS revision](docs/integrations.md#supply-a-file-to-one-launch).
+
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
 the output with a hosted build. Run `make cc-hag-vessel` to boot its
 ELF under the [dedicated OS test profile](docs/adr/0023-hag-info-vessel.md).
+With `make cc-hag-snapshot`, the same C source reports a captured PCI
+vendor and device from a file supplied at launch.
 Linux A2E can also select this compiler
 for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
 for checkouts, commands and the limits of each test.
@@ -153,6 +163,7 @@ for checkouts, commands and the limits of each test.
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
 | Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
+| Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
 

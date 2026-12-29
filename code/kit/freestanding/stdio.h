@@ -13,10 +13,31 @@
 #include <stddef.h>
 
 #define EOF (-1)
+#define FOPEN_MAX 4
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+
+/* The portable name "input" denotes an optional private launch snapshot.
+ * Modes r and rb both expose its exact bytes. Each open has its own cursor. */
+typedef struct anomalous_file FILE;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+FILE *fopen(const char *name, const char *mode);
+int fclose(FILE *stream);
+size_t fread(void *out, size_t size, size_t count, FILE *stream);
+int fgetc(FILE *stream);
+int getc(FILE *stream);
+char *fgets(char *out, int size, FILE *stream);
+int fseek(FILE *stream, long offset, int origin);
+long ftell(FILE *stream);
+void rewind(FILE *stream);
+int feof(FILE *stream);
+int ferror(FILE *stream);
+void clearerr(FILE *stream);
 
 int putchar(int value);
 int puts(const char *text);

@@ -6,9 +6,14 @@
 #ifndef ANOMALOUS_FREESTANDING_ERRNO_H
 #define ANOMALOUS_FREESTANDING_ERRNO_H
 
+#define ENOENT 2
+#define EBADF 9
 #define EINVAL 22
+#define EMFILE 24
+#define EROFS 30
 #define EDOM 33
 #define ERANGE 34
+#define EOVERFLOW 75
 #define EILSEQ 84
 
 #ifdef __cplusplus

@@ -63,19 +63,25 @@ def build(args):
     return (sha256(disk).hexdigest() + '\n').encode(), 0
 
 
-def program(path):
+def snapshot(path, minimum, kind):
+    # Avoid opening devices. Recheck the descriptor in case the path changed.
+    require(path.is_file(), f'expected a regular {kind}')
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), 'rb') as source:
         info = os.fstat(source.fileno())
-        require(stat.S_ISREG(info.st_mode) and 4096 < info.st_size <= MAX_FILE,
-                'expected a regular ELF of 4097..65536 bytes')
+        require(stat.S_ISREG(info.st_mode) and minimum <= info.st_size <= MAX_FILE,
+                f'expected a regular {kind} of {minimum}..{MAX_FILE} bytes')
         data = source.read(MAX_FILE + 1)
-    require(len(data) == info.st_size, 'program size changed')
+    require(len(data) == info.st_size, f'{kind} size changed')
     return data
 
 
-def exchange(read, send, programs):
+def exchange(read, send, programs, inputs=None):
     """Send only on request, after checking the preceding boot or task."""
     require(1 <= len(programs) <= MAX_PROGRAMS, 'expected 1..8 programs')
+    if inputs is None:
+        inputs = [None] * len(programs)
+    require(len(inputs) == len(programs) and all(
+        blob is None or len(blob) <= MAX_FILE for blob in inputs), 'invalid task inputs')
     initial = verify_boot([read() for _ in BOOT])
     ready = read()
     check(ready, 'kernel.console_loader.ready', transport='com1',
@@ -87,9 +93,22 @@ def exchange(read, send, programs):
     status = 0
     for index, data in enumerate(programs, 1):
         check(read(), 'kernel.console_loader.request', index=index)
-        send(b'ELF1' + struct.pack('<I', len(data)) + data + b'END1')
+        blob = inputs[index - 1]
+        recipient = sha256(data).digest()
+        prefix = b'ELF1' if blob is None else b'ELF2'
+        send(prefix + struct.pack('<I', len(data)) + data + b'END1')
+        if blob is not None:
+            # A trusted guest must confirm this particular approved ELF
+            # before it receives even the first byte of the selected file.
+            check(read(), 'kernel.console_loader.input_requested', index=index,
+                  max_bytes=MAX_FILE, recipient=recipient.hex())
+            digest = sha256(blob).digest()
+            send(b'INP1' + struct.pack('<II', len(blob), index) + recipient + digest + blob + b'END1')
         check(read(), 'kernel.console_loader.accepted', index=index, input_bytes=len(data),
-              sha256=sha256(data).hexdigest(), source_released=True)
+              sha256=recipient.hex(), source_released=True)
+        if blob is not None:
+            check(read(), 'kernel.console_loader.input_ready', index=index, source_released=True,
+                  bytes=len(blob), sha256=digest.hex())
         # The inspected ELF64 profile puts RX first. Compare its p_filesz
         # with the actual mapping reported by the guest for this task.
         phoff = int.from_bytes(data[32:40], 'little')
@@ -112,7 +131,7 @@ def exchange(read, send, programs):
     return bytes(output), status
 
 
-def session(stage, programs):
+def run_serial(stage, interact, expected_status):
     """Use a private COM1 socket and one absolute deadline for the entire boot."""
     deadline = time.monotonic() + 75
     log = bytearray()
@@ -142,11 +161,6 @@ def session(stage, programs):
         log.extend(line)
         row = json.loads(line, object_pairs_hook=record)
         require(isinstance(row, dict), 'expected a serial record')
-        if row.get('event') == 'kernel.ny_vessel.failed':
-            reason = row.get('reason')
-            require(isinstance(reason, str) and re.fullmatch('[a-z0-9_]+', reason),
-                    'invalid guest failure')
-            raise ValueError(f'kernel refused session ({reason})')
         return row
 
     with host, uart, subprocess.Popen(
@@ -155,15 +169,31 @@ def session(stage, programs):
             stdout=subprocess.DEVNULL) as vm:
         uart.close()
         try:
-            result = exchange(read, send, programs)
+            result = interact(read, send)
             host.settimeout(remaining())
             require(not pending and not host.recv(1), 'unexpected trailing serial output')
             code = vm.wait(timeout=remaining())
-            require(code == 33, f'QEMU stopped with status {code}')
+            require(code == expected_status, f'QEMU stopped with status {code}')
             return result, log
         finally:
             if vm.poll() is None:
                 vm.kill()
+
+
+def session(stage, programs, inputs=None):
+    def interact(receive, send):
+        def read():
+            row = receive()
+            if row.get('event') == 'kernel.ny_vessel.failed':
+                reason = row.get('reason')
+                require(isinstance(reason, str) and re.fullmatch('[a-z0-9_]+', reason),
+                        'invalid guest failure')
+                raise ValueError(f'kernel refused session ({reason})')
+            return row
+
+        return exchange(read, send, programs, inputs)
+
+    return run_serial(stage, interact, 33)
 
 
 def launch(args):
@@ -171,16 +201,31 @@ def launch(args):
     if len(args) >= 2 and args[0] == '--transcript':
         transcript = Path(args[1])
         args = args[2:]
-    require(4 <= len(args) <= MAX_PROGRAMS + 3 and args[0] == '--sha256',
-            'expected --sha256 HEX DISK.img and 1..8 programs')
+    require(len(args) >= 4 and args[0] == '--sha256',
+            'expected --sha256 HEX DISK.img followed by 1..8 [--input FILE] PROGRAM.elf groups')
     digest = digest_arg(args[1])
-    disk, *files = map(Path, args[2:])
+    disk = Path(args[2])
+    files, inputs = [], []
+    items = iter(args[3:])
+    for item in items:
+        require(len(files) < MAX_PROGRAMS, 'expected 1..8 programs')
+        source = None
+        if item == '--input':
+            value = next(items, None)
+            item = next(items, None)
+            require(value and not value.startswith('--') and item, 'expected --input FILE PROGRAM.elf')
+            source = Path(value)
+        require(not item.startswith('--'), 'expected a program path')
+        files.append(Path(item))
+        inputs.append(source)
     if transcript is not None:
-        destination(transcript, [disk, *files])
+        destination(transcript, [disk, *files, *(p for p in inputs if p is not None)])
     with tempfile.TemporaryDirectory(prefix='dimension-launch-') as directory:
         stage = Path(directory)
         stage_disk(stage, disk, digest)
-        result, log = session(stage, [program(path) for path in files])
+        programs = [snapshot(path, 4097, 'ELF') for path in files]
+        data = [snapshot(path, 0, 'input file') if path is not None else None for path in inputs]
+        result, log = session(stage, programs, data)
     if transcript is not None:
         publish(transcript, log)
     return result

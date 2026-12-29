@@ -131,6 +131,9 @@ repeat reviewed ELFs after boot. Installing applications or adding a new
 identity without rebuilding the disk remains open.
 [ADR 0028](docs/adr/0028-integer-conversions.md) adds checked integer text
 conversion and verifies the lifetime of the task's C and C++ error state.
+[ADR 0029](docs/adr/0029-launch-input.md) supplies one read-only snapshot
+per selected launch. The original HAG Info entry can report a captured
+render node. Persistent storage and live device access remain open.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit
