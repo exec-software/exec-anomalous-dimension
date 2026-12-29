@@ -41,8 +41,12 @@ readelf -lW build/count/count.elf
 Use the same toolchain with your own `project(... LANGUAGES C CXX)`,
 `add_library(... STATIC ...)`, `add_executable` and `target_link_libraries`.
 Use a clean build directory for each generator and toolchain. The
-default build and Release are tested. Options outside the freestanding
-driver's supported set, including debug information, can fail the build.
+counter has been tested with the default configuration, Release,
+MinSizeRel, Debug and RelWithDebInfo. Debug information requires
+[NIL revision dc334f5](https://github.com/exec-software/exec-nilf/commit/dc334f5eb192659fe1f47acced65f37f34d2f71d)
+or a compatible driver. The Debug configuration keeps the driver's
+default size optimization unless the project sets another level.
+
 Prefer a CMake library target or the path of a target archive so the build
 system knows when to relink. For existing `-lNAME` builds, supply one or
 more `-L DIR` options. Dimension searches those directories for
@@ -90,6 +94,29 @@ direct build, and links the upstream allocator as a separate C library.
 The allocator probe exercises alignment, growth, reuse, overflow
 refusal and reset. `make cc-hag-allocator` builds just that probe and the
 hosted reference. See [ADR 0032](adr/0032-cmake-vessel-builds.md).
+
+### Resolve native addresses
+
+GNU binutils can map an address to a source line without a running OS.
+Use the debug companion beside the guest executable. For example, locate
+the counter's C function using its address in the final guest.
+
+```sh
+cmake -S code/examples/count -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  --toolchain "$PWD/code/kit/anomalous.cmake"
+cmake --build build/debug
+elf=build/debug/count.elf
+address=$(nm -P "$elf" | awk '$1 == "count_block" {print $3}')
+./dimension vessel-addr2line "$elf" "$address"
+```
+
+The command verifies that removing the debug sections from
+`count.elf.debug` reproduces the full guest file. It should report
+`count_block` and a line in `counter.c`. The same procedure works with
+direct `cc -g` and `c++ -g` builds. Keep the companion on the host and
+approve only the guest ELF. For path remapping, pass
+`-ffile-prefix-map="$PWD"=/src` when compiling. This changes `__FILE__`
+too. See [ADR 0034](adr/0034-host-debug-companions.md).
 
 ## Run a reviewed console ELF
 

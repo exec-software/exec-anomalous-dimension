@@ -32,6 +32,7 @@ tar -xzf "$archive" -C "$stage"
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
+            if "$NIL_SDK/nilcc" --help | grep -Fq -- '-gline-tables-only'; then make cc-debug; fi
         fi
     fi
 )

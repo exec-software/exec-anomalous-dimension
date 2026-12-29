@@ -27,7 +27,7 @@ Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
 SDK for Ny and Matrix. The C and C++ commands require the newer
-`nilcc` driver, tested at NIL Framework revision `1985bc6`.
+`nilcc` driver, tested at NIL Framework revision `dc334f5`.
 With Bash 5, GNU coreutils and jq, run these commands
 from the kit root.
 
@@ -88,6 +88,10 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
 cmake -G Ninja --toolchain "$PWD/code/kit/anomalous.cmake" -S code/examples/count -B build/count
 cmake --build build/count
 ```
+
+Debug and RelWithDebInfo builds keep source information beside the
+guest ELF. Use [`vessel-addr2line`](docs/integrations.md#resolve-native-addresses)
+to resolve an address to a C or C++ source location on the host.
 
 To use the native entry, implement `int32_t anomalous_main(void)` once.
 Include [vessel.h](code/anomalous.rite/vessel.h) before the definition

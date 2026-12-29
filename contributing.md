@@ -87,6 +87,9 @@ git diff --check
   and checks that each launch gets only its selected data. Set `HAG_ROOT`
   for a hosted comparison and guest runs with valid and malformed records.
   `make cc-hag-snapshot` builds the application and its reference separately.
+- `make cc-debug` checks Debug and RelWithDebInfo builds using the
+  [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
+  CMake, Ninja and GNU binutils.
 - `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
   HAG Info without changing its source, links an independent vessel
   and compares the Linux test output with the hosted reference.

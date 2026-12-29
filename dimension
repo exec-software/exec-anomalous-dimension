@@ -18,6 +18,7 @@ Usage: dimension list
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
        dimension vessel-link [--main NAME|--main-void] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
@@ -63,6 +64,21 @@ case "$command" in
         root=$(cd "$(dirname "$0")" && pwd -P)
         exec python3 -B "$root/code/kit/vessel_loader.py" "$command" "$@"
         ;;
+    vessel-addr2line)
+        [[ $# -ge 2 && $1 == *.elf ]] || bad_usage
+        program=$(realpath -e -- "$1") || fail 'missing guest ELF'
+        shift
+        for address in "$@"; do
+            [[ $address =~ ^(0[xX])?[0-9A-Fa-f]{1,16}$ ]] || fail "expected a hexadecimal address: $address"
+        done
+        [[ -f $program && -f $program.debug ]] || fail "missing debug companion for $program"
+        stage=$(mktemp -d -- "${TMPDIR:-/tmp}/dimension-debug.XXXXXXXX")
+        trap 'rm -rf -- "$stage"' EXIT
+        cp -- "$program.debug" "$stage/linked.elf"
+        objcopy --remove-section='.debug_*' "$stage/linked.elf" "$stage/guest.elf"
+        cmp -s "$stage/guest.elf" "$program" || fail 'debug companion does not match guest ELF'
+        addr2line -f -C -e "$stage/linked.elf" "$@"
+        exit ;;
     vessel-run|vessel-replay)
         root=$(cd "$(dirname "$0")" && pwd -P)
         exec python3 -B "$root/code/kit/vessel_run.py" "$command" "$@"

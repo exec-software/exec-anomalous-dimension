@@ -124,6 +124,18 @@ NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "$work" "$work/entry.o" "$work
 # Match the OS linker and script, including the two-page RX budget and
 # rejection of initialized writable data, TLS, constructors and dynamic imports.
 ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags" \
-    -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" -o "$work/vessel.elf" \
+    -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" \
+    -T "$root/code/kit/vessel-debug.ld" -o "$work/vessel.elf" \
     "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime"
-mv -fT -- "$work/vessel.elf" "$output"
+# Console admission checks an exact section table. Keep the fully
+# linked DWARF on the host and publish the guest ELF last.
+readelf -SW "$work/vessel.elf" > "$work/sections"
+if grep -Eq '[[:space:]][.]debug_' "$work/sections"; then
+    companion=$output.debug
+    [[ ! -L $companion && ( ! -e $companion || -f $companion ) ]] || fail "expected a regular file: $companion"
+    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$work/guest.elf"
+    mv -fT -- "$work/vessel.elf" "$companion"
+    mv -fT -- "$work/guest.elf" "$output"
+else
+    mv -fT -- "$work/vessel.elf" "$output"
+fi
