@@ -33,16 +33,24 @@ compiler=${CLANG:-clang}
 reader=${LLVM_NM:-$("$compiler" -print-prog-name=llvm-nm)}
 flags=(-std=c11 -ffreestanding -nostdinc -fno-stack-protector -mno-red-zone -Os -fno-omit-frame-pointer
        -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra -Werror
-       -pedantic-errors -Icode -c code/tests/darwin.c)
-"$compiler" -target x86_64-apple-macos11 "${flags[@]}" -o "$work/client.o"
-"$reader" --undefined-only --just-symbol-name "$work/client.o" | sort > "$work/imports"
-printf '%s\n' ___error __exit _write > "$work/expected"
-diff -u "$work/expected" "$work/imports"
-"$reader" --defined-only --extern-only --just-symbol-name "$work/client.o" > "$work/exports"
-printf '%s\n' _darwin_consumer | diff -u - "$work/exports"
+       -pedantic-errors -Icode -c)
+compile_client() {
+    local source=$1 name=$2
+    shift 2
+    "$compiler" -target x86_64-apple-macos11 "${flags[@]}" "$source" -o "$work/$name.o"
+    "$reader" --undefined-only --just-symbol-name "$work/$name.o" | sort > "$work/$name.imports"
+    printf '%s\n' "$@" | diff -u - "$work/$name.imports"
+    "$reader" --defined-only --extern-only --just-symbol-name "$work/$name.o" > "$work/exports"
+    printf '%s\n' _darwin_consumer | diff -u - "$work/exports"
+}
+compile_client code/tests/darwin.c client ___error __exit _write
+if [[ $# == 0 ]]; then
+    compile_client code/tests/darwin_discovery.c indirect __exit _write
+    echo 'The second Darwin client imports only __exit and _write.'
+fi
 
 for target in x86_64-unknown-linux-gnu arm64-apple-macos11; do
-    if "$compiler" -target "$target" "${flags[@]}" -o "$work/wrong.o" 2>"$work/rejection"; then
+    if "$compiler" -target "$target" "${flags[@]}" code/tests/darwin.c -o "$work/wrong.o" 2>"$work/rejection"; then
         echo "unexpected Darwin header acceptance for $target" >&2
         exit 1
     fi
@@ -52,7 +60,7 @@ echo 'Darwin C11 consumer imports exactly ___error, __exit and _write.'
 
 if [[ -n ${DARWIN_CALLER:-} ]]; then
     "$reader" --undefined-only --just-symbol-name "$DARWIN_CALLER" | sort > "$work/guest"
-    diff -u "$work/guest" "$work/imports"
+    diff -u "$work/guest" "$work/client.imports"
     echo 'C and guest assembly callers request the same symbols.'
 fi
 
@@ -99,11 +107,11 @@ library="$artifacts/libanomalous_darwin.dylib"
 check_pin image_sha256 "$image"
 check_pin library_sha256 "$library"
 "$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
-diff -u "$work/imports" "$work/image-imports"
+diff -u "$work/client.imports" "$work/image-imports"
 "$reader" --defined-only --extern-only --just-symbol-name "$library" | sort > "$work/library-exports"
 "$reader" --undefined-only --just-symbol-name "$library" > "$work/library-imports"
 if [[ $profile == dynamic ]]; then
-    diff -u "$work/imports" "$work/library-exports"
+    diff -u "$work/client.imports" "$work/library-exports"
     test ! -s "$work/library-imports"
     echo 'The kit consumer matched the dynamically bound Darwin executable and library at 96 and 320 MiB.'
     exit 0

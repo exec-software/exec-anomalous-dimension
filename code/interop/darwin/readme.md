@@ -25,10 +25,11 @@ errno storage remain open.
 ## Check the declarations
 
 Run `make darwin` from the kit root with Clang and LLVM nm. The test
-compiles the [C consumer](../../tests/darwin.c) without system headers
-or an Apple SDK. It checks the Mach-O object's one public entry
-(`_darwin_consumer`), the three imports and rejection of Linux x86-64
-and Darwin arm64 targets. Use `CLANG` or `LLVM_NM` to select tools.
+compiles both consumers without system headers or an Apple SDK. It checks
+each Mach-O object's only public entry (`_darwin_consumer`), all three
+imports of the [original client](../../tests/darwin.c) and the two imports
+of the [second client](../../tests/darwin_discovery.c). The header rejects Linux x86-64 and Darwin arm64
+targets. Use `CLANG` or `LLVM_NM` to select tools.
 To compare the import names with the older assembly caller, run
 
 ```sh
