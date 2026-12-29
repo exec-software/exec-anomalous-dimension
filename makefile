@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-streams cc-streams-guest cc-input cc-ndk cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
+.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-streams cc-streams-guest cc-input cc-ndk cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-registry cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup properties wiring c
 
 kit:
@@ -66,6 +66,8 @@ cc-library-search:
 	./code/tests/cc-library-search.sh
 cc-cmake: cc-library-search
 	./code/tests/cc-cmake.sh
+cc-hag-registry:
+	./code/tests/hag-registry.sh
 cc-hag-allocator:
 	./code/tests/hag-allocator.sh
 cc-cmake-guest: cc-cmake cc-ndk

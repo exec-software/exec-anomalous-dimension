@@ -339,6 +339,27 @@ the OS assembly entry, Ny startup, the unmodified C program, the target
 platform interface, the selected C library functions and the NIL runtime.
 The Linux adapter is absent from that ELF.
 
+### Cross-compile the HAG driver registry
+
+Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL
+driver, the snapshot-enabled OS, CMake, Ninja, GNU binutils and QEMU.
+
+```sh
+make cc-hag-registry
+elf=build/hag-registry.elf
+address=$(nm -P "$elf" | awk '$1 == "hagDriverFind" {print $3}')
+./dimension vessel-addr2line "$elf" "$address"
+```
+
+The [original registry](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/hag/driver/registry.c)
+selects a driver by probe result and score. The [C++ frontend](../code/tests/hag/registry/main.cpp)
+provides single-threaded lock checks and test callbacks. The CMake build
+links the registry as `-lhag-dispatch`. Compare four launches with the
+host and check six input refusals. The selection uses fixture records
+read through `stdin`. No GPU is opened. A private empty include supplies
+an unused header missing in the archived tree. See
+[ADR 0036](adr/0036-hag-driver-registry.md).
+
 ### Report a captured render node
 
 Use the snapshot-enabled OS above and set `HAG_ROOT` as shown. The

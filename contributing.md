@@ -93,6 +93,9 @@ git diff --check
 - `make cc-debug` checks Debug and RelWithDebInfo builds using the
   [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
   CMake, Ninja and GNU binutils.
+- `make cc-hag-registry` compares the pinned C registry's hosted and
+  guest selections. It requires `HAG_ROOT`, `ANOMALOUS_ROOT` and the
+  debug build prerequisites. See [ADR 0036](docs/adr/0036-hag-driver-registry.md).
 - `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
   HAG Info without changing its source, links an independent vessel
   and compares the Linux test output with the hosted reference.

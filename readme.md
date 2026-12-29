@@ -180,6 +180,9 @@ the output with a hosted build. Run `make cc-hag-vessel` to boot its
 ELF under the [dedicated OS test profile](docs/adr/0023-hag-info-vessel.md).
 With `make cc-hag-snapshot`, the same C source reports a captured PCI
 vendor and device from a file supplied at launch.
+The [HAG registry test](docs/integrations.md#cross-compile-the-hag-driver-registry)
+links the original C driver selector with a C++ frontend. It reads
+a six-byte record from standard input and scores test callbacks.
 Linux A2E can also select this compiler
 for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
 for checkouts, commands and the limits of each test.
