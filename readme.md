@@ -78,7 +78,15 @@ on the selected headers and runtime.
 The C and C++ examples above exchange a bounded byte count
 through C linkage. They are components of the [guest test](docs/adr/0025-clang-vessel-builds.md).
 
-For a project with multiple files, use the [CMake toolchain](docs/integrations.md#build-an-application-with-cmake).
+For [GNU Make projects](docs/integrations.md#use-gnu-make-in-a-c-or-c-project),
+set `CC` to the kit's `dimension cc --make` and `CXX` to
+`dimension c++ --make`. Supply an absolute path to `dimension` when
+the project builds from another directory. To compile and link the
+[line filter](code/examples/lines.c) with a single command, run
+`./dimension cc --make code/examples/lines.c -o build/lines.elf`
+with the installed binding or `ANOMALOUS_ROOT` set.
+
+For CMake projects, use the [CMake toolchain](docs/integrations.md#build-an-application-with-cmake).
 The [word counter](code/examples/count) links a C static library to a
 C++23 `main()`. After installing the pinned entry once, you can compile
 and link without an OS checkout.

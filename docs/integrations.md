@@ -8,6 +8,38 @@ to exercise application discovery, desk selection and durable preferences
 together. The compatibility checks below use separate runtimes. None
 changes the installed SDK or grants an application permission to run.
 
+## Use GNU Make in a C or C++ project
+
+Set the standard compiler variables to the [Dimension driver](../dimension)
+with `--make` first. Use the installed Ny binding or set `ANOMALOUS_ROOT`
+as described below. This [counter](../code/examples/count/Makefile) uses
+Make's built-in C and C++ compile rules and GNU ar.
+
+```sh
+mkdir -p build
+cp -R code/examples/count build/make-count
+make -C build/make-count CC="'$PWD/dimension' cc --make" CXX="'$PWD/dimension' c++ --make"
+readelf -lW build/make-count/count
+```
+
+In a project of your own, set `LDFLAGS="--main myprogram"` for a main
+function taking argc and argv. Use `--native` for `anomalous_main`. The
+default is a no-argument main. Supply `-o` for links. The output may have
+an `.elf` suffix or no extension. Explicit `-c` and `-S` accept one source.
+With `-MD` or `-MMD` the driver derives a missing `.d` file from the
+output path. Use these switches at compile time.
+
+For a short project the same driver can compile and link in one command.
+
+```sh
+./dimension cc --make -g code/examples/count/main.cpp code/examples/count/counter.c -o build/count.elf
+```
+
+A link selects C for `.c` and C++ for `.cpp`, `.cc`, `.cxx`, `.c++` and
+`.C`. All source files in that command share the compiler flags. Compile
+separately for different language-specific flags. Standalone compile
+phases use the explicitly selected compiler. See [ADR 0037](adr/0037-gnu-make-driver.md).
+
 ## Build an application with CMake
 
 Use x86-64 Linux, CMake 3.22 or later, GNU binutils, Ninja or GNU Make,

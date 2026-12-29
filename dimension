@@ -14,7 +14,7 @@ Usage: dimension list
        dimension reactor PACKAGE.nildata [SEARCH]
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
-       dimension cc|c++ [--host] [options] INPUT...
+       dimension cc|c++ [--host|--make] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
        dimension vessel-link [--main NAME|--main-void] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
@@ -26,6 +26,8 @@ Usage: dimension list
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
+Use --make first for GNU Make recipes. Link with -o PROGRAM, optionally
+--main NAME or --native. The default is main(void) or C++ main().
 Use --libstdc++ first for selected freestanding GNU C++ headers.
 vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROOT.
 vessel-replay boots a reviewed console disk using its own SHA-256 and needs no OS checkout.
@@ -65,7 +67,7 @@ case "$command" in
         exec python3 -B "$root/code/kit/vessel_loader.py" "$command" "$@"
         ;;
     vessel-addr2line)
-        [[ $# -ge 2 && $1 == *.elf ]] || bad_usage
+        [[ $# -ge 2 ]] || bad_usage
         program=$(realpath -e -- "$1") || fail 'missing guest ELF'
         shift
         for address in "$@"; do
@@ -94,6 +96,7 @@ case "$command" in
         case ${1:-} in
             -h|--help) usage; exec "$driver" --help ;;
             --version) exec "$driver" --version ;;
+            --make) shift; exec "$root/code/kit/cc-make.sh" "$command" "$@" ;;
             --host) shift; exec "$driver" "$command" -I "$root/code" "$@" ;;
             '') bad_usage ;;
         esac

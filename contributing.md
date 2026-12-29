@@ -73,6 +73,8 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-make` checks GNU Make compile and link recipes, generated
+  dependencies, debug lookup and failed builds. See [ADR 0037](docs/adr/0037-gnu-make-driver.md).
 - `make cc-cmake` uses CMake, Ninja and Unix Makefiles with an installed
   profile or `ANOMALOUS_ROOT`. Set `ANOMALOUS_TEST_GXX=1` for GNU header
   dependency checks. `make cc-cmake-guest` boots the counter, a C++ argument

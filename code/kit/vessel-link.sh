@@ -31,8 +31,12 @@ while (( $# )); do
     fi
     case $input in
         -o)
-            [[ -z $output && ${1:-} == *.elf ]] || fail 'expected one -o OUTPUT.elf'
-            output=$1; shift ;;
+            [[ -z $output && -n ${1:-} && $1 != -* ]] || fail 'expected one -o PROGRAM'
+            output=$1; shift
+            # Conventional Make targets may have no suffix. Refuse source
+            # and object filenames as link destinations.
+            [[ $output == *.elf || ${output##*/} != *.* ]] || fail 'expected an extensionless output or .elf'
+            ;;
         -L*) search+=("${input#-L}") ;;
         -l*)
             [[ ${input#-l} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$ ]] || fail "invalid library name: $input"
@@ -42,7 +46,7 @@ while (( $# )); do
     esac
 done
 [[ -n $output && ${#inputs[@]} -gt 0 ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]'
-[[ ! -e $output || -f $output ]] || fail "expected a file: $output"
+[[ ! -L $output && ( ! -e $output || -f $output ) ]] || fail "expected a file: $output"
 objects=()
 direct=()
 archives=()
