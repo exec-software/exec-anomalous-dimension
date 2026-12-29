@@ -14,8 +14,10 @@ manifest distinguishes tested operations from specifications.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
 (supervised service) under QEMU. The Darwin C11 consumer exercises three
 calls with a static archive, one dynamic library and two dynamic
-libraries that initialize in dependency order.
-These tests admit fixed programs. There is no general application
+libraries that initialize in dependency order. One disk also runs two
+separately supplied Darwin programs at different addresses. The second
+program relies on the loader to discover an indirect dependency.
+These tests cover specific programs. There is no general application
 installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
@@ -259,7 +261,10 @@ still 9 and exits with status zero. Run `make darwin` to check the object
 without a vendor SDK. [Boot the same consumer](code/interop/darwin/readme.md#boot-the-c-consumer)
 with `make darwin-guest` for a static link, `make darwin-dynamic-guest`
 for one dynamic library or `make darwin-startup-guest` for two libraries
-with a rebased pointer and ordered initializers.
+with a rebased pointer and ordered initializers. Run
+[`make darwin-discovery-guest`](code/interop/darwin/readme.md#two-external-programs-on-one-disk)
+to boot both the original consumer and a second program that imports
+only `write` and `_exit`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

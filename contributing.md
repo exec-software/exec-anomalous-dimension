@@ -44,12 +44,15 @@ git diff --check
   and settings checks, desk restoration in an external NIL project, and examples.
   Set `CC=clang` to choose another C compiler.
 - `make darwin` uses Clang and LLVM nm to check the freestanding C
-  declarations for the x86-64 Darwin C consumer. Set `DARWIN_CALLER`
-  to the assembly caller object to compare the requested symbols.
+  declarations for both x86-64 Darwin consumers. Set `DARWIN_CALLER`
+  to the assembly caller object to compare its imports with the first client.
   Run `make darwin-guest` for the static executable and
   `make darwin-dynamic-guest` for the executable with one dylib.
   Run `make darwin-startup-guest` for two dylibs with ordered initializers.
-  All three need `ANOMALOUS_ROOT`, the Mach-O export assembler and LLVM 18.
+  Run `make darwin-discovery-guest` to verify two external programs,
+  including the second client's indirect dependency. That target also
+  uses Python 3. All four need `ANOMALOUS_ROOT`, the Mach-O export
+  assembler and LLVM 18.
   See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.

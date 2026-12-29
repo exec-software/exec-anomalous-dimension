@@ -70,6 +70,25 @@ jq -e --slurpfile original "$work/darwin.json" --slurpfile single "$work/dynamic
       .evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
         all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
 ' "$work/startup.json" >/dev/null
+# The other executable imports only from bindings. Its second library
+# is reachable through bindings, and the two providers stay unchanged.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/discovery-reach.nildata > "$work/discovery.json"
+jq -e --slurpfile original "$work/startup.json" \
+      --arg source "$(sha256sum code/tests/darwin_discovery.c | cut -d' ' -f1)" '
+    $original[0] as $startup |
+    .target == $startup.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == $startup.minimum_os and
+    .install_names == [$startup.install_names[0]] and .indirect == [$startup.install_names[1]] and
+    .initializer_order == $startup.initializer_order and
+    .reach.proven == ["write", "_exit"] and .reach.specified == [] and
+    .evidence.header_sha256 == $startup.evidence.header_sha256 and
+    .evidence.source_sha256 == $source and .evidence.source_sha256 != $startup.evidence.source_sha256 and
+    .evidence.library_sha256 == $startup.evidence.library_sha256 and
+    .evidence.reply_sha256 == $startup.evidence.reply_sha256 and
+    ([.evidence.object_sha256, .evidence.image_sha256, $startup.evidence.object_sha256,
+      $startup.evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
+' "$work/discovery.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"

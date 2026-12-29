@@ -106,7 +106,9 @@ application host has been qualified.
   external names. `make darwin-guest` verifies the [static link](docs/adr/0015-darwin-c-guest.md)
   and `make darwin-dynamic-guest` verifies [one dynamic dependency](docs/adr/0016-darwin-dynamic-guest.md).
   `make darwin-startup-guest` verifies [two libraries and ordered initialization](docs/adr/0017-darwin-startup-guest.md).
-  All three run the same single-threaded C consumer at 96 and 320 MiB.
+  `make darwin-discovery-guest` runs [two external clients on one disk](docs/adr/0018-darwin-discovery-guest.md)
+  and checks that the loader follows a dependency named only by a library.
+  Every test runs at 96 and 320 MiB with one thread per client.
 - `./dimension check` verifies manifests against compiler reflection.
   `make check` runs consumers. `make vessel` exercises the Ny wrappers
   inside an isolated OS image. `make verify-package` checks reproducibility
