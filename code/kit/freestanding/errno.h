@@ -7,7 +7,10 @@
 #define ANOMALOUS_FREESTANDING_ERRNO_H
 
 #define ENOENT 2
+#define EIO 5
 #define EBADF 9
+#define EACCES 13
+#define EFAULT 14
 #define EINVAL 22
 #define EMFILE 24
 #define EROFS 30
@@ -15,6 +18,7 @@
 #define ERANGE 34
 #define EOVERFLOW 75
 #define EILSEQ 84
+#define EMSGSIZE 90
 
 #ifdef __cplusplus
 extern "C" int *anomalous_errno_location(void) noexcept;

@@ -23,6 +23,9 @@ The HAG test profile includes a patch against
 Execute Software distributes that code and the generated test image
 under the same [MIT licence](license).
 
+The native NDK example check reads [Execute Software’s C source](https://github.com/exec-software/exec-anomalous-tools-android-ndk/tree/f57f75f6791d4720cee2d525d8a2fd286aa40307)
+from the OS submodule under the [MIT licence](license).
+
 ## Third-party work
 
 <!-- Entry format:

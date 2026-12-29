@@ -268,6 +268,25 @@ Expect the final serial event `kernel.hag_info.passed` and QEMU status
 [ADR 0023](adr/0023-hag-info-vessel.md) describes the scope of the
 test profile. It cannot launch an arbitrary ELF.
 
+## Compile the NDK example as native C
+
+Set `ANOMALOUS_ROOT` to an assembled OS checkout with the
+[Android NDK sample](https://github.com/exec-software/exec-anomalous-tools-android-ndk/blob/f57f75f6791d4720cee2d525d8a2fd286aa40307/hello.c)
+in `tools/android-ndk`. To select its repository separately, set
+`NDK_SAMPLE_ROOT`. The test reads only the pinned source file.
+
+```sh
+make cc-ndk
+approved=$(sha256sum < build/ndk-hello.elf | cut -d' ' -f1)
+./dimension vessel-run --sha256 "$approved" build/ndk-hello.elf > build/guest-hello.txt
+cmp build/ndk-hello.txt build/guest-hello.txt
+```
+
+The expected line is `Android on Anomalous`. It comes from the original
+C program. The compiled ELF uses the native Ny entry and the
+[console write adapter](adr/0031-descriptor-output.md). It contains no
+Android binary or Bionic runtime.
+
 ## A2E delivery guest
 
 The Linux A2E runtime supports Dimension for the C program that loads an

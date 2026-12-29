@@ -43,7 +43,7 @@ echo 'Hosted C and C++23 ranges and string checks passed.'
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/vessel.cpp" -o vessel.o
 strict=(-c -Wall -Wextra -Werror -pedantic-errors)
 "$kit" cc "${strict[@]}" "$root/code/examples/storage.c" -o storage.o
-for name in strings stdbit alloc stdio console integer ctype; do
+for name in strings stdbit alloc stdio console integer ctype write; do
     "$kit" cc "${strict[@]}" "$root/code/tests/$name.c" -o "test-$name.o"
 done
 # Exercise the default headers even with a global GNU selection.
@@ -155,10 +155,14 @@ ld -static -nostdlib --no-undefined @library/heap.ldflags start.o "${objects[@]}
 ./run
 # Only this executable provides a console. Buffer formatting above must
 # work without it, including when the rest of stdio is unreferenced.
-mkdir console
-"$root/code/kit/vessel-library.sh" console test-console.o
-ld -static -nostdlib --no-undefined --defsym test_main=test_console start.o test-console.o console/libvessel.a "$archive" -o console-check
-./console-check
+for name in console write; do
+    mkdir "$name"
+    "$root/code/kit/vessel-library.sh" "$name" "test-$name.o"
+    ld -static -nostdlib --no-undefined --defsym "test_main=test_$name" start.o "test-$name.o" \
+        "$name/libvessel.a" "$archive" -o "$name-check"
+    "./$name-check"
+done
+echo 'Descriptor, byte count, UTF-8 and reply checks passed for stdout write.'
 echo 'C locale classification and case conversion passed for all bytes and EOF.'
 echo 'C23 integer conversions, range errors, end pointers and C++ wrappers passed.'
 echo 'Bounded formatting, UTF-8 console output, refused and partial writes passed.'

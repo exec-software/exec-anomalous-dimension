@@ -160,6 +160,10 @@ Linux A2E can also select this compiler
 for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
 for checkouts, commands and the limits of each test.
 
+The [NDK sample](docs/integrations.md#compile-the-ndk-example-as-native-c)
+also builds unchanged as native Anomalous C. It calls `write` on standard
+output. This path compiles its source without an Android runtime.
+
 ### Library coverage
 
 | Environment | Tested facilities |
@@ -169,6 +173,7 @@ for checkouts, commands and the limits of each test.
 | Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
 | Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
 | C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
+| Counted output | `<unistd.h>` supplies `write(STDOUT_FILENO, data, count)` for one NUL-free UTF-8 record of up to 511 bytes. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
