@@ -263,6 +263,27 @@ most frequent, breaking ties alphabetically. It exits 2 on an overlong
 word or 3 on a 257th distinct word. Each error produces one diagnostic
 without a partial report.
 
+## Sort and look up scores in C
+
+The [score reader](../code/examples/rank.c) reads a query and up to
+1,024 unsigned decimal scores separated by whitespace. It uses
+`qsort` for descending order and `bsearch` to find the query. Ties
+share the first position in their group.
+
+```sh
+mkdir -p build
+./dimension cc --make --large -std=c23 code/examples/rank.c -o build/rank.elf
+approved=$(sha256sum < build/rank.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/rank.img --sha256 "$approved" build/rank.elf)
+printf '80 80 100 55 90 80 43\n' > build/scores
+./dimension vessel-launch --sha256 "$disk" build/rank.img --input build/scores build/rank.elf
+```
+
+Expect `80 ranks 3 of 6`. Invalid input or a missing query exits 1.
+A 1,025th score exits 2. Run `make cc-sort-guest` to compare with the
+host library. See [ADR 0040](adr/0040-sort-and-search.md) for C and
+C++ return types and comparator requirements.
+
 ## Parse log records with GNU string views
 
 Use the [large layout](#link-a-larger-program) with

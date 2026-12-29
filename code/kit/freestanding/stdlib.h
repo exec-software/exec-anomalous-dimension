@@ -37,8 +37,35 @@ int atoi(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 long atol(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 long long atoll(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 
+/* The comparison function receives pointers to array elements. In
+ * bsearch its first argument is the caller's key. */
+void qsort(void *base, size_t count, size_t size, int (*compare)(const void *, const void *));
+
+#if !defined(__cplusplus) || __cplusplus <= 202302L
+void *bsearch(const void *key, const void *base, size_t count, size_t size,
+              int (*compare)(const void *, const void *));
+#endif
+
 #undef ANOMALOUS_STDLIB_NOEXCEPT
 #ifdef __cplusplus
 }
+
+#if __cplusplus > 202302L
+/* C++26 distinguishes mutable and const arrays. Earlier C++ callers
+ * can still take the address of the original unqualified function. */
+extern "C++" {
+void *bsearch(const void *key, void *base, size_t count, size_t size,
+              int (*compare)(const void *, const void *)) __asm__("bsearch");
+const void *bsearch(const void *key, const void *base, size_t count, size_t size,
+                    int (*compare)(const void *, const void *)) __asm__("bsearch");
+}
+#endif
+#elif __STDC_VERSION__ >= 202311L
+/* As with memchr, the conditional preserves the base's qualification
+ * without evaluating it. (bsearch) names the ordinary C function. */
+#define bsearch(key, base, count, size, compare) \
+    _Generic(1 ? (base) : (void *)(char *)0, \
+             const void *: (const void *)(bsearch)((key), (base), (count), (size), (compare)), \
+             default: (bsearch)((key), (base), (count), (size), (compare)))
 #endif
 #endif

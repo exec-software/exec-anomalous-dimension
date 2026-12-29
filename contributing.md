@@ -78,6 +78,9 @@ git diff --check
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.
   See [ADR 0038](docs/adr/0038-large-console-layout.md).
+- `make cc-sort` compares sorting and binary search with the host library.
+  `make cc-sort-guest` adds a mixed C and C++ launch and the C23
+  [score reader](code/examples/rank.c) using the large layout.
 - `make cc-string-view` uses GNU 13 or 14, the large binding and the
   post-boot loader. It compares text parsing with the hosted reader
   and checks task recovery after out-of-range access. See

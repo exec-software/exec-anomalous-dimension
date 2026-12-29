@@ -215,6 +215,7 @@ output. This path compiles its source without an Android runtime.
 | --- | --- |
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
+| Sorting and search | [`qsort` and `bsearch`](docs/adr/0040-sort-and-search.md) for arbitrary record widths in C and the default C++ headers. |
 | Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
 | Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
 | C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |

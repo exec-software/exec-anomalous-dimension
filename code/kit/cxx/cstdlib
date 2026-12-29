@@ -1,6 +1,6 @@
 // Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 // SPDX-License-Identifier: MIT
-// Allocation and integer conversions for a freestanding vessel.
+// Allocation, integer conversions and array algorithms for a freestanding vessel.
 #ifndef ANOMALOUS_FREESTANDING_CSTDLIB
 #define ANOMALOUS_FREESTANDING_CSTDLIB
 
@@ -12,9 +12,11 @@ namespace std {
     using ::atoi;
     using ::atol;
     using ::atoll;
+    using ::bsearch;
     using ::calloc;
     using ::free;
     using ::malloc;
+    using ::qsort;
     using ::realloc;
     using ::strtol;
     using ::strtoll;
