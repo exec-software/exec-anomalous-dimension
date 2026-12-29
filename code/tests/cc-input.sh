@@ -19,7 +19,10 @@ unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
 ./dimension c++ -c -Wall -Wextra -Werror -pedantic-errors code/examples/inspect.cpp -o "$stage/inspect.o"
 reader="$stage/inspect.elf"
 ./dimension vessel-link -o "$reader" "$stage/inspect.o"
-approvals=(--sha256 "$(digest "$reader")" "$reader")
+total="$stage/total.elf"
+./dimension c++ -c -Wall -Wextra -Werror -pedantic-errors code/examples/total.cpp -o "$stage/total.o"
+./dimension vessel-link -o "$total" "$stage/total.o"
+approvals=(--sha256 "$(digest "$reader")" "$reader" --sha256 "$(digest "$total")" "$total")
 if [[ -n ${HAG_ROOT:-} ]]; then
     # Keep the chosen snapshot and its hosted reference in a private kit.
     mkdir -p "$stage/code/tests"
@@ -78,6 +81,32 @@ if actual != expected or len([r for r in rows if r['event'] == 'kernel.ny_vessel
     raise SystemExit('unexpected input receipt or incomplete retirement')
 PY
 echo 'Eight launches distinguished absent, empty, page boundaries and full 64 KiB binary input.'
+# Parse ranges without a sentinel. Follow malformed input with a valid
+# document and check that later launches still start cleanly.
+printf '  -12\t23\r\n31' > "$stage/numbers"
+printf '2147483647 2147483647' > "$stage/wide"
+printf '2147483648' > "$stage/overflow"
+printf '5\0009' > "$stage/nul"
+printf '1-2' > "$stage/joined"
+printf '%255s7' '' > "$stage/exact"
+printf '%256s7' '' > "$stage/large"
+status=0
+./dimension vessel-launch --transcript "$report" --sha256 "$pin" "$disk" \
+    --input "$stage/numbers" "$total" --input "$stage/wide" "$total" \
+    --input "$stage/overflow" "$total" --input "$stage/nul" "$total" \
+    --input "$stage/joined" "$total" --input "$stage/large" "$total" \
+    "$total" --input "$stage/exact" "$total" > "$stage/out" || status=$?
+[[ $status == 3 ]]
+printf 'Total = 42\nTotal = 4294967294\nTotal = 7\n' | cmp - "$stage/out"
+python3 -B - "$report" <<'PY'
+import json
+import sys
+with open(sys.argv[1], 'rb') as source:
+    exits = [e['code'] for e in map(json.loads, source) if e['event'] == 'kernel.console_vessel.exited']
+if exits != [0, 0, 3, 3, 3, 2, 1, 0]:
+    raise SystemExit(f'unexpected integer document results: {exits}')
+PY
+echo 'C++ parsed signed records, checked token and document bounds and printed a 64-bit total.'
 mkfifo "$stage/pipe"
 for path in "$stage/sample 65537" "$stage/missing" "$stage/pipe" "$stage"; do
     status=0

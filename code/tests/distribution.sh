@@ -26,7 +26,7 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/transcript.py
     python3 -B code/tests/console/loader.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
-        make cc cc-file
+        make cc cc-file cc-charconv
     fi
 )
 printf 'Reproducible archive verified: %s\n' "$archive"

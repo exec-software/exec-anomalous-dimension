@@ -43,13 +43,14 @@ echo 'Hosted C and C++23 ranges and string checks passed.'
 "$kit" c++ -c -Wall -Wextra -Werror -pedantic-errors "$root/code/examples/vessel.cpp" -o vessel.o
 strict=(-c -Wall -Wextra -Werror -pedantic-errors)
 "$kit" cc "${strict[@]}" "$root/code/examples/storage.c" -o storage.o
-for name in strings stdbit alloc stdio console integer; do
+for name in strings stdbit alloc stdio console integer ctype; do
     "$kit" cc "${strict[@]}" "$root/code/tests/$name.c" -o "test-$name.o"
 done
-# The optional GNU profile has its own freestanding <cstdlib>. Exercise
-# Dimension's std:: conversion wrappers even when GNU is selected globally.
-env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$kit" c++ "${strict[@]}" \
-    "$root/code/tests/integer.cpp" -o test-integer-cxx.o
+# Exercise the default headers even with a global GNU selection.
+for name in integer ctype; do
+    env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$kit" c++ "${strict[@]}" \
+        "$root/code/tests/$name.cpp" -o "test-$name-cxx.o"
+done
 for name in strings alloc exhaust; do
     "$kit" c++ "${strict[@]}" "$root/code/tests/$name.cpp" -o "test-$name-cxx.o"
 done
@@ -66,6 +67,7 @@ cat > test.c <<'C'
 extern int64_t anomalous_vessel_text_equal(const char *, const char *);
 extern int test_strings(void), test_cpp_strings(void), test_stdbit(void);
 extern int test_stdio(void);
+extern int test_ctype(void), test_cpp_ctype(void);
 extern int test_integer(void), test_cpp_integer(void);
 extern int test_alloc(void), test_cpp_alloc(void);
 extern int32_t anomalous_main(void);
@@ -110,6 +112,10 @@ int test_main(void) {
     if (result) return 160 + result;
     result = test_cpp_integer();
     if (result) return 180 + result;
+    result = test_ctype();
+    if (result) return 200 + result;
+    result = test_cpp_ctype();
+    if (result) return 210 + result;
     result = test_alloc();
     if (result) return 40 + result;
     result = test_cpp_alloc();
@@ -142,7 +148,7 @@ ASM
 as --64 --fatal-warnings -o start.o start.S
 "$kit" cc -c test.c -o test.o
 objects=(test.o storage.o compare.o 'compare C++.o' test-strings{,-cxx}.o test-alloc{,-cxx}.o test-stdbit.o)
-objects+=(test-stdio.o test-integer{,-cxx}.o)
+objects+=(test-stdio.o test-integer{,-cxx}.o test-ctype{,-cxx}.o)
 mkdir library
 "$root/code/kit/vessel-library.sh" library "${objects[@]}" test-exhaust-cxx.o
 ld -static -nostdlib --no-undefined @library/heap.ldflags start.o "${objects[@]}" library/libvessel.a "$archive" -o run
@@ -153,6 +159,7 @@ mkdir console
 "$root/code/kit/vessel-library.sh" console test-console.o
 ld -static -nostdlib --no-undefined --defsym test_main=test_console start.o test-console.o console/libvessel.a "$archive" -o console-check
 ./console-check
+echo 'C locale classification and case conversion passed for all bytes and EOF.'
 echo 'C23 integer conversions, range errors, end pointers and C++ wrappers passed.'
 echo 'Bounded formatting, UTF-8 console output, refused and partial writes passed.'
 echo 'C23 bit operations, owned strings, 2048 mixed allocation steps and 320 C++ reuse rounds passed.'

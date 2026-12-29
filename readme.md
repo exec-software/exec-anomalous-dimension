@@ -144,6 +144,11 @@ counts bytes and sums their values. A second launch can use a different
 file or omit it entirely. Each attachment is a private copy of up to
 64 KiB. See [the commands and OS revision](docs/integrations.md#supply-a-file-to-one-launch).
 
+The [total example](code/examples/total.cpp) reads signed decimal integers
+from a document of up to 256 bytes. It uses `std::isspace` to separate
+fields and `std::from_chars` to parse them without a trailing NUL. It
+formats the 64-bit sum with `std::to_chars`. Use the default C++ headers.
+
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
@@ -162,6 +167,8 @@ for checkouts, commands and the limits of each test.
 | Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
 | Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
 | Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. The default C++ headers expose the same seven conversions in `std`. |
+| Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
+| C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |

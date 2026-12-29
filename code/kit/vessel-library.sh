@@ -15,7 +15,9 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/file.c" -o "$work/file.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/input.c" -o "$work/input.o"
-library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/integer.o" "$work/file.o" "$work/input.o")
+"$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
+library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o"
+         "$work/integer.o" "$work/file.o" "$work/input.o" "$work/ctype.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"

@@ -1,0 +1,131 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Integer conversion for the kit's default freestanding C++ headers.
+#ifndef ANOMALOUS_FREESTANDING_CHARCONV
+#define ANOMALOUS_FREESTANDING_CHARCONV
+
+#include <limits.h>
+#include <system_error>
+
+#if __cplusplus >= 202302L
+#define __cpp_lib_constexpr_charconv 202207L
+#endif
+
+#if __cplusplus >= 201703L
+namespace std {
+    struct from_chars_result {
+        const char *ptr;
+        errc ec;
+#if __cplusplus >= 202002L
+        friend constexpr bool operator==(const from_chars_result &, const from_chars_result &) = default;
+#endif
+#if __cplusplus > 202302L
+        constexpr explicit operator bool() const noexcept { return ec == errc{}; }
+#endif
+    };
+
+    struct to_chars_result {
+        char *ptr;
+        errc ec;
+#if __cplusplus >= 202002L
+        friend constexpr bool operator==(const to_chars_result &, const to_chars_result &) = default;
+#endif
+#if __cplusplus > 202302L
+        constexpr explicit operator bool() const noexcept { return ec == errc{}; }
+#endif
+    };
+
+    namespace __anomalous_chars {
+        constexpr unsigned digit(char c) noexcept {
+            if (c >= '0' && c <= '9')
+                return c - '0';
+            if (c >= 'a' && c <= 'z')
+                return c - 'a' + 10;
+            if (c >= 'A' && c <= 'Z')
+                return c - 'A' + 10;
+            return 36;
+        }
+
+        template<class T>
+        constexpr from_chars_result read(const char *first, const char *last, T &out,
+                                         int base, unsigned long long maximum) noexcept {
+            if (base < 2 || base > 36)
+                return {first, errc::invalid_argument};
+            const bool negative = T(-1) < T(0) && first != last && *first == '-';
+            const auto limit = maximum + negative;
+            const auto cutoff = limit / base;
+            const auto remainder = limit % base;
+            const char *start = negative ? first + 1 : first;
+            const char *p = start;
+            unsigned long long value = 0;
+            for (; p != last; ++p) {
+                unsigned d = digit(*p);
+                if (d >= unsigned(base))
+                    break;
+                if (value > cutoff || (value == cutoff && d > remainder)) {
+                    // Still consume the entire digit sequence on overflow.
+                    while (++p != last && digit(*p) < unsigned(base)) {}
+                    return {p, errc::result_out_of_range};
+                }
+                value = value * base + d;
+            }
+            if (p == start)
+                return {first, errc::invalid_argument};
+            // The magnitude of the signed minimum is one above maximum.
+            out = negative && value ? T(-1 - static_cast<long long>(value - 1)) : T(value);
+            return {p, {}};
+        }
+
+        constexpr to_chars_result write(char *first, char *last, unsigned long long value,
+                                        bool negative, int base) noexcept {
+            if (base < 2 || base > 36)
+                return {first, errc::invalid_argument};
+            if (negative) {
+                if (first == last)
+                    return {last, errc::value_too_large};
+                *first++ = '-';
+                value = 0ULL - value;
+            }
+            char *end = first;
+            do {
+                if (end == last)
+                    return {last, errc::value_too_large};
+                *end++ = "0123456789abcdefghijklmnopqrstuvwxyz"[value % base];
+                value /= base;
+            } while (value);
+            for (char *back = end - 1; first < back; ++first, --back) {
+                char saved = *first;
+                *first = *back;
+                *back = saved;
+            }
+            return {end, {}};
+        }
+    }
+
+    // Define the standard overloads so overload resolution can promote
+    // smaller integer arguments and callers can take function addresses.
+#define ANOMALOUS_CHARCONV(T, maximum)                                                       \
+    constexpr from_chars_result from_chars(const char *first, const char *last, T &value,     \
+                                            int base = 10) noexcept {                         \
+        return __anomalous_chars::read(first, last, value, base, maximum);                     \
+    }                                                                                        \
+    constexpr to_chars_result to_chars(char *first, char *last, T value, int base = 10) noexcept { \
+        return __anomalous_chars::write(first, last, value, value < static_cast<T>(0), base);  \
+    }
+
+    ANOMALOUS_CHARCONV(char, CHAR_MAX)
+    ANOMALOUS_CHARCONV(signed char, SCHAR_MAX)
+    ANOMALOUS_CHARCONV(unsigned char, UCHAR_MAX)
+    ANOMALOUS_CHARCONV(short, SHRT_MAX)
+    ANOMALOUS_CHARCONV(unsigned short, USHRT_MAX)
+    ANOMALOUS_CHARCONV(int, INT_MAX)
+    ANOMALOUS_CHARCONV(unsigned int, UINT_MAX)
+    ANOMALOUS_CHARCONV(long, LONG_MAX)
+    ANOMALOUS_CHARCONV(unsigned long, ULONG_MAX)
+    ANOMALOUS_CHARCONV(long long, LLONG_MAX)
+    ANOMALOUS_CHARCONV(unsigned long long, ULLONG_MAX)
+#undef ANOMALOUS_CHARCONV
+    to_chars_result to_chars(char *, char *, bool, int = 10) = delete;
+}
+#endif
+#endif

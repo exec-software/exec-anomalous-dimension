@@ -1,0 +1,24 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_CCTYPE
+#define ANOMALOUS_FREESTANDING_CCTYPE
+
+#include <ctype.h>
+
+namespace std {
+    using ::isalnum;
+    using ::isalpha;
+    using ::isblank;
+    using ::iscntrl;
+    using ::isdigit;
+    using ::isgraph;
+    using ::islower;
+    using ::isprint;
+    using ::ispunct;
+    using ::isspace;
+    using ::isupper;
+    using ::isxdigit;
+    using ::tolower;
+    using ::toupper;
+}
+#endif

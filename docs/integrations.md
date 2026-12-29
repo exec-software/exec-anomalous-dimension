@@ -151,6 +151,27 @@ Use `<stdio.h>` in C or the default `<cstdio>` and `std::` names in C++.
 There is no host path lookup, device handle or writeback. See
 [ADR 0029](adr/0029-launch-input.md) for the memory and transfer contract.
 
+### Total a document in C++
+
+Build the [integer example](../code/examples/total.cpp) with the same
+prerequisites and review the ELF before adding it to a disk.
+
+```sh
+./dimension c++ -c code/examples/total.cpp -o build/total.o
+./dimension vessel-link -o build/total.elf build/total.o
+total=$(sha256sum < build/total.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/total.img --sha256 "$total" build/total.elf)
+printf '  -12\t23\r\n31' > build/numbers
+./dimension vessel-launch --sha256 "$disk" build/total.img --input build/numbers build/total.elf
+```
+
+Expect `Total = 42`. Supply up to 256 bytes of whitespace-separated
+32-bit decimal integers. The example accepts a leading minus and rejects
+leading pluses, embedded NULs, joined fields and values out of range.
+An empty document sums to zero. Missing input returns 1, an incomplete
+or oversized read returns 2 and invalid text returns 3. The parser works
+directly on the byte range supplied by `std::fread`.
+
 ## Compile an existing C application
 
 The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)

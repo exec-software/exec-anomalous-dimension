@@ -38,6 +38,7 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
 ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
 ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
 make cc-file
+make cc-charconv
 ANOMALOUS_ROOT=/path/to/snapshot-enabled-os HAG_ROOT=/path/to/exec-hag make cc-input
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
@@ -70,6 +71,10 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-charconv` compares the freestanding C++ integer conversions to
+  the hosted C++ library across eleven types and 35 bases. It also checks
+  constant evaluation in C++17, C++20, C++23 and experimental C++26 modes.
+  See [ADR 0030](docs/adr/0030-integer-ranges.md).
 - `make cc-file` exercises the freestanding C and C++ streams on Linux.
   `make cc-input` also boots the [snapshot-enabled loader](docs/integrations.md#supply-a-file-to-one-launch)
   and checks that each launch gets only its selected data. Set `HAG_ROOT`
