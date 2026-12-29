@@ -17,18 +17,54 @@ case ${1:-} in
         shift 2 ;;
     --main-void) entry=(-DANOMALOUS_MAIN_VOID=1); cxx_entry=_Z4mainv; shift ;;
 esac
-[[ $# -ge 3 && $1 == -o && $2 == *.elf ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a [...]'
-output=$2; shift 2
+# Resolve names ourselves, never passing search paths or library options
+# to the host linker. Each -L applies to the whole link, including earlier
+# -l operands. Preserve directory order and the position of each archive.
+output=
+search=()
+inputs=()
+while (( $# )); do
+    input=$1; shift
+    if [[ $input == -L || $input == -l ]]; then
+        [[ -n ${1:-} && $1 != -* ]] || fail "missing argument for $input"
+        input+=$1; shift
+    fi
+    case $input in
+        -o)
+            [[ -z $output && ${1:-} == *.elf ]] || fail 'expected one -o OUTPUT.elf'
+            output=$1; shift ;;
+        -L*) search+=("${input#-L}") ;;
+        -l*)
+            [[ ${input#-l} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$ ]] || fail "invalid library name: $input"
+            inputs+=("$input") ;;
+        -*) fail "unsupported linker option: $input" ;;
+        *) inputs+=("$input") ;;
+    esac
+done
+[[ -n $output && ${#inputs[@]} -gt 0 ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]'
 [[ ! -e $output || -f $output ]] || fail "expected a file: $output"
 objects=()
 direct=()
 archives=()
-for input in "$@"; do
+for input in "${inputs[@]}"; do
+    if [[ $input == -l* ]]; then
+        name=lib${input#-l}.a
+        input=
+        for directory in "${search[@]}"; do
+            if [[ -f $directory/$name ]]; then
+                input=$directory/$name
+                break
+            fi
+        done
+        [[ -n $input ]] || fail "cannot find $name in explicit -L directories"
+    fi
     [[ -f $input ]] || fail "missing input: $input"
     [[ $input == /* ]] || input=$PWD/$input
     case $input in
         *.o|*.obj) direct+=("$input") ;;
-        *.a) archives+=("$input") ;;
+        *.a)
+            ar t "$input" >/dev/null || fail "expected a static archive: $input"
+            archives+=("$input") ;;
         *) fail "expected an object or static library: $input" ;;
     esac
     objects+=("$input")

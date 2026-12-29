@@ -17,7 +17,7 @@ Usage: dimension list
        dimension cc|c++ [--host] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] -o OUTPUT.elf INPUT.o|LIBRARY.a [...]
+       dimension vessel-link [--main NAME|--main-void] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
@@ -33,6 +33,7 @@ vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
 --input FILE supplies only the following program with a read-only snapshot as "input".
 vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
 vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.
+-lNAME selects libNAME.a only in the supplied -L directories, in order.
 The default entry is anomalous_main(void). For C and C++ use --main NAME
 for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).
 

@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-input cc-ndk cc-cmake cc-cmake-guest cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
+.PHONY: check kit languages document applications lambda c cc cc-gnu cc-integer cc-charconv cc-file cc-input cc-ndk cc-cmake cc-library-search cc-cmake-guest cc-hag-allocator cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup properties wiring c
 
 kit:
@@ -56,7 +56,9 @@ cc-file:
 cc-input: cc-file
 	python3 -B code/tests/console/loader.py
 	./code/tests/cc-input.sh
-cc-cmake:
+cc-library-search:
+	./code/tests/cc-library-search.sh
+cc-cmake: cc-library-search
 	./code/tests/cc-cmake.sh
 cc-hag-allocator:
 	./code/tests/hag-allocator.sh

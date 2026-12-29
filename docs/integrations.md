@@ -43,8 +43,12 @@ Use the same toolchain with your own `project(... LANGUAGES C CXX)`,
 Use a clean build directory for each generator and toolchain. The
 default build and Release are tested. Options outside the freestanding
 driver's supported set, including debug information, can fail the build.
-Link to actual target archives. Host library searches, shared libraries
-and arbitrary linker options are unsupported. An object supplied directly
+Prefer a CMake library target or the path of a target archive so the build
+system knows when to relink. For existing `-lNAME` builds, supply one or
+more `-L DIR` options. Dimension searches those directories for
+`libNAME.a` in the order listed. Either option can be joined or separate.
+No host paths are implicit. Shared libraries and arbitrary linker options
+are unsupported. An object supplied directly
 can define the entry point. Otherwise the linker searches the archives
 for the requested entry. If both C and C++ entries match, supply just
 one of them.
@@ -66,7 +70,15 @@ printf 'first word\nsecond line\n' > build/message
 ./dimension vessel-launch --sha256 "$disk" build/count.img --input build/message "$elf"
 ```
 
-Expect `2 lines, 4 words, 23 bytes`. Later launches need only the
+To repeat the same link by library name using the Ninja build above, run
+
+```sh
+./dimension vessel-link --main-void -o build/by-name.elf \
+    build/count/CMakeFiles/count.dir/main.cpp.obj -L build/count -lcounter
+cmp build/by-name.elf build/count/count.elf
+```
+
+The counter prints `2 lines, 4 words, 23 bytes`. Later launches need only the
 reviewed disk, digest, ELF, kit launcher and chosen file.
 
 Run `make cc-cmake` to check incremental builds and offline linking.

@@ -113,9 +113,11 @@ null pointer. The linker cannot infer a prototype from an object file.
 
 The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
 and the vessel memory map. The linker accepts C or C++ objects and
-static archives. The entry may live in an archive. It rejects unresolved
-calls, unsupported sections
-and an image larger than the OS budget. To boot the linked program, use
+static archives. The entry may live in an archive. Supply a path or use
+`-L build/libs -lcounter` to select `build/libs/libcounter.a`. See
+[ADR 0033](docs/adr/0033-explicit-archive-search.md) for search order.
+The linker rejects unresolved calls, unsupported sections and an image
+larger than the OS budget. To boot the linked program, use
 a [console-enabled OS checkout](docs/integrations.md#run-a-reviewed-console-elf).
 After reviewing your build, record its digest and run the exact ELF.
 
