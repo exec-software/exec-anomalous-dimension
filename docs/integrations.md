@@ -12,12 +12,19 @@ changes the installed SDK or grants an application permission to run.
 
 Set the standard compiler variables to the [Dimension driver](../dimension)
 with `--make` first. Use the installed Ny binding or set `ANOMALOUS_ROOT`
-as described below. This [counter](../code/examples/count/Makefile) uses
-Make's built-in C and C++ compile rules and GNU ar.
+as described below. The [counter](../code/examples/count/Makefile) uses
+Make's built-in C and C++ compile rules, GNU ar and dependency files.
+Use the [compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and the default Dimension headers. The single-command example below
+also needs a driver that supports `-g`.
+
+Make and CMake run commands in other directories. Use absolute paths
+for any `NIL_SDK`, `NILCC` or `ANOMALOUS_ROOT` overrides. Leave them
+unset to use the installed kit.
 
 ```sh
-mkdir -p build
-cp -R code/examples/count build/make-count
+mkdir -p build/make-count
+cp -R code/examples/count/. build/make-count/
 make -C build/make-count CC="'$PWD/dimension' cc --make" CXX="'$PWD/dimension' c++ --make"
 readelf -lW build/make-count/count
 ```
@@ -114,8 +121,9 @@ To repeat the same link by library name using the Ninja build above, run
 cmp build/by-name.elf build/count/count.elf
 ```
 
-The counter prints `2 lines, 4 words, 23 bytes`. Later launches need only the
-reviewed disk, digest, ELF, kit launcher and chosen file.
+The counter prints `2 lines, 4 words, 23 bytes`. For later launches, keep
+the reviewed disk, digest, ELF, kit launcher and chosen file. The host
+needs Bash, Python 3.8 or later and QEMU with x86-64 TCG support.
 
 Run `make cc-cmake` to check incremental builds and offline linking.
 This test uses both Ninja and GNU Make.
@@ -297,8 +305,8 @@ There is no host path lookup, device handle or writeback. See
 
 Read the optional snapshot with `getchar()`, `fread(..., stdin)` or
 `read(STDIN_FILENO, ...)`. They share a position. With no attachment,
-reads return EOF immediately. Open `"input"` separately when your
-application needs to distinguish a missing file from an empty one.
+`getchar` returns `EOF` and `fread` and `read` return zero. Open `"input"`
+separately to distinguish a missing file from an empty one.
 
 Both `stdout` and `stderr` write unbuffered records to the same guest
 console. The launcher returns both on its standard output in order.

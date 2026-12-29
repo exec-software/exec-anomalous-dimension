@@ -56,9 +56,11 @@ commands.
 
 On x86-64 Linux use Clang 18 or later, GNU binutils and an LLVM NIL SDK
 with the freestanding runtime archive. Check that `nilcc --help` lists
-`-ffunction-sections` and, for CMake, `-MD|-MMD`. Set `NIL_SDK` to that
-SDK or install it using the offline
-instructions above. To keep an older pinned SDK, set `NILCC` to the
+`-ffunction-sections`. The GNU Make and CMake examples also need
+`-MD|-MMD`. For `-g`, Debug, RelWithDebInfo and `make cc-make`, use
+[NIL dc334f5](https://github.com/exec-software/exec-nilf/commit/dc334f5eb192659fe1f47acced65f37f34d2f71d)
+or a compatible driver. Set `NIL_SDK` to that SDK or install it using
+the offline instructions above. To keep an older pinned SDK, set `NILCC` to the
 new driver executable. `NIL_CLANG` selects a Clang executable by path.
 
 ```sh
@@ -216,9 +218,10 @@ output. This path compiles its source without an Android runtime.
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap` and `optional::transform`. |
 
 One console call can send up to 511 bytes of NUL-free UTF-8 to a
-host that has granted the console right. Unsupported formats, oversized
-writes and refused calls return `EOF`. Use `snprintf` for a caller-owned
-buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
+host that has granted the console right. On failure, character, string
+and formatted output functions return `EOF`. A failed `fwrite` returns
+zero elements and sets the stream error. A failed `write` returns `-1`.
+Use `snprintf` for a caller-owned buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
 supported conversions and entry contracts.
 
 The [readings example](code/examples/readings.c) uses `strtol` with base
