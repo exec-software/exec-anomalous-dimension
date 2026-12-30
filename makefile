@@ -5,8 +5,8 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
-check: kit languages document applications admission cleanup covenant properties wiring reactor inventory portable-settings c
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network
+check: kit languages document applications admission cleanup covenant network properties wiring reactor inventory portable-settings c
 
 kit:
 	./code/tests/kit.sh
@@ -32,6 +32,8 @@ admission:
 	./code/tests/admission.sh
 cleanup:
 	./code/tests/cleanup.sh
+network:
+	./code/anomalous.network/tests/contract.sh
 covenant:
 	./code/tests/covenant.sh
 portable-settings:
@@ -75,6 +77,101 @@ lambda:
 	./code/tests/lambda.sh
 c:
 	./code/tests/c.sh
+cc:
+	./code/tests/cc.sh
+cc-gnu:
+	ANOMALOUS_TEST_GXX=1 ./code/tests/cc.sh
+cc-gnu-projects:
+	./code/tests/cc-gnu-projects.sh
+cc-integer:
+	./code/tests/cc-integer.sh
+cc-charconv:
+	./code/tests/cc-charconv.sh
+cc-file:
+	./code/tests/cc-file.sh
+cc-exit:
+	./code/tests/cc-exit-headers.sh
+	./code/tests/cc-exit.sh
+cc-exit-guest: cc-exit
+	./code/tests/cc-exit-guest.sh
+cc-assert:
+	./code/tests/cc-assert.sh
+cc-python-table:
+	./code/tests/cc-python-table.sh
+# Repeat the port comparisons with the GNU C++ atomic tests enabled.
+# CPython development files remain an opt-in dependency.
+cc-ports: export ANOMALOUS_TEST_GXX := 1
+cc-ports: cc-large cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+ifeq ($(ANOMALOUS_TEST_PYTHON),1)
+cc-ports: cc-python-table
+endif
+cc-streams:
+	./code/tests/cc-streams.sh
+cc-streams-guest: cc-streams
+	./code/tests/cc-streams-guest.sh
+cc-input: cc-file cc-streams
+	python3 -B code/tests/console/loader.py
+	./code/tests/cc-input.sh
+cc-data:
+	./code/tests/cc-data.sh
+cc-data-guest: cc-data
+	./code/tests/cc-data-guest.sh
+cc-large:
+	python3 -B code/tests/console/loader.py
+	./code/tests/cc-large.sh
+cc-string-view:
+	./code/tests/cc-string-view.sh
+cc-vector:
+	./code/tests/cc-vector.sh
+cc-sort:
+	./code/tests/cc-sort.sh
+cc-sort-guest: cc-sort
+	./code/tests/cc-sort-guest.sh
+cc-make:
+	./code/tests/cc-make.sh
+cc-debug:
+	./code/tests/cc-debug.sh
+cc-library-search:
+	./code/tests/cc-library-search.sh
+cc-cmake: cc-library-search
+	./code/tests/cc-cmake.sh
+cc-hag-words:
+	./code/tests/hag-words.sh
+cc-hag-registry:
+	./code/tests/hag-registry.sh
+cc-hag-allocator:
+	./code/tests/hag-allocator.sh
+cc-hag-standalone:
+	./code/tests/hag-standalone.sh
+cc-cmake-guest: cc-cmake cc-ndk
+	./code/tests/cc-cmake-guest.sh
+cc-ndk:
+	./code/tests/cc-ndk.sh
+cc-hag-snapshot:
+	./code/tests/hag-snapshot.sh
+cc-loader:
+	python3 -B code/tests/console/loader.py
+	./code/tests/cc-loader.sh
+
+cc-console:
+	python3 -B code/tests/console/transcript.py
+	./code/tests/cc-console.sh
+cc-hag-vessel:
+	./code/tests/hag/boot.sh
+cc-hag:
+	./code/tests/hag.sh
+cc-vessel:
+	./code/tests/cc_vessel.sh
+darwin:
+	./code/tests/darwin.sh
+darwin-guest:
+	./code/tests/darwin.sh --guest
+darwin-dynamic-guest:
+	./code/tests/darwin.sh --dynamic-guest
+darwin-startup-guest:
+	./code/tests/darwin.sh --startup-guest
+darwin-discovery-guest:
+	./code/tests/darwin.sh --discovery-guest
 vessel:
 	./code/tests/vessel.sh
 

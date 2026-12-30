@@ -1,0 +1,61 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_CSTDDEF
+#define ANOMALOUS_FREESTANDING_CSTDDEF
+
+#include <stddef.h>
+
+namespace std {
+    using ::size_t;
+    using ::ptrdiff_t;
+    using ::max_align_t;
+    using nullptr_t = decltype(nullptr);
+
+#if __cplusplus >= 201703L
+    enum class byte : unsigned char {};
+#define __cpp_lib_byte 201603L
+
+    template<bool> struct __anomalous_integral {};
+    template<> struct __anomalous_integral<true> { using type = int; };
+
+    // Use Clang's intrinsic to constrain the integer argument without
+    // depending on a hosted implementation of <type_traits>.
+    template<class T, typename __anomalous_integral<__is_integral(T)>::type = 0>
+    constexpr T to_integer(byte value) noexcept {
+        return static_cast<T>(value);
+    }
+
+    template<class T, typename __anomalous_integral<__is_integral(T)>::type = 0>
+    constexpr byte operator<<(byte value, T shift) noexcept {
+        return static_cast<byte>(static_cast<unsigned>(value) << shift);
+    }
+    template<class T, typename __anomalous_integral<__is_integral(T)>::type = 0>
+    constexpr byte operator>>(byte value, T shift) noexcept {
+        return static_cast<byte>(static_cast<unsigned>(value) >> shift);
+    }
+    template<class T, typename __anomalous_integral<__is_integral(T)>::type = 0>
+    constexpr byte &operator<<=(byte &value, T shift) noexcept {
+        return value = value << shift;
+    }
+    template<class T, typename __anomalous_integral<__is_integral(T)>::type = 0>
+    constexpr byte &operator>>=(byte &value, T shift) noexcept {
+        return value = value >> shift;
+    }
+    constexpr byte operator|(byte a, byte b) noexcept {
+        return static_cast<byte>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
+    }
+    constexpr byte operator&(byte a, byte b) noexcept {
+        return static_cast<byte>(static_cast<unsigned>(a) & static_cast<unsigned>(b));
+    }
+    constexpr byte operator^(byte a, byte b) noexcept {
+        return static_cast<byte>(static_cast<unsigned>(a) ^ static_cast<unsigned>(b));
+    }
+    constexpr byte operator~(byte value) noexcept {
+        return static_cast<byte>(~static_cast<unsigned>(value));
+    }
+    constexpr byte &operator|=(byte &a, byte b) noexcept { return a = a | b; }
+    constexpr byte &operator&=(byte &a, byte b) noexcept { return a = a & b; }
+    constexpr byte &operator^=(byte &a, byte b) noexcept { return a = a ^ b; }
+#endif
+}
+#endif

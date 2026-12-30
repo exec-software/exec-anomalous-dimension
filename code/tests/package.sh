@@ -27,9 +27,9 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement,0017-covenant-approval,0018-desk-reordering,0019-optional-website-profiles,0020-lambda-catalogue-imports}.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement,0017-covenant-approval,0018-desk-reordering,0019-optional-website-profiles,0020-lambda-catalogue-imports,0021-vessel-storage-reuse,0022-c-entry-and-console,0023-hag-info-vessel,0024-console-vessel,0025-clang-vessel-builds,0026-vessel-standard-library,0027-post-boot-console,0028-integer-conversions,0029-launch-input,0030-integer-ranges,0031-descriptor-output,0032-cmake-vessel-builds,0033-explicit-archive-search,0034-host-debug-companions,0035-standard-streams,0036-hag-driver-registry,0037-gnu-make-driver,0038-large-console-layout,0039-gnu-string-view,0040-sort-and-search,0041-gnu-vector,0042-gnu-project-headers,0043-program-termination,0044-hag-standalone-allocator,0045-initialized-state,0046-integer-atomics,0047-assertions,0048-cpython-table,0049-cpython-objects,0050-network-observations,0051-darwin-c-interop,0052-darwin-c-guest,0053-darwin-dynamic-guest,0054-darwin-startup-guest,0055-darwin-discovery-guest}.md \
         docs/{integrations,djinn,roadmap}.md scripts/djinn.sh djinn.anomalous-dimension.nildata code/readme.md \
-        code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,palette.ny,inventory.ny,nilbuild.sh} code/bridges/{lambda,placement}.ny \
+        code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,palette.ny,inventory.ny,entry.ny,main.c,anomalous.cmake,cc-make.sh,vessel-profile.sh,vessel-debug.ld,vessel-link.sh,vessel-data.S,vessel_data.py,vessel_run.py,vessel_loader.py,vessel-library.sh,nilbuild.sh} code/bridges/{lambda,placement}.ny \
         code/tests/{inventory.ny,inventory.sh,fission_inventory.sh,program_inventory.ny,program_inventory.nildata,program_inventory.sh} code/examples/fission_inventory.ny \
         code/tests/uniscreen.{ny,py,sh} code/tests/{reactor.ny,reactor.sh,oculus_reactor.ny,oculus_reactor.sh,photon_placement.ny,photon_placement.sh,fission_placement.ny,fission_placement.sh} \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
@@ -38,9 +38,18 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
-        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
-        code/tests/{backend,bootstrap,c,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
+        code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
+        code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        code/tests/python-table/{Python.h,probe.c,objects.c} code/tests/data/{state.c,main.cpp} code/tests/exit/{contexts.c,handlers.c,destructors.cpp} \
+        code/tests/{alloc.c,alloc.cpp,view-bounds.cpp,vector.cpp,vector-failure.cpp,sort.c,sort.cpp,sort-reference.c,large.c,integer.c,integer.cpp,integer-reference.c,file.c,file.cpp,streams.c,streams.cpp,ctype.c,ctype.cpp,charconv.cpp,charconv-reference.cpp,strings.c,strings.cpp,stdio.c,write.c,console.c,stdbit.c,exhaust.cpp} \
+        code/examples/count/{CMakeLists.txt,Makefile,counter.c,counter.h,main.cpp} \
+        code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny,vessel.cpp,samples.cpp,log-summary.cpp,percentiles.cpp,rank.c,storage.c,readings.c,lines.c,inspect.cpp,total.cpp,compare.c,compare.cpp} \
+        code/tests/hag/registry/{CMakeLists.txt,main.cpp,include/hag/core/instance.h} \
+        code/tests/hag/{words/CMakeLists.txt,words/main.cpp,allocator/CMakeLists.txt,allocator/main.c,info/CMakeLists.txt} \
+        code/tests/hag/{standalone/alignment.patch,boot.sh,linux.S,platform.c,snapshot.c,capture.py,verify.py,vessel.patch} code/tests/{hag,hag-snapshot,hag-allocator,hag-standalone,hag-registry,hag-words}.sh \
+        code/tests/console/{limits.c,transcript.py,loader.py,input_rejections.py} code/tests/{backend,bootstrap,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-exit,cc-exit-headers,cc-exit-guest,cc-data,cc-data-guest,cc-assert,cc-python-table,cc-streams,cc-streams-guest,cc-input,cc-ndk,cc-make,cc-large,cc-string-view,cc-vector,cc-gnu-projects,cc-sort,cc-sort-guest,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
+        code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
         code/anomalous.html.profile/tests/{consumer.ny,consumer.matrix,consumer.sh,browser.ny,browser.sh,loopback.py} \
@@ -48,6 +57,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/anomalous.html/examples/{local.matrix,status.nyhtml} \
         code/anomalous.html/tests/{browser.ny,browser.sh,consumer.ny,consumer.matrix,consumer.sh,contract.sh,loopback.py} \
         code/tests/hivemind.sh code/tests/hivemind/{main.ny,author.py,review.hvb} \
+        code/interop/darwin/{open.h,reach.nildata,dynamic-reach.nildata,startup-reach.nildata,discovery-reach.nildata,readme.md} code/tests/darwin.{c,sh} code/tests/darwin_discovery.c \
         code/anomalous.rite/vessel.h
     while read -r unit pin profile extra || [[ -n $unit ]]; do
         [[ $unit =~ ^anomalous\.[a-z][a-z0-9_]*$ && -n $pin && ( -z $profile || $profile == hosted ) && -z $extra ]] || fail "invalid catalog"

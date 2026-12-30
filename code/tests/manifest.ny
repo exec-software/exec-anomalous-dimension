@@ -52,6 +52,8 @@ fn main() -> i32
     invalid(source, "item is \"ny\"", "item is \"rust\"")
     invalid(source, "item is \"c\"", "item is \"other\"")
     invalid(source, "item is \"c\"", "comment is \"invalid in an array\"")
+    invalid(source, "item is \"c++\"", "item is \"c+\"")
+    invalid(source, "item is \"c\"", "")
     writeln("Manifest validation, reflection and close passed")
     return 0
 end fn

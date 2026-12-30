@@ -4,16 +4,29 @@ SPDX-License-Identifier: MIT -->
 # Anomalous Dimension
 
 Dimension is the application development kit for
-[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix and
-C developers can use named operations and interpret permission decisions
+[Anomalous](https://github.com/exec-software/exec-anomalous). Ny, Matrix, C and
+C++ developers can use named operations and interpret permission decisions
 without hard-coding kernel operation numbers or binary layouts. Each
 **dimension** groups related interfaces, a manifest and a guide. The
 manifest distinguishes tested operations from specifications.
 
-**Status · v1-rc.1 · pre-alpha OS.** The local examples run on Linux.
+**Status · v1-rc.1 · pre-alpha OS.** The compiler runs on Linux.
+[Build C and C++](#build-c-and-c-for-anomalous) for a freestanding x86-64
+vessel or a hosted executable.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
-(supervised service) under QEMU. The OS currently admits that specific
-fixture. There is no general application installer or production host.
+(supervised service) under QEMU. The [console profile](docs/integrations.md#run-a-reviewed-console-elf)
+runs reviewed C and C++ programs, including the original HAG Info C
+utility, with console and exit rights.
+The [portability roadmap](docs/roadmap.md#production-cross-porting) tracks
+the remaining C and C++ work and the first CPython compatibility test.
+
+The Darwin C11 consumer exercises three
+calls with a static archive, one dynamic library and two dynamic
+libraries that initialize in dependency order. One disk also runs two
+separately supplied Darwin programs at different addresses. The second
+program relies on the loader to discover an indirect dependency.
+These tests cover specific programs. There is no general application
+installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
@@ -22,8 +35,9 @@ fixture. There is no general application installer or production host.
 Use an x86-64 Linux [NIL Framework](https://github.com/exec-software/exec-nilf)
 SDK containing `nilcompiler`, `nilinterpreter`, `nilassembler`, `nilbuild` and
 `nilstd`. An Anomalous checkout with a populated `runtime/` also supplies this
-SDK. The kit was tested with the clean SDK built at NIL Framework
-revision `167ae3a`. With Bash 5, GNU coreutils and jq, run these commands
+SDK for Ny and Matrix. The C and C++ commands require the newer
+`nilcc` driver, tested at NIL Framework revision `dc334f5`.
+With Bash 5, GNU coreutils and jq, run these commands
 from the kit root.
 
 ```sh
@@ -53,6 +67,277 @@ command printed by setup, then rerun `./setup.sh --offline`. Existing
 `.execute/runtime/exec-nil-framework` checkouts still work. Setup leaves
 both layouts in place. See [ADR 0015](docs/adr/0015-nil-source-units.md)
 for the source layout, SDK selection and compatibility checks.
+
+## Build C and C++ for Anomalous
+
+On x86-64 Linux use Clang 18 or later, GNU binutils and an LLVM NIL SDK
+with the freestanding runtime archive. Check that `nilcc --help` lists
+`-ffunction-sections`. The GNU Make and CMake examples also need
+`-MD|-MMD`. For `-g`, Debug, RelWithDebInfo and `make cc-make`, use
+[NIL dc334f5](https://github.com/exec-software/exec-nilf/commit/dc334f5eb192659fe1f47acced65f37f34d2f71d)
+or a compatible driver. Set `NIL_SDK` to that SDK or install it using
+the offline instructions above. To keep an older pinned SDK, set `NILCC` to the
+new driver executable. `NIL_CLANG` selects a Clang executable by path.
+
+```sh
+mkdir -p build
+./dimension cc -c code/examples/compare.c -o build/compare.o
+./dimension c++ -c code/examples/compare.cpp -o build/bytes.o
+./dimension c++ -S -emit-llvm code/examples/compare.cpp -o build/bytes.ll
+```
+
+These are freestanding x86-64 builds. C23 and C++23 are the defaults.
+Use `-std=c11` or `-std=c++20` for older source, and `-fsyntax-only` for
+diagnostics. Supply `-o FILE` or `-o -` for `-c` and `-S`. An unsuccessful
+freestanding build preserves the previous output. Clang 18 also accepts
+`-std=c++26` for experimental language features. Library support depends
+on the selected headers and runtime.
+
+Use `<assert.h>` or `<cassert>` for runtime checks. Failed assertions
+report the source location, function and expression to the console
+before aborting. Define `NDEBUG` to disable evaluation. See
+[assertion behavior](docs/adr/0047-assertions.md).
+
+The C and C++ examples above exchange a bounded byte count
+through C linkage. They are components of the [guest test](docs/adr/0025-clang-vessel-builds.md).
+
+For [GNU Make projects](docs/integrations.md#use-gnu-make-in-a-c-or-c-project),
+set `CC` to the kit's `dimension cc --make` and `CXX` to
+`dimension c++ --make`. Supply an absolute path to `dimension` when
+the project builds from another directory. To compile and link the
+[line filter](code/examples/lines.c) with a single command, run
+`./dimension cc --make code/examples/lines.c -o build/lines.elf`
+with the installed binding or `ANOMALOUS_ROOT` set.
+
+For CMake projects, use the [CMake toolchain](docs/integrations.md#build-an-application-with-cmake).
+The [word counter](code/examples/count) links a C static library to a
+C++23 `main()`. After installing the pinned entry once, you can compile
+and link without an OS checkout.
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
+cmake -G Ninja --toolchain "$PWD/code/kit/anomalous.cmake" -S code/examples/count -B build/count
+cmake --build build/count
+```
+
+Debug and RelWithDebInfo builds keep source information beside the
+guest ELF. Use [`vessel-addr2line`](docs/integrations.md#resolve-native-addresses)
+to resolve an address to a C or C++ source location on the host.
+
+To use the native entry, implement `int32_t anomalous_main(void)` once.
+Include [vessel.h](code/anomalous.rite/vessel.h) before the definition
+so C++ uses C linkage. Both direct and CMake links use the installed
+binding when `ANOMALOUS_ROOT` is unset. Set it to a trusted, assembled
+Anomalous checkout to use its Ny vessel sources directly.
+
+```sh
+./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
+./dimension vessel-link -o build/vessel.elf build/vessel.o
+readelf -lW build/vessel.elf
+```
+
+For existing C and C++ programs, select the signature already in the source.
+`--main-void` calls `int main(void)`. For `int main(int, char **)`, use
+`--main NAME`. The program receives one writable name and a terminating
+null pointer. The linker cannot infer a prototype from an object file.
+
+```sh
+./dimension cc -c code/examples/hello.c -o build/hello.o
+./dimension vessel-link --main-void -o build/hello.elf build/hello.o
+```
+
+The static ELF uses the OS entry, a Ny bridge, NIL's freestanding archive
+and the vessel memory map. The linker accepts C or C++ objects and
+static archives. The entry may live in an archive. Supply a path or use
+`-L build/libs -lcounter` to select `build/libs/libcounter.a`. See
+[ADR 0033](docs/adr/0033-explicit-archive-search.md) for search order.
+The linker rejects unresolved calls, unsupported sections and an image
+larger than the OS budget. To boot the linked program, use
+a [console-enabled OS checkout](docs/integrations.md#run-a-reviewed-console-elf).
+After reviewing your build, record its digest and run the exact ELF.
+
+```sh
+approved=$(sha256sum < build/hello.elf | cut -d' ' -f1)
+./dimension vessel-run --sha256 "$approved" build/hello.elf
+```
+
+The command prints `Hello from Anomalous Dimension!` after the OS has
+released the task. A program may exit silently or make up to 15 writes
+of 511 UTF-8 bytes each. See [ADR 0024](docs/adr/0024-console-vessel.md)
+for the grant, exit status and failure behavior.
+
+For a Linux executable use `--host` first. That selects the local C and C++
+libraries. For example, run the included console program with these commands.
+
+```sh
+./dimension cc --host code/examples/hello.c -o build/hello-c
+./build/hello-c
+```
+
+If you already have a reviewed console disk, use the **disk** digest with
+`./dimension vessel-replay --sha256 "$DISK_SHA256" program.img`.
+[Replay](docs/integrations.md#replay-a-reviewed-console-disk) needs only
+Bash, Python 3 and QEMU on x86-64 Linux.
+
+### Launch several programs in one boot
+
+Use [the post-boot loader](docs/integrations.md#launch-programs-after-boot)
+to approve up to eight different ELFs together. After the kernel starts,
+`vessel-launch` delivers your selection in order. You can repeat programs
+and change the order without rebuilding the disk. Every task gets a fresh
+address space. The command releases output only after the last task has
+exited and the kernel has accounted for all memory.
+
+For larger ports, pass `--large` at link time. This selects the
+[large console layout](docs/integrations.md#link-a-larger-program)
+with 32 KiB for code and constants, 8 KiB of writable state and a 16 KiB
+arena. Both layouts can run on the same post-boot disk.
+
+C globals and C++ `constinit` objects can start with nonzero values,
+including pointers to tables and functions. Each launch restores its own
+copy. The initializer and its padding count toward both the code and state
+limits. See [initialized state](docs/integrations.md#initialize-writable-state)
+for examples, including the optional GNU integer atomic checks.
+
+### Read a launch snapshot
+
+Pass `--input FILE` before the program that should receive it. Read
+`stdin` directly or open `"input"` with mode `"rb"` from C or C++.
+The [line filter](code/examples/lines.c) uses `getchar`, `fprintf` and
+`fputs` without a platform-specific filename. Both output streams share
+one console. See [standard streams](docs/integrations.md#use-standard-streams). The [C++ example](code/examples/inspect.cpp)
+counts bytes and sums their values. A second launch can use a different
+file or omit it entirely. Each attachment is a private copy of up to
+64 KiB. See [the commands and OS revision](docs/integrations.md#supply-a-file-to-one-launch).
+
+The [total example](code/examples/total.cpp) reads signed decimal integers
+from a document of up to 256 bytes. It uses `std::isspace` to separate
+fields and `std::from_chars` to parse them without a trailing NUL. It
+formats the 64-bit sum with `std::to_chars`. Either C++ header profile works.
+
+### Existing C programs
+
+Use `make cc-hag` to compile the original HAG Info C utility and compare
+the output with a hosted build. Run `make cc-hag-vessel` to boot its
+ELF under the [dedicated OS test profile](docs/adr/0023-hag-info-vessel.md).
+With `make cc-hag-snapshot`, the same C source reports a captured PCI
+vendor and device from a file supplied at launch.
+The [HAG registry test](docs/integrations.md#cross-compile-the-hag-driver-registry)
+links the original C driver selector with a C++ frontend. It reads
+a six-byte record from standard input and scores test callbacks.
+The [word-frequency tool](code/tests/hag/words/main.cpp) combines
+the original HAG C allocator with a C++23 reader. Run
+`make cc-hag-words` to compare its output with the hosted program.
+Run [the standalone allocator regression](docs/integrations.md#run-the-standalone-hag-allocator-regression)
+to compare successful allocation and a nested error exit with Linux.
+Linux A2E can also select this compiler
+for its C delivery guest. See the [integration guide](docs/integrations.md#compile-an-existing-c-application)
+for checkouts, commands and the limits of each test.
+
+The [NDK sample](docs/integrations.md#compile-the-ndk-example-as-native-c)
+also builds unchanged as native Anomalous C. It calls `write` on standard
+output. This path compiles its source without an Android runtime.
+
+### Library coverage
+
+| Environment | Tested facilities |
+| --- | --- |
+| Host | Installed libc and C++ library, including ranges, vectors and C++23 `string_view::contains`. |
+| Freestanding C | Clang resource headers, checked arithmetic, all 14 C23 `<stdbit.h>` operations, 22 string and memory functions, and allocation with resizing and reuse. |
+| Sorting and search | [`qsort` and `bsearch`](docs/adr/0040-sort-and-search.md) for arbitrary record widths in C and both C++ header profiles. |
+| Integer parsing | C23 binary, octal, decimal and hexadecimal input, end pointers and range errors. Both C++ header profiles expose the same seven conversions in `std`. |
+| Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
+| C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
+| Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
+| [Program termination](docs/adr/0043-program-termination.md) | `exit`, `quick_exit`, `_Exit`, `abort`, `EXIT_SUCCESS` and `EXIT_FAILURE`. Each task can register 32 normal and 32 quick handlers. |
+| Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
+| Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
+| Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
+| Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
+
+One console call can send up to 511 bytes of NUL-free UTF-8 to a
+host that has granted the console right. On failure, character, string
+and formatted output functions return `EOF`. A failed `fwrite` returns
+zero elements and sets the stream error. A failed `write` returns `-1`.
+Use `snprintf` for a caller-owned buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
+supported conversions and entry contracts.
+
+Include `<stdlib.h>` in C or `<cstdlib>` in C++. Returning from the entry
+or calling `exit` runs `atexit` handlers in reverse registration order.
+`quick_exit` runs only `at_quick_exit` handlers. `_Exit` skips all handlers.
+Return from `main` for normal C++ automatic destruction. The transcript
+records the full signed status. The shell receives its low eight bits.
+
+The [readings example](code/examples/readings.c) uses `strtol` with base
+zero and checked addition to total four fields. It prints `Total = 42`.
+For a checked conversion, clear `errno` first, check that the end pointer
+advanced and handle `ERANGE` before using the value. Each new task starts
+with its own zeroed error cell. See [ADR 0028](docs/adr/0028-integer-conversions.md).
+
+```sh
+./dimension cc -c code/examples/readings.c -o build/readings.o
+./dimension vessel-link --main-void -o build/readings.elf build/readings.o
+```
+
+**Ny, C and C++ share a 4 KiB arena by default or 16 KiB with `--large`.**
+A call to `free` or `delete`
+makes the released slots available to subsequent C and C++ allocations.
+Ny keeps its own live objects until the context ends. Requests use 16-byte
+slots, so fragmentation and alignment can limit the largest available
+block. On exhaustion, C allocation and `new (std::nothrow)` return null.
+Ordinary `new` invokes the NIL failure hook.
+
+The [C storage example](code/examples/storage.c) copies a fixed-width
+reading with `strndup`, grows the string with `realloc` and frees it
+after use. Keep the original pointer until a nonzero resize succeeds.
+The example repeats 320 times in one context. Run `make cc` to execute
+it under the Linux test entry, or link its vessel image with the OS checkout.
+
+```sh
+./dimension cc -c code/examples/storage.c -o build/storage.o
+./dimension vessel-link -o build/storage.elf build/storage.o
+```
+
+To use selected GNU headers from a matching Ubuntu installation, pass
+`--libstdc++` first. The kit uses `g++` to locate headers and Clang to
+compile the program. Try the [trimmed sum example](code/examples/samples.cpp).
+
+```sh
+./dimension c++ --libstdc++ -c code/examples/samples.cpp -o build/samples.o
+./dimension vessel-link -o build/samples.elf build/samples.o
+make cc-gnu
+```
+
+The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-views)
+uses the same profile and the large layout. Run `make cc-string-view`
+with the matching OS checkout to test it. The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
+sorts up to 4,096 readings in a vector. Run `make cc-vector` to test it.
+
+For a custom header installation, set both variables below. They select
+the GNU profile for all freestanding C++ compilations in that environment.
+
+```sh
+export ANOMALOUS_GXX_INCLUDE=/usr/include/c++/13
+export ANOMALOUS_GXX_CONFIG=/usr/include/x86_64-linux-gnu/c++/13
+make cc
+unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
+```
+
+The GNU profile adapts temporary header copies for the vessel's
+register rules and [allocation functions](docs/adr/0041-gnu-vector.md).
+It disables the Linux wide-character dependency for
+[GNU string views](docs/adr/0039-gnu-string-view.md). It leaves the
+installed library untouched. Both profiles use the kit's `<cstdio>`,
+integer `<charconv>` and `<cstdlib>` operations. Use
+`c++ --make --libstdc++` or configure CMake with
+`-DANOMALOUS_GNU_HEADERS=ON` to select the
+[combined headers](docs/adr/0042-gnu-project-headers.md).
+The kit does not provide hosted I/O, exceptions, RTTI or the full C
+and C++ standard libraries. See
+[ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
+and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation
+rules and QEMU checks.
 
 ## Try a permission check
 
@@ -114,7 +399,7 @@ operations exercised by the [QEMU fixture](docs/adr/0003-vessel-links.md),
 including `port_declare`, `endpoint_send` and `endpoint_receive`. The
 [warrant manifest](code/anomalous.warrant/dimension.nildata) records the
 limits of local checks. See [Choose a dimension](#choose-a-dimension) for
-Matrix and C support and the other modules.
+Matrix, C and C++ support and the other modules.
 
 ## Build a package for Reactor
 
@@ -192,6 +477,11 @@ the reviewed plan digest, the live environment generation and a person
 present. Run `make covenant` to check the decisions without changing an
 installation.
 
+For [network observations](code/anomalous.network/readme.md), approve
+a device report, an IPv4 lease or one ordered firewall report separately.
+Run `make network` to check real boot records offline. The host selects
+the observation. No socket or policy change is available through this API.
+
 The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
 lets a shell search action titles and keywords, show disabled commands
 and validate shortcut changes together. Resolve the enabled ID on the
@@ -244,6 +534,8 @@ mkdir -p "$project/code/examples"
 cp code/examples/workbench.ny code/examples/studio.nildata "$project/code/examples/"
 cp code/examples/nil.project.nildata "$project/"
 ./dimension stage "$project/dimensions" anomalous.application anomalous.desk anomalous.settings
+source code/kit/nilbuild.sh
+dimension_nilbuild_options "$NIL_SDK"
 (
     source code/kit/nilbuild.sh
     dimension_nilbuild_options "$NIL_SDK"
@@ -279,13 +571,14 @@ desktop and language checks.
 | [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select, reorder or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
+| [anomalous.network](code/anomalous.network/readme.md) | Read a captured device, address or firewall report under a one-use approval | Ny and Matrix · trusted host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
-| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11 · local |
+| [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11, C++20 · local |
 | [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |
-| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 · checked callback adapter |
+| [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 and C++20 · checked callback adapter |
 
 The optional [anomalous.html](code/anomalous.html/readme.md) source preview
 can open explicit HTTP and HTTPS addresses through `load_web`. It
@@ -297,6 +590,18 @@ Its dependencies are outside the pinned catalog. Inspect the contract with
 For persistent website data, request
 [anomalous.html.profile](code/anomalous.html.profile/readme.md). It includes
 the base HTML module and needs a profile-capable SDK and provider.
+
+For the x86-64 guest, the [Darwin C declarations](code/interop/darwin/readme.md)
+cover `write`, `__error` and `_exit`. The kit's C11 consumer sees −1 and
+errno 9 after an invalid write, writes ten bytes to stdout with errno
+still 9 and exits with status zero. Run `make darwin` to check the object
+without a vendor SDK. [Boot the same consumer](code/interop/darwin/readme.md#boot-the-c-consumer)
+with `make darwin-guest` for a static link, `make darwin-dynamic-guest`
+for one dynamic library or `make darwin-startup-guest` for two libraries
+with a rebased pointer and ordered initializers. Run
+[`make darwin-discovery-guest`](code/interop/darwin/readme.md#two-external-programs-on-one-disk)
+to boot both the original consumer and a second program that imports
+only `write` and `_exit`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

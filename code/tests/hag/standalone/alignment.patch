@@ -1,0 +1,37 @@
+--- a/legacy/tests/test_allocator_standalone.c
++++ b/legacy/tests/test_allocator_standalone.c
+@@ -75,11 +75,15 @@
+-    /* Typed stores allow UBSan to check payload-start and stride alignment. */
++    /* Preserve the size and alignment of the original typed stores. */
++    _Static_assert(sizeof(__int128) == sizeof(long double), "probe size");
++    _Static_assert(_Alignof(__int128) == _Alignof(long double), "probe alignment");
+     CHECK(hagSlabInit(&slab, sizeof(long double), 2) == 0);
+-    long double* first = (long double*)hagSlabAlloc(&slab);
+-    long double* second = (long double*)hagSlabAlloc(&slab);
++    void* first = hagSlabAlloc(&slab);
++    void* second = hagSlabAlloc(&slab);
+     CHECK(first != NULL && second != NULL && first != second);
+-    *first = 1.25L;
+-    *second = 2.5L;
+-    CHECK(*first == 1.25L && *second == 2.5L);
++    CHECK((uintptr_t)first % _Alignof(long double) == 0);
++    CHECK((uintptr_t)second % _Alignof(long double) == 0);
++    *(volatile __int128*)first = 125;
++    *(volatile __int128*)second = -250;
++    CHECK(*(volatile __int128*)first == 125 && *(volatile __int128*)second == -250);
+     hagSlabFree(&slab, first);
+     hagSlabFree(&slab, second);
+     hagSlabDestroy(&slab);
+@@ -137,8 +141,9 @@
+     CHECK(hagArenaInit(&arena, 4 * sizeof(long double) + 1) == 0);
+     CHECK(hagArenaAlloc(&arena, 1) != NULL);
+-    long double* aligned = (long double*)hagArenaAlloc(&arena, sizeof(long double));
++    void* aligned = hagArenaAlloc(&arena, sizeof(long double));
+     CHECK(aligned != NULL);
+-    *aligned = 3.75L;
+-    CHECK(*aligned == 3.75L);
++    CHECK((uintptr_t)aligned % _Alignof(long double) == 0);
++    *(volatile __int128*)aligned = -375;
++    CHECK(*(volatile __int128*)aligned == -375);
+     hagArenaDestroy(&arena);
+ }

@@ -1,0 +1,53 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Freestanding vessel allocation and caller-owned placement storage.
+// Use std::nothrow to handle exhaustion. Ordinary new reports a NIL failure.
+#ifndef ANOMALOUS_FREESTANDING_NEW
+#define ANOMALOUS_FREESTANDING_NEW
+
+#include <stddef.h>
+
+extern "C++" {
+namespace std {
+    using ::size_t;
+    enum class align_val_t : size_t {};
+    struct nothrow_t {
+        explicit nothrow_t() = default;
+    };
+    extern const nothrow_t nothrow;
+}
+
+[[nodiscard]] void *operator new(std::size_t);
+[[nodiscard]] void *operator new[](std::size_t);
+[[nodiscard]] void *operator new(std::size_t, const std::nothrow_t &) noexcept;
+[[nodiscard]] void *operator new[](std::size_t, const std::nothrow_t &) noexcept;
+[[nodiscard]] void *operator new(std::size_t, std::align_val_t);
+[[nodiscard]] void *operator new[](std::size_t, std::align_val_t);
+[[nodiscard]] void *operator new(std::size_t, std::align_val_t, const std::nothrow_t &) noexcept;
+[[nodiscard]] void *operator new[](std::size_t, std::align_val_t, const std::nothrow_t &) noexcept;
+
+void operator delete(void *) noexcept;
+void operator delete[](void *) noexcept;
+void operator delete(void *, std::size_t) noexcept;
+void operator delete[](void *, std::size_t) noexcept;
+void operator delete(void *, const std::nothrow_t &) noexcept;
+void operator delete[](void *, const std::nothrow_t &) noexcept;
+void operator delete(void *, std::align_val_t) noexcept;
+void operator delete[](void *, std::align_val_t) noexcept;
+void operator delete(void *, std::size_t, std::align_val_t) noexcept;
+void operator delete[](void *, std::size_t, std::align_val_t) noexcept;
+void operator delete(void *, std::align_val_t, const std::nothrow_t &) noexcept;
+void operator delete[](void *, std::align_val_t, const std::nothrow_t &) noexcept;
+
+[[nodiscard]] inline void *operator new(std::size_t, void *storage) noexcept {
+    return storage;
+}
+
+[[nodiscard]] inline void *operator new[](std::size_t, void *storage) noexcept {
+    return storage;
+}
+
+inline void operator delete(void *, void *) noexcept {}
+inline void operator delete[](void *, void *) noexcept {}
+}
+#endif

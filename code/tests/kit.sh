@@ -25,10 +25,77 @@ diff -u "$work/expected" "$work/rite.json"
 [[ $(./dimension reach anomalous.rite session_input_read) == proven ]]
 [[ $(./dimension reach anomalous.desk move_desk) == proven ]]
 [[ $(./dimension reach anomalous.desk remove_desk) == proven ]]
+for name in network_device_read network_address_read firewall_policy_read network_read_issue network_read_consume; do
+    [[ $(./dimension reach anomalous.network "$name") == proven ]]
+done
 for name in port_declare endpoint_send endpoint_receive; do
     [[ $(./dimension reach anomalous.rite "$name") == proven ]]
 done
 [[ $(./dimension reach anomalous.rite input_read) == specified ]]
+# C-only declarations have a separate reach record. Its names do not
+# become operations on the native vessel host.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/reach.nildata > "$work/darwin.json"
+jq -e --arg header "$(sha256sum code/interop/darwin/open.h | cut -d' ' -f1)" \
+      --arg source "$(sha256sum code/tests/darwin.c | cut -d' ' -f1)" '
+    .target == "x86_64-apple-macos11" and .linkage == "static" and .threads == 1 and
+    .reach.proven == ["write", "__error", "_exit"] and .reach.specified == [] and
+    .evidence.header_sha256 == $header and .evidence.source_sha256 == $source and
+    (.evidence.object_sha256 | test("^[0-9a-f]{64}$")) and
+    (.evidence.image_sha256 | test("^[0-9a-f]{64}$"))
+' "$work/darwin.json" >/dev/null
+# The dynamic profile reuses the exact source and object. Its executable
+# and single dependency have separate identities from the static proof.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/dynamic-reach.nildata > "$work/dynamic.json"
+jq -e --slurpfile original "$work/darwin.json" '
+    $original[0] as $static |
+    .target == $static.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == "12.0" and .install_name == "@rpath/libanomalous_darwin.dylib" and
+    .reach.proven == $static.reach.proven and .reach.specified == [] and
+    .evidence.header_sha256 == $static.evidence.header_sha256 and
+    .evidence.source_sha256 == $static.evidence.source_sha256 and
+    .evidence.object_sha256 == $static.evidence.object_sha256 and
+    (.evidence.image_sha256 | test("^[0-9a-f]{64}$")) and
+    (.evidence.library_sha256 | test("^[0-9a-f]{64}$")) and
+    ([$static.evidence.image_sha256, .evidence.image_sha256, .evidence.library_sha256] | unique | length == 3)
+' "$work/dynamic.json" >/dev/null
+# The startup client keeps the same C inputs. Its first dependency
+# imports from the second, which must initialize first.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/startup-reach.nildata > "$work/startup.json"
+jq -e --slurpfile original "$work/darwin.json" --slurpfile single "$work/dynamic.json" '
+    $original[0] as $static | $single[0] as $dynamic |
+    .target == $static.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == $dynamic.minimum_os and
+    .install_names == [$dynamic.install_name, "@rpath/libanomalous_reply.dylib"] and
+    .initializer_order == (.install_names | reverse) and
+    .reach.proven == $static.reach.proven and .reach.specified == [] and
+    .evidence.header_sha256 == $static.evidence.header_sha256 and
+    .evidence.source_sha256 == $static.evidence.source_sha256 and
+    .evidence.object_sha256 == $static.evidence.object_sha256 and
+    ([$static.evidence.image_sha256, $dynamic.evidence.image_sha256, $dynamic.evidence.library_sha256,
+      .evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
+' "$work/startup.json" >/dev/null
+# The other executable imports only from bindings. Its second library
+# is reachable through bindings, and the two providers stay unchanged.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/discovery-reach.nildata > "$work/discovery.json"
+jq -e --slurpfile original "$work/startup.json" \
+      --arg source "$(sha256sum code/tests/darwin_discovery.c | cut -d' ' -f1)" '
+    $original[0] as $startup |
+    .target == $startup.target and .threads == 1 and .linkage == "dynamic" and
+    .minimum_os == $startup.minimum_os and
+    .install_names == [$startup.install_names[0]] and .indirect == [$startup.install_names[1]] and
+    .initializer_order == $startup.initializer_order and
+    .reach.proven == ["write", "_exit"] and .reach.specified == [] and
+    .evidence.header_sha256 == $startup.evidence.header_sha256 and
+    .evidence.source_sha256 == $source and .evidence.source_sha256 != $startup.evidence.source_sha256 and
+    .evidence.library_sha256 == $startup.evidence.library_sha256 and
+    .evidence.reply_sha256 == $startup.evidence.reply_sha256 and
+    ([.evidence.object_sha256, .evidence.image_sha256, $startup.evidence.object_sha256,
+      $startup.evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
+' "$work/discovery.json" >/dev/null
+jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
+    "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
 grep -q 'open  attendance alone' "$work/warrant"
 
@@ -46,6 +113,9 @@ expect_error() {
     fi
 }
 expect_error unknown ./dimension reach anomalous.rite console
+expect_error unknown ./dimension reach anomalous.network firewall_write
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/network.o" anomalous.network
+[[ ! -e $work/network.o ]]
 expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$work/rejected.o" --reflect
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent

@@ -1,7 +1,7 @@
 /* Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * C11 source interface. A host supplies only the entries it implements.
+ * C11 and C++20 source interface. A host supplies the entries it implements.
  * A bound entry can still be refused. Nothing here confers kernel rights.
  */
 #ifndef ANOMALOUS_RITE_OPEN_H
@@ -10,6 +10,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef enum {
     ANOMALOUS_OK,
@@ -72,7 +76,8 @@ static inline anomalous_status anomalous_rite_open(anomalous_rite_scope *scope,
         return ANOMALOUS_INVALID;
     scope->host = *host;
     scope->active = true;
-    *out = (anomalous_rite){scope, ++scope->generation};
+    const anomalous_rite opened = {scope, ++scope->generation};
+    *out = opened;
     return ANOMALOUS_OK;
 }
 
@@ -85,7 +90,11 @@ static inline anomalous_status anomalous_rite_close(anomalous_rite rite) {
         return ANOMALOUS_CLOSED;
     void (*release)(void) = rite.scope->host.release;
     rite.scope->active = false;
+#ifdef __cplusplus
+    rite.scope->host = {};
+#else
     rite.scope->host = (anomalous_rite_host){0};
+#endif
     if (release)
         release();
     return ANOMALOUS_OK;
@@ -98,8 +107,10 @@ typedef struct {
 
 /* Enumerate until name is NULL. Positions are local to this catalogue. */
 static inline anomalous_rite_entry anomalous_rite_at(anomalous_rite rite, size_t index) {
-    if (!anomalous_rite_is_open(rite))
-        return (anomalous_rite_entry){NULL, ANOMALOUS_CLOSED};
+    if (!anomalous_rite_is_open(rite)) {
+        const anomalous_rite_entry closed = {NULL, ANOMALOUS_CLOSED};
+        return closed;
+    }
     const anomalous_rite_host *host = &rite.scope->host;
     const anomalous_rite_entry entries[] = {
         {"console_write", host->console_write ? ANOMALOUS_OK : ANOMALOUS_UNAVAILABLE},
@@ -115,8 +126,10 @@ static inline anomalous_rite_entry anomalous_rite_at(anomalous_rite rite, size_t
         {"semantic_surface_submit", ANOMALOUS_SPECIFIED},
         {"semantic_surface_read", ANOMALOUS_SPECIFIED}
     };
-    if (index >= sizeof entries / sizeof entries[0])
-        return (anomalous_rite_entry){NULL, ANOMALOUS_UNKNOWN};
+    if (index >= sizeof entries / sizeof entries[0]) {
+        const anomalous_rite_entry unknown = {NULL, ANOMALOUS_UNKNOWN};
+        return unknown;
+    }
     return entries[index];
 }
 
@@ -135,12 +148,17 @@ static inline anomalous_status anomalous_rite_reflect(anomalous_rite rite, const
     }
 }
 
+static inline anomalous_result anomalous_rite_result(anomalous_status status, int64_t value) {
+    const anomalous_result result = {status, value};
+    return result;
+}
+
 static inline anomalous_result anomalous_rite_checked(int64_t value, int64_t minimum, int64_t maximum) {
     if (value == -1)
-        return (anomalous_result){ANOMALOUS_REFUSED, 0};
+        return anomalous_rite_result(ANOMALOUS_REFUSED, 0);
     if (value < minimum || value > maximum)
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
-    return (anomalous_result){ANOMALOUS_OK, value};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
+    return anomalous_rite_result(ANOMALOUS_OK, value);
 }
 
 /* Ny text is NUL-free UTF-8. Reject overlong forms, surrogate code points
@@ -174,13 +192,13 @@ static inline bool anomalous_rite_valid_text(const char *data, size_t length) {
 static inline anomalous_result anomalous_call_console_write(anomalous_rite rite,
         const char *message, size_t extent) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.console_write)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (!message || extent < 2 || extent > ANOMALOUS_CONSOLE_MAX_BYTES + 1 || message[extent - 1])
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     if (!anomalous_rite_valid_text(message, extent - 1))
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     return anomalous_rite_checked(rite.scope->host.console_write(message), 0, (int64_t)extent - 1);
 }
 
@@ -189,41 +207,41 @@ static inline anomalous_result anomalous_call_console_write(anomalous_rite rite,
 static inline anomalous_result anomalous_call_session_input_read(anomalous_rite rite,
         char *out, size_t capacity) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.session_input_read)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (!out || capacity < ANOMALOUS_INPUT_CAPACITY)
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     const char *line = rite.scope->host.session_input_read();
     if (!line || !line[0])
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
     size_t n = 0;
     while (n < ANOMALOUS_INPUT_CAPACITY && line[n])
         ++n;
     if (n == ANOMALOUS_INPUT_CAPACITY || !anomalous_rite_valid_text(line, n))
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
     for (size_t i = 0; i <= n; ++i)
         out[i] = line[i];
-    return (anomalous_result){ANOMALOUS_OK, (int64_t)n};
+    return anomalous_rite_result(ANOMALOUS_OK, (int64_t)n);
 }
 
 static inline anomalous_result anomalous_call_task_yield(anomalous_rite rite) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.task_yield)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     return anomalous_rite_checked(rite.scope->host.task_yield(), 1, INT64_MAX);
 }
 
 static inline anomalous_result anomalous_call_display_fill(anomalous_rite rite,
         int64_t x, int64_t y, int64_t width, int64_t height, int64_t colour) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.display_fill)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (x < 0 || x > UINT32_MAX || y < 0 || y > UINT32_MAX || colour < 0 || colour > 0xffffff ||
             width <= 0 || height <= 0 || width > ANOMALOUS_FILL_MAX_PIXELS / height)
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     int64_t count = rite.scope->host.display_fill(x, y, width, height, colour);
     int64_t expected = width * height * 3;
     return anomalous_rite_checked(count, expected, expected);
@@ -234,11 +252,11 @@ static inline anomalous_result anomalous_call_display_fill(anomalous_rite rite,
 static inline anomalous_result anomalous_call_port_declare(anomalous_rite rite,
         int64_t endpoint_slot, uint64_t tags) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.port_declare)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (endpoint_slot < 0)
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     return anomalous_rite_checked(rite.scope->host.port_declare(endpoint_slot, tags), 0, INT64_MAX);
 }
 
@@ -258,17 +276,17 @@ static inline bool anomalous_rite_link_text(const char *message, size_t length) 
 static inline anomalous_result anomalous_call_endpoint_send(anomalous_rite rite,
         int64_t bond_slot, const char *message, size_t extent) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.endpoint_send)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (bond_slot < 0 || !extent || !anomalous_rite_link_text(message, extent - 1) || message[extent - 1])
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     int64_t sent = rite.scope->host.endpoint_send(bond_slot, message);
     if (!sent)
-        return (anomalous_result){ANOMALOUS_REFUSED, 0};
+        return anomalous_rite_result(ANOMALOUS_REFUSED, 0);
     if (sent != 1)
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
-    return (anomalous_result){ANOMALOUS_OK, 1};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
+    return anomalous_rite_result(ANOMALOUS_OK, 1);
 }
 
 /* Check capacity and purpose before attempting to consume a value. A denied
@@ -276,24 +294,28 @@ static inline anomalous_result anomalous_call_endpoint_send(anomalous_rite rite,
 static inline anomalous_result anomalous_call_endpoint_receive(anomalous_rite rite,
         int64_t endpoint_slot, int64_t purpose, char *out, size_t capacity) {
     if (!anomalous_rite_is_open(rite))
-        return (anomalous_result){ANOMALOUS_CLOSED, 0};
+        return anomalous_rite_result(ANOMALOUS_CLOSED, 0);
     if (!rite.scope->host.endpoint_receive)
-        return (anomalous_result){ANOMALOUS_UNAVAILABLE, 0};
+        return anomalous_rite_result(ANOMALOUS_UNAVAILABLE, 0);
     if (endpoint_slot < 0 || purpose < 0 || purpose > UINT32_MAX || !out || capacity < ANOMALOUS_LINK_CAPACITY)
-        return (anomalous_result){ANOMALOUS_INVALID, 0};
+        return anomalous_rite_result(ANOMALOUS_INVALID, 0);
     const char *message = rite.scope->host.endpoint_receive(endpoint_slot, purpose);
     if (!message)
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
     if (!message[0])
-        return (anomalous_result){ANOMALOUS_REFUSED, 0};
+        return anomalous_rite_result(ANOMALOUS_REFUSED, 0);
     size_t n = 0;
     while (n < ANOMALOUS_LINK_CAPACITY && message[n])
         ++n;
     if (!anomalous_rite_link_text(message, n))
-        return (anomalous_result){ANOMALOUS_HOST_ERROR, 0};
+        return anomalous_rite_result(ANOMALOUS_HOST_ERROR, 0);
     for (size_t i = 0; i <= n; ++i)
         out[i] = message[i];
-    return (anomalous_result){ANOMALOUS_OK, (int64_t)n};
+    return anomalous_rite_result(ANOMALOUS_OK, (int64_t)n);
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

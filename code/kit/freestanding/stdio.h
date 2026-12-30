@@ -1,0 +1,71 @@
+/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * A vessel has one text console. Each nonempty write uses one rite and
+ * accepts up to 511 NUL-free UTF-8 bytes, including the newline from puts.
+ * Formatting supports %% c s d i u x X, decimal field widths, integer
+ * zero padding and integer lengths l, ll and z. Formatting errors return
+ * EOF. A failed fwrite returns zero elements and sets the stream error.
+ */
+#ifndef ANOMALOUS_FREESTANDING_STDIO_H
+#define ANOMALOUS_FREESTANDING_STDIO_H
+
+#include <stdarg.h>
+#include <stddef.h>
+
+#define EOF (-1)
+#define FOPEN_MAX 4
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+
+/* The portable name "input" denotes an optional private launch snapshot.
+ * Modes r and rb both expose its exact bytes. Each open has its own cursor. */
+typedef struct anomalous_file FILE;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Standard input and descriptor 0 share one cursor. Standard output and
+ * error are independent unbuffered streams to the same text console. */
+FILE *anomalous_standard_input(void);
+FILE *anomalous_standard_output(void);
+FILE *anomalous_standard_error(void);
+#define stdin (anomalous_standard_input())
+#define stdout (anomalous_standard_output())
+#define stderr (anomalous_standard_error())
+
+FILE *fopen(const char *name, const char *mode);
+int fclose(FILE *stream);
+size_t fread(void *out, size_t size, size_t count, FILE *stream);
+int fgetc(FILE *stream);
+int getc(FILE *stream);
+char *fgets(char *out, int size, FILE *stream);
+int fseek(FILE *stream, long offset, int origin);
+long ftell(FILE *stream);
+void rewind(FILE *stream);
+int feof(FILE *stream);
+int ferror(FILE *stream);
+void clearerr(FILE *stream);
+
+int getchar(void);
+int fflush(FILE *stream);
+size_t fwrite(const void *data, size_t size, size_t count, FILE *stream);
+int fputc(int value, FILE *stream);
+int putc(int value, FILE *stream);
+int fputs(const char *text, FILE *stream);
+int fprintf(FILE *stream, const char *format, ...) __attribute__((format(printf, 2, 3)));
+int vfprintf(FILE *stream, const char *format, va_list args) __attribute__((format(printf, 2, 0)));
+
+int putchar(int value);
+int puts(const char *text);
+int printf(const char *format, ...) __attribute__((format(printf, 1, 2)));
+int vprintf(const char *format, va_list args) __attribute__((format(printf, 1, 0)));
+int snprintf(char *out, size_t size, const char *format, ...) __attribute__((format(printf, 3, 4)));
+int vsnprintf(char *out, size_t size, const char *format, va_list args) __attribute__((format(printf, 3, 0)));
+
+#ifdef __cplusplus
+}
+#endif
+#endif
