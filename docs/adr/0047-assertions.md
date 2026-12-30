@@ -18,6 +18,9 @@ Define the assertion macro on each inclusion according to `NDEBUG`.
 Evaluate an enabled expression once. A disabled assertion expands to a
 void expression without evaluating or resolving the argument. Support
 commas inside compound literals in C23 and template arguments in C++26.
+Use the middle operand of Clang's `__builtin_choose_expr` to require one
+C23 expression. Even an unevaluated duplicate could define a local
+structure tag twice. The builtin also works inside external inline functions.
 
 On failure print the source location, function and expression to standard
 error. Split long UTF-8 diagnostics at character boundaries. Use the same

@@ -37,7 +37,10 @@ static_assert((assert(same_size<int, unsigned>), true));
 #if __STDC_VERSION_ASSERT_H__ != 202311L || defined(static_assert)
 #error Invalid C23 assert header
 #endif
-inline void compound(void) { assert((int[]){1, 2}[1] == 2); }
+inline void compound(void) {
+    assert((int[]){1, 2}[1] == 2);
+    assert(((struct local { int code; }){.code = 1}).code);
+}
 #elif __STDC_VERSION__ >= 201112L
 static_assert(sizeof(int) == 4, "int width");
 #endif

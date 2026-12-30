@@ -32,10 +32,10 @@ void __anomalous_assert_fail(const char *, const char *, const char *)
 #define assert(...) (__VA_OPT__(bool(__VA_ARGS__)) ? (void)0 : \
     __ANOMALOUS_ASSERT_FAILURE(#__VA_ARGS__, __LINE__))
 #else
-/* An unevaluated call accepts commas in a compound literal while requiring
- * exactly one scalar argument. Only the conditional evaluates it. */
-#define assert(...) ((void)sizeof(((int (*)(bool))0)(__VA_ARGS__)), \
-    (__VA_ARGS__) ? (void)0 : __ANOMALOUS_ASSERT_FAILURE(#__VA_ARGS__, __LINE__))
+/* Clang expects one expression between the fixed operands. This preserves
+ * commas inside a compound literal without declaring a local tag twice. */
+#define assert(...) (__builtin_choose_expr(1, __VA_ARGS__, 0) ? (void)0 : \
+    __ANOMALOUS_ASSERT_FAILURE(#__VA_ARGS__, __LINE__))
 #endif
 #elif defined(NDEBUG)
 #define assert(expression) ((void)0)
