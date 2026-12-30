@@ -63,7 +63,7 @@ fn main() -> i32
         if (action != "create" and action != "show") or arg_count() != 3 then return 2 end if
     end if
     let app = open_application(read_text("code/examples/studio.nildata").unwrap()).unwrap()
-    let opened = open_persistent_settings(arg(1), action == "create")
+    let opened = open_portable_settings(arg(1), action == "create")
     if opened.status != "ok" then
         write_error(opened.status + "\n")
         return 1

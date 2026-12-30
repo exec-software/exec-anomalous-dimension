@@ -72,7 +72,7 @@ checkout at `build/qemu_darwin_c_96M.log` and `build/qemu_darwin_c_320M.log`.
 
 A passing guest must observe the failed write, the successful retry
 and the same errno pointer throughout. It must exit with status zero.
-[ADR 0015](../../../docs/adr/0015-darwin-c-guest.md) explains the evidence
+[ADR 0022](../../../docs/adr/0022-darwin-c-guest.md) explains the evidence
 and the limits of this run.
 
 ### Executable with one dynamic library
@@ -93,7 +93,7 @@ The OS verifier checks the binding record, the `c11-dynamic` caller and
 the same write, errno and exit results as the static run. Both retained
 logs, `build/qemu_darwin_dynamic_96M.log` and
 `build/qemu_darwin_dynamic_320M.log`, must pass dynamic replay and fail
-static replay. [ADR 0016](../../../docs/adr/0016-darwin-dynamic-guest.md)
+static replay. [ADR 0023](../../../docs/adr/0023-darwin-dynamic-guest.md)
 describes the evidence and its limits.
 
 ### Executable with two dynamic libraries
@@ -115,7 +115,7 @@ The OS verifies the binding and initialization records, the
 `c11-startup` caller and the same C results as before. The kit replays
 `build/qemu_darwin_startup_96M.log` and `build/qemu_darwin_startup_320M.log`
 through `verify-darwin-startup-log` and requires `verify-darwin-dynamic-log`
-to reject the extra record. [ADR 0017](../../../docs/adr/0017-darwin-startup-guest.md)
+to reject the extra record. [ADR 0024](../../../docs/adr/0024-darwin-startup-guest.md)
 describes the scope of the startup test.
 
 ### Two external programs on one disk
@@ -152,7 +152,7 @@ second client at 96 MiB from the OS root, run
     build/qemu_darwin_discovery_transitive_96M.log
 ```
 
-[ADR 0018](../../../docs/adr/0018-darwin-discovery-guest.md) explains
+[ADR 0025](../../../docs/adr/0025-darwin-discovery-guest.md) explains
 why the two programs have separate reach records. The runtime's
 [standalone C example](https://github.com/exec-software/exec-anomalous-grimoire-darwin/blob/93e2377574ffc3664dea39d24b6873d5b6e8182c/readme.md#link-a-separate-c-object)
 shows how to compile a compatible object and run it against the same

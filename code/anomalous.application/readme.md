@@ -116,7 +116,10 @@ starts with a letter and may contain digits, hyphens and underscores.
   A lattice here is a single tile with `arrangement` set to `stack`,
   `columns`, `grid` or `hex` and an ordered `modules` array of distinct
   declared card IDs. Personal layouts are host data. A package claiming
-  `mine` is rejected.
+  `mine` is rejected. Free positioning uses a host-owned Lambda field.
+  A one-card application can ship a `stack` and expose its card for
+  placement on that field. A shipped `arrangement` of `free` is rejected.
+  See [ADR 0012](../../docs/adr/0012-desk-removal-and-free-placement.md).
 
 ## Lambda integration
 

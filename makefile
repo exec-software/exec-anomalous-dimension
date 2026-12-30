@@ -5,11 +5,23 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: check kit languages document applications lambda c darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest vessel package verify-package hivemind consumers admission cleanup properties wiring oculus-wiring fission fission-live fission-anomalous a2e
-check: kit languages document applications admission cleanup properties wiring c
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
+check: kit languages document applications admission cleanup covenant properties wiring reactor inventory portable-settings c
 
 kit:
 	./code/tests/kit.sh
+html-profile-consumer:
+	./code/anomalous.html.profile/tests/consumer.sh
+html-profile: html-profile-consumer
+	./code/anomalous.html.profile/tests/browser.sh
+html-consumer:
+	./code/anomalous.html/tests/consumer.sh
+html-contract: html-consumer
+	./code/anomalous.html/tests/contract.sh
+html: html-contract
+	DIMENSION_HTML_HTTPS=0 ./code/anomalous.html/tests/browser.sh
+html-https: html-contract
+	DIMENSION_HTML_HTTPS=1 ./code/anomalous.html/tests/browser.sh
 languages:
 	./code/tests/languages.sh
 document:
@@ -20,10 +32,30 @@ admission:
 	./code/tests/admission.sh
 cleanup:
 	./code/tests/cleanup.sh
+covenant:
+	./code/tests/covenant.sh
+portable-settings:
+	./code/tests/portable_settings.sh
 properties:
 	./code/tests/properties.sh
 wiring:
 	./code/tests/wiring.sh
+reactor:
+	./code/tests/reactor.sh
+inventory:
+	./code/tests/inventory.sh
+fission-inventory:
+	./code/tests/fission_inventory.sh
+program-inventory:
+	./code/tests/program_inventory.sh
+oculus-reactor:
+	./code/tests/oculus_reactor.sh
+uniscreen:
+	./code/tests/uniscreen.sh
+photon-placement:
+	./code/tests/photon_placement.sh
+fission-placement:
+	./code/tests/fission_placement.sh
 oculus-wiring:
 	./code/tests/oculus_wire.sh
 fission:

@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0014 · Publish the Darwin C declarations separately from native rites
+# 0021 · Publish the Darwin C declarations separately from native rites
 
 Accepted for the freestanding declaration check on 2026-12-28.
 

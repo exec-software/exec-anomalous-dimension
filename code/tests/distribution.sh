@@ -19,8 +19,13 @@ tar -xzf "$archive" -C "$stage"
     unset NIL_SDK ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
+    ./code/tests/bootstrap.sh
     NIL_SDK="$sdk" ./setup.sh --offline
     ./setup.sh --offline
+    [[ -f .execute/toolchain/execute/build/execute.nil ]]
+    .execute/toolchain/execute/scripts/execute.sh sdk status
+    .execute/toolchain/execute-project-graph/scripts/nilspanner.sh help
+    [[ -f .execute/toolchain/execute-project-graph/build/nilspanner.nil ]]
     make NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin" ANOMALOUS_ROOT= check
 )
 printf 'Reproducible archive verified: %s\n' "$archive"

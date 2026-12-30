@@ -1,10 +1,10 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0017 · Check Darwin library startup with the existing C consumer
+# 0024 · Check Darwin library startup with the existing C consumer
 
 Accepted for the single-threaded x86-64 guest on 2026-12-28.
-Extends [ADR 0016](0016-darwin-dynamic-guest.md).
+Extends [ADR 0023](0023-darwin-dynamic-guest.md).
 
 ## Context
 

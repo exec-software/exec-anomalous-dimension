@@ -1,0 +1,34 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.reactor"
+  title is "Application catalogue and placement commands"
+  version is "v1-rc.1"
+  opens is an array
+    item is "reactor"
+  end array
+  reach is an object
+    comment is "A trusted host registers selected package editions and checks a placement against the active desk."
+    proven is an array
+      item is "open_catalogue"
+      item is "close_catalogue"
+      item is "register_application"
+      item is "remove_application"
+      item is "open_palette"
+      item is "palette_commands"
+      item is "resolve_placement"
+      item is "close_palette"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host verifies images, supplies the live inventory and decides which modules and targets are available."
+      item is "Plans confer no authority to execute code, access a resource or connect a port."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+  end array
+  interop is an array
+  end array
+end object

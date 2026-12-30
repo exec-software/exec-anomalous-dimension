@@ -5,7 +5,7 @@
 #   1. $NIL_SDK
 #   2. .sdk/ inside this tool folder
 #   3. ../nil-sdk/bin (toolchain-level install made by setup.sh)
-#   4. ../../../runtime/exec-nil-framework/sdk (development source checkout)
+#   4. Framework SDK in .execute/runtime (current or legacy checkout)
 #   5. nilbuild on PATH
 
 execute_setup_sdk() {
@@ -24,6 +24,10 @@ execute_setup_sdk() {
         execute_sdk_directory="$(cd -- "$execute_tool_root/../nil-sdk/bin" && pwd)"
     elif [[ -x "$execute_tool_root/../nil-sdk/nilbuild" ]]; then
         execute_sdk_directory="$(cd -- "$execute_tool_root/../nil-sdk" && pwd)"
+    elif [[ -x "$execute_tool_root/../../runtime/exec-nilf/sdk/nilbuild" ]]; then
+        execute_sdk_directory="$(cd -- "$execute_tool_root/../../runtime/exec-nilf/sdk" && pwd)"
+    elif [[ -x "$execute_tool_root/../../runtime/exec-nil-framework/sdk/nilbuild" ]]; then
+        execute_sdk_directory="$(cd -- "$execute_tool_root/../../runtime/exec-nil-framework/sdk" && pwd)"
     elif [[ -x "$execute_tool_root/../../../runtime/exec-nil-framework/sdk/nilbuild" ]]; then
         execute_sdk_directory="$(cd -- "$execute_tool_root/../../../runtime/exec-nil-framework/sdk" && pwd)"
     elif command -v nilbuild >/dev/null 2>&1; then

@@ -61,13 +61,24 @@ git diff --check
   commit to an isolated directory, uses that host's pinned runtime, and
   retains the passing transcript at `build/qemu_ny_vessel.log`. See the
   [decision and evidence](docs/adr/0003-vessel-links.md).
+- `make html-consumer` builds Ny and Matrix clients of the optional
+  [Linux HTML control](code/anomalous.html/readme.md#build-and-verify)
+  without opening a display. `make html` adds WebKitGTK, HTTP and certificate
+  refusal checks on a dedicated display. `make html-https` also checks a
+  successful HTTPS load with a temporary CA inside a bubblewrap namespace.
+- `make html-profile-consumer` checks the optional profile API with Ny
+  and Matrix. `make html-profile` adds two isolated website profiles
+  across client restarts on a dedicated Linux display. See the
+  [profile guide](code/anomalous.html.profile/readme.md).
 - `make lambda` checks Reactor search and builds real Lambda lattices with
   the upstream Ny source. Set `DIMENSION_LAMBDA_NATIVE=1` and point `NIL_SDK`
   to an SDK with record array lowering to also compare a Linux executable.
   See the [application guide](code/anomalous.application/readme.md).
-- `make properties` checks a staged Ny client and a private Linux host with
-  two separate senders. To also test the client as a native binary use
-  `DIMENSION_PROPERTIES_NATIVE=1` and an SDK with record array support.
+- `make portable-settings` checks shared snapshots. With a matched Linux
+  LLVM SDK set `DIMENSION_SETTINGS_NATIVE=1` to test both directions of
+  VM and native exchange. `make properties` checks a staged Ny client and
+  a private Linux host with two separate senders. Set
+  `DIMENSION_PROPERTIES_NATIVE=1` to test the native client and host too.
 - `make admission` checks one-use approvals in Ny and Matrix. With a Linux
   SDK that lowers record arrays, set `DIMENSION_ADMISSION_NATIVE=1` for a
   native comparison. `make fission` reads the real package declaration.
@@ -76,6 +87,21 @@ git diff --check
 - `make cleanup` checks both storage verbs and refused requests against
   the isolated declaration. Set `CLEANUP_ROOT` to exercise the actual
   service declaration with the same tests.
+- `make covenant` checks package approvals in Ny and Matrix. Set
+  `COVENANT_ROOT` to check an external declaration. Use
+  `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
+  the native and VM results.
+- `make reactor` checks registration, selection and the command-line preview.
+  [The placement tests](docs/integrations.md#reactor-placement) use
+  `make photon-placement`, `make fission-placement` and `make oculus-reactor`.
+  Set `DIMENSION_REACTOR_NATIVE=1` for the native comparisons.
+- `make inventory` runs as part of `make check`. It exercises recovery,
+  replacement and retirement of installation-bound approvals. For the
+  [external checks](docs/integrations.md#installed-applications) use
+  `make fission-inventory` and `make program-inventory`.
+- `make uniscreen` compares SDK shortcut decisions with the actual
+  [Uniscreen guest](docs/integrations.md#native-uniscreen-controls).
+  It requires the OS runtime and a headless QEMU installation.
 - `make wiring` checks the Studio preview with staged dependencies.
   `make oculus-wiring` drives the real connection controls in a headless
   host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for

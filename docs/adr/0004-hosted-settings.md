@@ -48,6 +48,22 @@ the same per-value limits on disk as in memory. The 256 KiB read ceiling
 bounds work before parsing. The snapshot never stores a session, lock
 token, access mode, executing instance or grant.
 
+## Portable profile added on 2026-12-27
+
+The original decoder converted the entire binary snapshot to text.
+Native NIL rejects zero bytes, including the count in an empty ADKS1
+snapshot. Even a store containing only integers could stop the host.
+The decoder now keeps the count, field lengths and checksum comparison
+in bytes and converts only bounded fields after validation.
+
+`open_portable_settings` checks for embedded NUL before conversion.
+It also refuses writes containing NUL in interpreter text. This preserves
+the same on-disk format and avoids truncation. The interpreter retains its
+original `open_persistent_settings` entry point for byte-exact values.
+Use the portable entry point for native workers.
+[Cross-runtime tests](../../code/tests/portable_settings.sh) compare both
+directions of exchange, including an unchanged legacy store after refusal.
+
 ## Consequences
 
 [ADR 0006](0006-application-properties.md) adds exact-property bindings

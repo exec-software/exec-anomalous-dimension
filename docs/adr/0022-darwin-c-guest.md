@@ -1,14 +1,14 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0015 · Verify the Darwin C consumer inside Anomalous
+# 0022 · Verify the Darwin C consumer inside Anomalous
 
 Accepted for the single-threaded x86-64 guest on 2026-12-28.
-Supersedes the C reach status in [ADR 0014](0014-darwin-c-interop.md).
+Supersedes the C reach status in [ADR 0021](0021-darwin-c-interop.md).
 
 ## Context
 
-[ADR 0014](0014-darwin-c-interop.md) published three Darwin C declarations.
+[ADR 0021](0021-darwin-c-interop.md) published three Darwin C declarations.
 The assembly client demonstrated the runtime, and an object inspection
 confirmed that Clang requested the expected names. Neither check could show
 that a C program using the kit saw the correct signed return values and

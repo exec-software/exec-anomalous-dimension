@@ -55,12 +55,12 @@ pub fn show_html(view: html_control) -> Result<bool, text>
     return show_window(view.surface)
 end fn
 
-fn begin_load(view: html_control, content: text, local: bool) -> Result<i64, text>
+fn begin_load(view: html_control, content: text, by_address: bool) -> Result<i64, text>
     let issue = unavailable(view)
     if issue != "" then return Result.Error(issue) end if
     if view.pending != 0 then return Result.Error("A document is already loading") end if
     let mut target = view
-    if local then
+    if by_address then
         let started = navigate(view.surface, content)
         if started.is_error() then return Result.Error(started.unwrap_error()) end if
         target.pending = started.unwrap().id
@@ -99,6 +99,27 @@ pub fn load_local(view: html_control, port: i64, route: text) -> Result<i64, tex
     let address = local_address(port, route)
     if address.is_error() then return Result.Error(address.unwrap_error()) end if
     return begin_load(view, address.unwrap(), true)
+end fn
+
+# The host explicitly approves one destination. Only normalize the scheme.
+# The provider checks the URI and retains its normal redirect policy.
+pub fn load_web(view: html_control, address: text) -> Result<i64, text>
+    if address.len() < 8 or address.len() > 1048576 then
+        return Result.Error("Expected an absolute HTTP or HTTPS address")
+    end if
+    let mut scheme = ""
+    if to_lower(address.substr(0, 7)) == "http://" then
+        scheme = "http://"
+    else if to_lower(address.substr(0, 8)) == "https://" then
+        scheme = "https://"
+    else
+        return Result.Error("Expected an absolute HTTP or HTTPS address")
+    end if
+    let start = scheme.len()
+    if start == address.len() or contains(":/?#@", address.substr(start, 1)) then
+        return Result.Error("Missing web host")
+    end if
+    return begin_load(view, scheme + address.substr(start, address.len() - start), true)
 end fn
 
 # Copy the provider event to the host. The control never follows a requested

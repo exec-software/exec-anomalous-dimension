@@ -1,10 +1,10 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0016 · Verify a Darwin C consumer with one dynamic dependency
+# 0023 · Verify a Darwin C consumer with one dynamic dependency
 
 Accepted for the single-threaded x86-64 guest on 2026-12-28.
-Extends [ADR 0015](0015-darwin-c-guest.md).
+Extends [ADR 0022](0022-darwin-c-guest.md).
 
 ## Context
 
@@ -47,7 +47,7 @@ review even when the declarations stay unchanged.
 The install name identifies the permitted library. This test makes no
 claim about search paths, arbitrary dylibs, lazy binding or a general
 dynamic loader. The caller has a single errno cell and gains no native
-rites. [ADR 0014](0014-darwin-c-interop.md) still governs the separation
+rites. [ADR 0021](0021-darwin-c-interop.md) still governs the separation
 between C interop and the native catalog.
 
 ## Verification

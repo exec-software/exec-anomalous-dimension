@@ -1,10 +1,10 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0018 · Verify Darwin dependency discovery with two external programs
+# 0025 · Verify Darwin dependency discovery with two external programs
 
 Accepted for the single-threaded x86-64 guest on 2026-12-28.
-Extends [ADR 0017](0017-darwin-startup-guest.md).
+Extends [ADR 0024](0024-darwin-startup-guest.md).
 
 ## Context
 
