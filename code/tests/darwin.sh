@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 usage() {
-    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest | --main | --main-guest]' >&2
+    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest | --main | --main-guest | --writes | --writes-guest]' >&2
     exit 2
 }
 (( $# <= 1 )) || usage
 profile=all
-if [[ ${1:-} == --main ]]; then
-    profile=main
+if [[ ${1:-} == --main || ${1:-} == --writes ]]; then
+    profile=${1#--}
 elif (( $# )); then
     case $1 in
         --guest) profile=c; record=reach.nildata; previous= ;;
@@ -17,6 +17,7 @@ elif (( $# )); then
         --startup-guest) profile=startup; record=startup-reach.nildata; previous=dynamic ;;
         --discovery-guest) profile=discovery; record=startup-reach.nildata ;;
         --main-guest) profile=main; record=main-reach.nildata ;;
+        --writes-guest) profile=writes; record=writes-reach.nildata ;;
         *) usage ;;
     esac
     : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
@@ -73,6 +74,7 @@ check_runs() {
         def events($suffix):
             map(select(.event == ("kernel.darwin_application_test." + $suffix)));
         events("discovered") as $runs |
+        ($stdout | split(" ")) as $chunks |
         ($runs | map(.seed)) == [96, 320] and
         ($runs | all(.sha256 == $pins[0].evidence.image_sha256 and
             .direct == $direct and .imports == $direct + 1 and
@@ -81,19 +83,25 @@ check_runs() {
         ($runs | map(.client_base) | unique | length == 2) and
         ($runs | map(.library_base) | unique | length == 2) and
         ($runs | map(.reply_base) | unique | length == 2) and
-        (events("write") | map(.stdout_hex)) == [$stdout, $stdout]
+        (events("write") | map(.stdout_hex)) == ($chunks + $chunks)
     ' "$host/build/qemu_darwin_discovery_${route}_"{96M,320M}.log >/dev/null
 }
 
 # The C object imports only write. The runtime adds _exit when linking
 # the entry that translates main's ordinary return into the exit status.
 check_main_guest() {
-    local out="$PWD/$work/linked" image size log
+    local out="$PWD/$work/linked" image size log chunks
+    local -a buffers
+    chunks=48656c6c6f2c2044617277696e210a
+    if [[ $profile == writes ]]; then
+        chunks='48656c6c6f2c20 44617277696e 210a'
+        jq -e '.write_counts == [7, 6, 2]' "$work/reach.json" >/dev/null
+    fi
     image="$out/consumer.macho"
     check_pin header_sha256 code/interop/darwin/open.h
-    check_pin source_sha256 code/tests/darwin_main.c
-    check_pin object_sha256 "$work/main.o"
-    make -C "$host/grimoire/darwin" link-main CLIENT_OBJECT="$PWD/$work/main.o" OUT="$out" \
+    check_pin source_sha256 "code/tests/darwin_$profile.c"
+    check_pin object_sha256 "$work/$profile.o"
+    make -C "$host/grimoire/darwin" link-main CLIENT_OBJECT="$PWD/$work/$profile.o" OUT="$out" \
         NILCOMPILER="$host/runtime/nilcompiler" NILASSEMBLER="$ANOMALOUS_DARWIN_NILASSEMBLER"
     check_pin image_sha256 "$image"
     check_pin library_sha256 "$out/libanomalous_darwin.dylib"
@@ -110,25 +118,43 @@ check_main_guest() {
             expect_rejection 'Darwin discovery client digest mismatch' \
                 verify-darwin-discovery-log build/darwin-discovery/consumer.macho "$log"
             expect_rejection 'extra or oversized Darwin record' verify-darwin-startup-log "$log"
-            jq -se '
+            jq -se --arg chunks "$chunks" '
                 def events($suffix):
                     map(select(.event == ("kernel.darwin_application_test." + $suffix)));
+                ($chunks | split(" ")) as $parts |
+                ($parts | map(length / 2)) as $counts |
+                ($parts | length) as $writes |
                 events("returned") as $returns |
                 (events("refused") == []) and
-                (events("held") | map([.fd, .count, .bytes_verified])) == [[1, 15, 15]] and
-                (events("write") | map([.value, .secondary, .carry])) == [[15, 0, 0]] and
+                (map(.event | split(".")[-1] | select(. == "held" or . == "write")) ==
+                    [$parts[] | "held", "write"]) and
+                (events("held") | map([.fd, .count, .bytes_verified])) == ($counts | map([1, ., .])) and
+                (events("write") | map([.value, .secondary, .carry])) == ($counts | map([., 0, 0])) and
+                (events("write") | map(.stdout_hex)) == $parts and
                 ($returns | map(.status)) == [0] and
                 ([$returns[0].main_return, $returns[0].exit_return] |
                     all(test("^0x[1-9a-f][0-9a-f]*$")) and (unique | length == 2)) and
                 (events("exit") | map(.status)) == [0] and
                 (events("runtime") | map([.caller, .errno_before, .errno_after_success, has("errno_after_error")])) ==
                     [["c11-main", 0, 0, false]] and
-                (events("passed") | map([.traps, .replies, .exits, .resources_restored])) == [[2, 1, 1, 1]]
+                (events("passed") | map([.traps, .replies, .exits, .resources_restored])) ==
+                    [[($writes + 1), $writes, 1, 1]]
             ' "$log" >/dev/null
+            if [[ $profile == writes ]]; then
+                # Check the observed addresses without assuming either slide.
+                mapfile -t buffers < <(jq -r 'select(.event == "kernel.darwin_application_test.held") | .buffer' "$log")
+                [[ ${#buffers[@]} == 3 && ${buffers[0]} =~ ^0x[1-9a-f][0-9a-f]{0,11}$ ]]
+                [[ ${buffers[1]} == "$(printf '0x%x' "$((buffers[0] + 7))")" ]]
+                [[ ${buffers[2]} == "$(printf '0x%x' "$((buffers[0] + 13))")" ]]
+            fi
         done
     )
-    check_runs external "$work/reach.json" 1 48656c6c6f2c2044617277696e210a
-    echo 'Darwin main wrote 15 bytes and returned zero at 96 and 320 MiB.'
+    check_runs external "$work/reach.json" 1 "$chunks"
+    if [[ $profile == writes ]]; then
+        echo 'Darwin main wrote 7, 6 and 2 bytes in order and returned zero at 96 and 320 MiB.'
+    else
+        echo 'Darwin main wrote 15 bytes and returned zero at 96 and 320 MiB.'
+    fi
 }
 
 if [[ $profile == all || $profile == main ]]; then
@@ -136,7 +162,12 @@ if [[ $profile == all || $profile == main ]]; then
     echo 'The Darwin C11 main object exports _main and imports only _write.'
     [[ ${1:-} != --main ]] || exit 0
 fi
-if [[ $profile != main ]]; then
+if [[ $profile == all || $profile == writes ]]; then
+    compile_client code/tests/darwin_writes.c writes _main _write
+    echo 'The Darwin C11 three-write object exports _main and imports only _write.'
+    [[ ${1:-} != --writes ]] || exit 0
+fi
+if [[ $profile != main && $profile != writes ]]; then
     compile_client code/tests/darwin.c client _darwin_consumer ___error __exit _write
     if [[ $profile == all || $profile == discovery ]]; then
         compile_client code/tests/darwin_discovery.c indirect _darwin_consumer __exit _write
@@ -162,7 +193,7 @@ fi
 [[ $profile != all ]] || exit 0
 export ANOMALOUS_DARWIN_DIMENSION="$PWD"
 "$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
-if [[ $profile == main ]]; then
+if [[ $profile == main || $profile == writes ]]; then
     check_main_guest
     exit 0
 fi

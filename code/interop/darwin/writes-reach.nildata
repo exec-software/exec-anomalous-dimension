@@ -1,0 +1,43 @@
+nildata 1
+object
+  target is "x86_64-apple-macos11"
+  linkage is "dynamic"
+  minimum_os is "12.0"
+  install_names is an array
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  indirect is an array
+    item is "@rpath/libanomalous_reply.dylib"
+  end array
+  initializer_order is an array
+    item is "@rpath/libanomalous_reply.dylib"
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  threads is 1
+  client_entry is "main"
+  write_counts is an array
+    item is 7
+    item is 6
+    item is 2
+  end array
+  evidence is an object
+    header_sha256 is "4eef41a9c406656da71d504a502eacfb6cb3f69f46bc07bfb9aec1bf638830fa"
+    source_sha256 is "a40a17157475d5763f46666912bf38d4b4b345681fc905e2766411921c490495"
+    object_sha256 is "cf0e852298482e74e09e9f240eed12ac2d09c0d2a5f62d17a862df64b79e852e"
+    image_sha256 is "275f1f1a3bb19f60054e6a6f731b5891dd3287c2239b085608adfccc6e4c1d73"
+    library_sha256 is "288691ab88d038f5ae2f319d445d894874e63e4fe6a91311225bdd07b5c2fe2e"
+    reply_sha256 is "f8534e61563c52db10e1bd27bf3f594cde5484a8021a4ac82f0fe38dca19122c"
+  end object
+  reach is an object
+    comment is "The program writes three consecutive slices of one array to descriptor 1. Each write returns the requested count. The runtime receives zero from main after all 15 bytes and the single thread retains errno zero."
+    proven is an array
+      item is "write"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The client imports neither __error nor _exit. The runtime owns termination."
+      item is "This evidence covers three complete writes of 7, 6 and 2 bytes. Partial writes, buffered I/O and general process startup remain open."
+    end array
+  end object
+end object

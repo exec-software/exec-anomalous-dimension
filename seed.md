@@ -133,8 +133,9 @@ application host has been qualified.
   `make darwin-discovery-guest` runs [two external clients on one disk](docs/adr/0055-darwin-discovery-guest.md)
   and checks that the loader follows a dependency named only by a library.
   `make darwin-main-guest` runs [a C program that returns from main](docs/adr/0058-darwin-main-guest.md)
-  after a single successful write. Each guest test runs at 96 and 320 MiB
-  with one thread per client.
+  after a single successful write. `make darwin-writes-guest` checks
+  [the same greeting in three calls](docs/adr/0059-darwin-writes-guest.md).
+  Each guest test runs at 96 and 320 MiB with one thread per client.
 - `./dimension check` verifies manifests against compiler reflection.
   `make check` runs consumers. `make vessel` exercises the Ny wrappers
   inside an isolated OS image. `make verify-package` checks reproducibility
