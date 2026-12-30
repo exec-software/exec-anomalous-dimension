@@ -188,7 +188,9 @@ C23 and C++23 features across C linkage.
 [ADR 0060](docs/adr/0060-console-startup.md) supplies arguments, environment
 values and named files per launch.
 [ADR 0061](docs/adr/0061-gnu-strings.md) runs the NIL compiler's binding
-classifier with GNU owning strings. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+classifier with GNU owning strings.
+[ADR 0062](docs/adr/0062-utc-calendar.md) covers UTC dates and a fixed
+launch timestamp. The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.

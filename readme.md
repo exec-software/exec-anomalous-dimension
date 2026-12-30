@@ -238,6 +238,10 @@ uses a C++ entry point, a C routine that reads `TOLERANCE` with `getenv`
 and an exit handler that reports the result. Run `make cc-startup` to
 compare it with Linux.
 
+The [UTC example](docs/integrations.md#format-a-utc-timestamp) uses the
+same startup environment to format a timestamp. Pass a fixed Unix time
+with `--env ANOMALOUS_UTC=1609459200.123`. The console has no live clock.
+
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
@@ -277,6 +281,7 @@ output. This path compiles its source without an Android runtime.
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
+| [Calendar time](docs/adr/0062-utc-calendar.md) | `<time.h>` and `<ctime>` support signed 64-bit Unix seconds, UTC dates, ISO weeks and C-locale formatting. Clock reads require an explicit launch sample. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 

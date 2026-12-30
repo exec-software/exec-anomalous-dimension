@@ -17,6 +17,7 @@
 #define EROFS 30
 #define EDOM 33
 #define ERANGE 34
+#define ENOSYS 38
 #define EOVERFLOW 75
 #define EILSEQ 84
 #define EMSGSIZE 90

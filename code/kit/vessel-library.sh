@@ -29,9 +29,13 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
 "$root/dimension" cc -ffunction-sections -fdata-sections -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
+for name in calendar strftime time; do
+    "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
+done
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
-         "$work/exit.o" "$work/assert.o" "$work/startup.o")
+         "$work/exit.o" "$work/assert.o" "$work/startup.o"
+         "$work/calendar.o" "$work/strftime.o" "$work/time.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"

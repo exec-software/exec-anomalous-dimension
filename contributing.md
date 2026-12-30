@@ -146,6 +146,10 @@ git diff --check
   and checks that each launch gets only its selected data. Set `HAG_ROOT`
   for a hosted comparison and guest runs with valid and malformed records.
   `make cc-hag-snapshot` builds the application and its reference separately.
+- `make cc-calendar` compares 400 years of dates with Linux. Run
+  `make cc-time` for launch samples, errors and isolation in QEMU or
+  `./code/tests/cc-time.sh --link-only` with an installed large binding.
+  See [ADR 0062](docs/adr/0062-utc-calendar.md).
 - `make cc-startup` compares a C and C++ file comparison tool with Linux.
   It checks isolation across eight launches, a full snapshot, raw input
   and recovery after malformed records. With an installed large binding,

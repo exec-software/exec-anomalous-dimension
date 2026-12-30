@@ -1,0 +1,26 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_CTIME
+#define ANOMALOUS_FREESTANDING_CTIME
+
+#include <time.h>
+
+namespace std {
+    using ::size_t;
+    using ::time_t;
+    using ::clock_t;
+    using ::tm;
+    using ::asctime;
+    using ::clock;
+    using ::ctime;
+    using ::gmtime;
+    using ::localtime;
+    using ::mktime;
+    using ::strftime;
+    using ::time;
+#if __cplusplus >= 201703L
+    using ::timespec;
+    using ::timespec_get;
+#endif
+}
+#endif
