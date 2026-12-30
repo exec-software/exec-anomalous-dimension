@@ -99,11 +99,14 @@ cc-assert:
 cc-python-table:
 	./code/tests/cc-python-table.sh
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
-# CPython development files remain an opt-in dependency.
+# CPython development files and the NIL compiler checkout are optional.
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-expanded cc-startup cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+cc-ports: cc-large cc-expanded cc-startup cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
+endif
+ifneq ($(strip $(NIL_COMPILER_ROOT)),)
+cc-ports: cc-bindings
 endif
 cc-streams:
 	./code/tests/cc-streams.sh
@@ -130,6 +133,11 @@ cc-expanded-limits:
 	./code/tests/cc-expanded-limits.sh
 cc-standards:
 	./code/tests/cc-standards.sh
+.PHONY: cc-string cc-bindings
+cc-string:
+	./code/tests/cc-string.sh
+cc-bindings:
+	./code/tests/cc-bindings.sh
 cc-string-view:
 	./code/tests/cc-string-view.sh
 cc-vector:

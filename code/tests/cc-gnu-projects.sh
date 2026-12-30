@@ -16,6 +16,7 @@ cat > "$stage/defaults.h" <<'CPP'
 #include <cstdlib>
 #include <cstdio>
 #include <charconv>
+#include <string>
 #include <system_error>
 #include <new>
 CPP

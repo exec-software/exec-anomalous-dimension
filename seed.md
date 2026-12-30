@@ -186,7 +186,9 @@ layout and a 16-bit histogram comparison.
 [ADR 0057](docs/adr/0057-mixed-language-features.md) checks selected
 C23 and C++23 features across C linkage.
 [ADR 0060](docs/adr/0060-console-startup.md) supplies arguments, environment
-values and named files per launch. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+values and named files per launch.
+[ADR 0061](docs/adr/0061-gnu-strings.md) runs the NIL compiler's binding
+classifier with GNU owning strings. The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.

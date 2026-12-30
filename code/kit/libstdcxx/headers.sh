@@ -75,6 +75,39 @@ dimension_gnu_headers() {
         ' "$include/bits/unique_ptr.h" > "$target/bits/unique_ptr.h" ||
             fail 'unexpected GNU unique_ptr factory guard for this target'
     fi
+    # Keep the vendor's string storage, algorithms and integer formatting.
+    # Drop stream operators, C library conversions and floating formatting.
+    # Check the boundaries in order so a changed header cannot be truncated.
+    if [[ -f $include/bits/basic_string.h && -f $include/bits/basic_string.tcc ]]; then
+        awk -v release="$release" '
+            BEGIN { print "// Adapted for Anomalous strings, 2026-12-30"; print "#line 1 \"bits/basic_string.h\"" }
+            function resume() { print "#line " NR; skip = 0; step++ }
+            step == 0 && $0 == "    { __lhs.swap(__rhs); }" { print; skip = 1; step++; next }
+            step == 1 && $0 == "_GLIBCXX_END_NAMESPACE_VERSION" { resume() }
+            step == 2 && $0 == "#include <ext/string_conversions.h>" { print "#line " (NR + 1); step++; next }
+            step == 3 && $0 == "_GLIBCXX_BEGIN_NAMESPACE_CXX11" { print; skip = 1; step++; next }
+            step == 4 && /^  \/\/ DR 1261[.] .*to_string \/ to_wstring/ { resume() }
+            step == 5 && /^  to_string\(.* __val\)$/ { integers++ }
+            step == 5 && ((release == 13 && $0 == "#if _GLIBCXX_USE_C99_STDIO") ||
+                          (release == 14 && /^#if __glibcxx_to_string >= 202306L/)) { skip = 1; step++ }
+            step == 6 && $0 == "_GLIBCXX_END_NAMESPACE_CXX11" { resume() }
+            !skip { print }
+            END { if (step != 7 || integers != 6) exit 1 }
+        ' "$include/bits/basic_string.h" > "$target/bits/basic_string.h" ||
+            fail 'unexpected GNU basic_string declarations for this target'
+        # No iostream implementation, exception ABI or host extern templates.
+        awk '
+            BEGIN { print "// Adapted for Anomalous strings, 2026-12-30"; print "#line 1 \"bits/basic_string.tcc\"" }
+            $0 == "#include <bits/cxxabi_forced.h>" { print "#line " (NR + 1); abi++; next }
+            $0 == "#undef _GLIBCXX_STRING_CONSTEXPR" { print; skip = 1; start++; next }
+            skip && $0 == "#endif // _GLIBCXX_EXTERN_TEMPLATE" {
+                print "#line " (NR + 1); skip = 0; finish++; next
+            }
+            !skip { print }
+            END { if (abi != 1 || start != 1 || finish != 1 || skip) exit 1 }
+        ' "$include/bits/basic_string.tcc" > "$target/bits/basic_string.tcc" ||
+            fail 'unexpected GNU basic_string definitions for this target'
+    fi
 }
 
 # Only the system-inclusive dependency mode records the temporary GNU
@@ -102,7 +135,8 @@ def make_path(path):
 
 overlay, include, depfile = map(Path, sys.argv[1:])
 original = data = depfile.read_bytes()
-for header in ('bits/stl_algobase.h', 'limits', 'atomic', 'bits/unique_ptr.h'):
+for header in ('bits/stl_algobase.h', 'limits', 'atomic', 'bits/unique_ptr.h',
+               'bits/basic_string.h', 'bits/basic_string.tcc'):
     data = data.replace(make_path(overlay / header), make_path(include / header))
 if data != original:
     temp = tempfile.NamedTemporaryFile(dir=depfile.parent, delete=False)

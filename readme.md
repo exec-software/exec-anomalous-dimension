@@ -278,7 +278,7 @@ output. This path compiles its source without an Android runtime.
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
-| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 
 One console call can send up to 511 bytes of NUL-free UTF-8 to a
 host that has granted the console right. On failure, character, string
@@ -338,6 +338,11 @@ The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-vi
 uses the same profile and the large layout. Run `make cc-string-view`
 with the matching OS checkout to test it. The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
 sorts up to 4,096 readings in a vector. Run `make cc-vector` to test it.
+
+For text that must survive a change to its input, use `<string>` with
+the GNU profile. Run `make cc-string` to check copies, moves, growth,
+integer formatting and storage reuse. The [binding classifier](docs/integrations.md#build-the-nil-binding-classifier)
+uses an existing NIL compiler header to parse type names from `argv`.
 
 For a custom header installation, set both variables below. They select
 the GNU profile for all freestanding C++ compilations in that environment.

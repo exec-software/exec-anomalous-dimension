@@ -1,0 +1,39 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <bits/c++config.h>
+#if (_GLIBCXX_RELEASE == 13 || _GLIBCXX_RELEASE == 14) && __cplusplus >= 201103L && !_GLIBCXX_HOSTED \
+    && defined(__ANOMALOUS__) && _GLIBCXX_USE_CXX11_ABI && !defined(_GLIBCXX_DEBUG)
+#include <bits/dimension_allocator.h>
+#include <bits/stringfwd.h>
+#include <bits/char_traits.h>
+#include <bits/stl_function.h>
+#include <bits/refwrap.h>
+#include <bits/range_access.h>
+
+namespace std {
+    [[noreturn]] inline void __throw_logic_error(const char*) { std::__terminate(); }
+}
+// GNU 14 gates these features on the hosted profile. Its search
+// declarations are constexpr in C++20, so the definitions must agree.
+#if _GLIBCXX_RELEASE == 14
+#if __cplusplus >= 201402L
+#define __glibcxx_string_udls 201304L
+#define __cpp_lib_string_udls 201304L
+#endif
+#if __cplusplus >= 202002L
+#define __glibcxx_constexpr_string 201907L
+#define __cpp_lib_constexpr_string 201907L
+#endif
+#if __cplusplus > 202002L
+#define __glibcxx_string_resize_and_overwrite 202110L
+#define __cpp_lib_string_resize_and_overwrite 202110L
+#endif
+#endif
+// Instantiate the installed implementation in each translation unit.
+// The private header copies omit the hosted stream and conversion code.
+#include <bits/basic_string.h>
+#include <bits/basic_string.tcc>
+#else
+#include_next <string>
+#endif
