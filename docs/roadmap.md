@@ -35,11 +35,11 @@ Run `make verify-package` separately to check the source distribution.
 
 ### Python follows C and C++
 
-The [built-in table test](adr/0048-cpython-table.md) is an early C ABI
-check. Its stand-ins cannot initialize a module or execute Python.
-The next gate is a target-generated `pyconfig.h` and the real CPython
-headers, with no Linux declarations in the guest. Use those headers to
-verify object layout and reference counting against a matching hosted
-build. Then exercise interpreter initialization, an import, script output,
-exception reporting and shutdown on repeated launches. Track the required
-memory and runtime services against the five areas above.
+The [built-in table](adr/0048-cpython-table.md) and [object header](adr/0049-cpython-objects.md)
+tests exercise C declarations and inline operations from CPython 3.12.
+The next gate is a target-generated `pyconfig.h` and the complete
+`Python.h` include tree, including wide characters and platform types.
+Replace the test deallocator with real object and type lifetimes, then
+exercise interpreter startup, an import, script output, exception reporting
+and shutdown on repeated launches. Measure the memory and runtime services
+needed against the five areas above.

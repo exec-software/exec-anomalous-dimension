@@ -2,7 +2,7 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 # Optional ABI fixture. Use a trusted CPython installation and its matching
-# development files. No CPython objects or Linux library enter the guest.
+# development files. No interpreter or Linux library enters the guest.
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/../.."
@@ -32,12 +32,15 @@ if not (include / "Python.h").is_file():
 if not source.is_file():
     raise SystemExit("Missing CPython development source. Set PYTHON_CONFIG_C to the generated config.c.")
 stage = Path(sys.argv[1])
-# Allow only the platform-independent import declarations into the target.
+# Keep the Linux configuration out of the target include path.
 guest = stage / "include"
 (guest / "cpython").mkdir(parents=True)
-for name in ("pytypedefs.h", "exports.h", "import.h", "cpython/import.h"):
+headers = ["pytypedefs.h", "exports.h", "import.h", "cpython/import.h"]
+if sys.version_info.minor == 12:
+    headers.extend(["object.h", "pystats.h"])
+for name in headers:
     if not (include / name).is_file():
-        raise SystemExit(f"Missing CPython import header {name} under {include}.")
+        raise SystemExit(f"Missing CPython header {name} under {include}.")
     shutil.copyfile(include / name, guest / name)
 shutil.copyfile(source, stage / "config.c")
 (stage / "minor").write_text(str(sys.version_info.minor))
@@ -97,11 +100,23 @@ PY
 
 app="$stage/table.elf"
 ./dimension cc --make --large "${target[@]}" "${probe[@]}" "$stage/guest.o" -o "$app"
+apps=("$app")
+if [[ $(<"$stage/minor") == 12 ]]; then
+    "${host[@]}" "$fixture/objects.c" -o "$stage/objects"
+    "$stage/objects" > "$stage/layout"
+    tee -a "$stage/expected" < "$stage/layout"
+    ./dimension cc --make --large "${target[@]}" "$fixture/objects.c" -o "$stage/objects.elf"
+    apps+=("$stage/objects.elf")
+fi
 if [[ ${1:-} == --link-only ]]; then exit 0; fi
 : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a large-profile console loader checkout}"
 disk="$stage/table.img"
-pin=$(./dimension vessel-loader -o "$disk" --sha256 "$(sha256sum < "$app" | cut -c1-64)" "$app")
+approvals=()
+for file in "${apps[@]}"; do
+    approvals+=(--sha256 "$(sha256sum < "$file" | cut -c1-64)" "$file")
+done
+pin=$(./dimension vessel-loader -o "$disk" "${approvals[@]}")
 unset ANOMALOUS_ROOT NIL_SDK NILCC
-./dimension vessel-launch --sha256 "$pin" "$disk" "$app" "$app" > "$stage/output"
+./dimension vessel-launch --sha256 "$pin" "$disk" "${apps[@]}" "${apps[@]}" > "$stage/output"
 cat "$stage/expected" "$stage/expected" | cmp - "$stage/output"
-echo 'CPython built-in table layout, names and stand-in callbacks matched on two fresh launches.'
+echo 'Each CPython header probe matched Linux on two fresh launches.'

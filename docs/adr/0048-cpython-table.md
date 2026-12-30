@@ -17,11 +17,10 @@ layout, relocation and callback issues using actual CPython source.
 Compile the same unmodified generated `config.c` twice. The hosted build
 uses the full CPython development headers. The guest uses the same
 unmodified import declarations, forward types and visibility macros,
-with a test-only prelude for static declarations. Copy only the four
-required headers into a temporary directory so the guest cannot pick up
+with a test-only prelude for static declarations. Copy the four
+required import headers into a temporary directory so the guest cannot pick up
 the Linux configuration. Keep the prelude outside SDK include paths.
-Verify the table extent
-and set of callback imports against the host object. Generate stand-ins
+Verify table size and callback imports against the host object. Use stand-ins
 that record their own identity. Compare the hosted names with the
 interpreter's built-ins before using the hosted output as the reference.
 
@@ -33,9 +32,10 @@ twice to verify that the second launch starts with the original table.
 ## Tradeoffs
 
 The installed development source and built-in modules vary by CPython
-build. Keep the test optional and require matching local files. No
-interpreter, module body, extension ABI, object layout or reference
-counting is exercised. No CPython sources are redistributed.
+build. Keep the test optional and require matching local files. The
+table fixture exercises no interpreter or module body. A separate
+[object test](0049-cpython-objects.md) checks layout and reference
+operations with 3.12 headers. No CPython sources are redistributed.
 
 ## Verification
 

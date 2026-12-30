@@ -575,6 +575,13 @@ host's results even after the first launch mutates the table. Counts vary
 by build. This does not run the Python interpreter or load an extension.
 See [ADR 0048](adr/0048-cpython-table.md).
 
+With CPython 3.12, the same command runs a second C program using
+`object.h` and the 3.11 limited API setting. It compares `PyObject` and
+`PyVarObject` layout with the host and exercises 64 allocation, reference
+and release cycles per launch. A test deallocator checks the final count
+and releases raw storage. The program creates no Python types. See
+[ADR 0049](adr/0049-cpython-objects.md).
+
 ### Cross-compile the HAG driver registry
 
 Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL

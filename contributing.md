@@ -93,7 +93,8 @@ git diff --check
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
 - `make cc-python-table` needs a matching CPython development installation.
-  It compares the generated built-in module table with Linux. To include
+  It compares the built-in module table and, with CPython 3.12, object
+  layout and inline reference operations with Linux. To include
   the offline link check in `make verify-package`, set `ANOMALOUS_TEST_PYTHON=1`.
   See [ADR 0048](docs/adr/0048-cpython-table.md).
 - `make cc-hag-standalone` needs `HAG_ROOT`, `ANOMALOUS_ROOT`, GNU patch
