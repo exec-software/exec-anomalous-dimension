@@ -197,6 +197,9 @@ remains general registers only. Run `make cc-hag-fp` to exercise the
 original HAG long double regression without its integer substitution.
 The same profile provides [scalar math](docs/adr/0066-scalar-math.md)
 and [decimal output](docs/adr/0067-floating-format.md) for C and C++.
+Try the [statistics example](docs/integrations.md#summarize-measurements)
+to read decimal and hexadecimal measurements and compute the mean and
+population standard deviation.
 
 ### Launch several programs in one boot
 
@@ -295,7 +298,7 @@ output. This path compiles its source without an Android runtime.
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
 | [Calendar time](docs/adr/0062-utc-calendar.md) | `<time.h>` and `<ctime>` support signed 64-bit Unix seconds, UTC dates, ISO weeks and C-locale formatting. Clock reads require an explicit launch sample. |
 | [C++ static lifetimes](docs/integrations.md#initialize-c-objects-before-main) | With a compatible NIL driver, globals run before `main`, local statics initialize on first use and up to 32 static destructors interleave with C exit handlers. Guards assume one thread. |
-| [Floating-point ABI](docs/adr/0065-x87-sse2.md) | Opt in to scalar float, double and extended-precision long double arithmetic, including `difftime`, square roots, rounding, classification, signs and extrema. |
+| [Floating-point ABI](docs/adr/0065-x87-sse2.md) | Opt in to scalar float, double and extended-precision long double arithmetic, including `difftime`, square roots, rounding, classification, signs and extrema. [Numeric input](docs/adr/0068-floating-input.md) supports `strtod`, `strtof` and `atof`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 

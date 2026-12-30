@@ -564,6 +564,33 @@ zero padding and decimal precision work, as in `%09.3f`. Rounding uses
 nearest with ties to even. Long double formatting, hexadecimal output,
 dynamic widths and dynamic precision remain unavailable.
 
+## Summarize measurements
+
+The [statistics example](../code/examples/statistics.cpp) reads
+whitespace-separated measurements from a file supplied as standard input.
+It updates the mean and population variance in one pass using long double,
+then prints the count, range, mean and population standard deviation.
+
+```sh
+mkdir -p build
+./dimension c++ --make --large --x87-sse2 -Os -std=c++23 code/examples/statistics.cpp -o build/statistics.elf
+elf=$(sha256sum < build/statistics.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/statistics.img --sha256 "$elf" build/statistics.elf)
+printf '2.0 4 4 4 .5e1 5 7 0x1.2p3\n' > build/readings
+./dimension vessel-launch --sha256 "$disk" build/statistics.img --input build/readings build/statistics.elf
+```
+
+Expect `count=8 min=2 max=9 mean=5 sd=2`. Each measurement can use up
+to 95 bytes. The program returns 1 for empty input, 2 for malformed or
+overlong fields, 3 for nonfinite values or range errors and 4 for an
+I/O error. Run `make cc-statistics` to compare twelve launches with Linux.
+
+[Numeric input](adr/0068-floating-input.md) uses the C locale. In C,
+include `<stdlib.h>` for `strtod`, `strtof` and `atof`. Their C++ equivalents
+are in `<cstdlib>`. Both destination formats round directly to nearest
+with ties to even. Check the end pointer and `errno` to detect partial
+conversions or out-of-range input. Conversion to long double is unavailable.
+
 ## Format a UTC timestamp
 
 The [UTC example](../code/examples/utc.cpp) reads a fixed launch timestamp

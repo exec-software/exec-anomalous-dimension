@@ -45,8 +45,10 @@ library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/t
          "$work/exit.o" "$work/assert.o" "$work/startup.o"
          "$work/calendar.o" "$work/strftime.o" "$work/time.o")
 if (( ${#cpu[@]} )); then
-    "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/math.c" -o "$work/math.o"
-    library+=("$work/math.o")
+    for name in math float_parse; do
+        "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
+        library+=("$work/$name.o")
+    done
 fi
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.

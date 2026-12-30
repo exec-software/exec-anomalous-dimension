@@ -55,6 +55,15 @@ int atoi(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 long atol(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 long long atoll(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
 
+#ifdef __ANOMALOUS_X87_SSE2__
+/* Floating conversions use the C locale and round to nearest, ties to even. */
+double atof(const char *text) ANOMALOUS_STDLIB_NOEXCEPT;
+double strtod(const char *text, char **end) ANOMALOUS_STDLIB_NOEXCEPT;
+#if defined(__cplusplus) || __STDC_VERSION__ >= 199901L
+float strtof(const char *text, char **end) ANOMALOUS_STDLIB_NOEXCEPT;
+#endif
+#endif
+
 /* The comparison function receives pointers to array elements. In
  * bsearch its first argument is the caller's key. */
 void qsort(void *base, size_t count, size_t size, int (*compare)(const void *, const void *));
