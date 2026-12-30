@@ -145,6 +145,17 @@ git diff --check
   Python 3 and QEMU with TCG tracing. It boots a changed title as a
   negative control before booting the original executable. See
   [the integration guide](docs/integrations.md#compile-an-existing-c-application).
+- `make darwin` uses Clang and LLVM nm to check the freestanding C
+  declarations for both x86-64 Darwin consumers. Set `DARWIN_CALLER`
+  to the assembly caller object to compare its imports with the first client.
+  Run `make darwin-guest` for the static executable and
+  `make darwin-dynamic-guest` for the executable with one dylib.
+  Run `make darwin-startup-guest` for two dylibs with ordered initializers.
+  Run `make darwin-discovery-guest` to verify two external programs,
+  including the second client's indirect dependency. That target also
+  uses Python 3. All four need `ANOMALOUS_ROOT`, the Mach-O export
+  assembler and LLVM 18.
+  See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.
 - `make vessel` boots the kit wrappers under QEMU. It needs the OS build

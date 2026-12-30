@@ -29,7 +29,15 @@ The catalog controls `list` and `check`. Name the optional
 [HTML module](anomalous.html/readme.md) explicitly to inspect, build or
 stage it for a compatible Linux host. Its optional
 [profile extension](anomalous.html.profile/readme.md) also stages the base
-module. Other unlisted directories are excluded.
+module.
+
+The source archive also includes the [Darwin C header](interop/darwin/readme.md)
+for the x86-64 consumers. The [static](interop/darwin/reach.nildata),
+[one-library](interop/darwin/dynamic-reach.nildata),
+[two-library](interop/darwin/startup-reach.nildata) and
+[discovery](interop/darwin/discovery-reach.nildata) records cover only
+that C interface. The CLI does not stage it as a Ny module.
+Other unlisted directories are excluded.
 
 Each selected directory ships `dimension.nildata`, `open.ny` and `readme.md`.
 Matrix imports the same module using `read everything from anomalous.warrant`,

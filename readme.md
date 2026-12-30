@@ -16,10 +16,17 @@ vessel or a hosted executable.
 Seven kernel operations have been exercised in the x86-64 Ny vessel
 (supervised service) under QEMU. The [console profile](docs/integrations.md#run-a-reviewed-console-elf)
 runs reviewed C and C++ programs, including the original HAG Info C
-utility, with console and exit rights. There
-is no general application installer or production host.
+utility, with console and exit rights.
 The [portability roadmap](docs/roadmap.md#production-cross-porting) tracks
 the remaining C and C++ work and the first CPython compatibility test.
+
+The Darwin C11 consumer exercises three
+calls with a static archive, one dynamic library and two dynamic
+libraries that initialize in dependency order. One disk also runs two
+separately supplied Darwin programs at different addresses. The second
+program relies on the loader to discover an indirect dependency.
+These tests cover specific programs. There is no general application
+installer or production host.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
@@ -577,6 +584,18 @@ Its dependencies are outside the pinned catalog. Inspect the contract with
 For persistent website data, request
 [anomalous.html.profile](code/anomalous.html.profile/readme.md). It includes
 the base HTML module and needs a profile-capable SDK and provider.
+
+For the x86-64 guest, the [Darwin C declarations](code/interop/darwin/readme.md)
+cover `write`, `__error` and `_exit`. The kit's C11 consumer sees −1 and
+errno 9 after an invalid write, writes ten bytes to stdout with errno
+still 9 and exits with status zero. Run `make darwin` to check the object
+without a vendor SDK. [Boot the same consumer](code/interop/darwin/readme.md#boot-the-c-consumer)
+with `make darwin-guest` for a static link, `make darwin-dynamic-guest`
+for one dynamic library or `make darwin-startup-guest` for two libraries
+with a rebased pointer and ordered initializers. Run
+[`make darwin-discovery-guest`](code/interop/darwin/readme.md#two-external-programs-on-one-disk)
+to boot both the original consumer and a second program that imports
+only `write` and `_exit`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.
