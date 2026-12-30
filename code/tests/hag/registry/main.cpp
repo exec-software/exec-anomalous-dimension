@@ -46,6 +46,17 @@ static HagResult probe(int minor, uint32_t id, uint32_t device, int *score) {
     return result;
 }
 
+// Store just the callbacks in the image. Most fields in each
+// persistent operations table remain zero for these probes.
+constinit decltype(HagDriverOps::probe) hagProbes[] = {
+    nullptr,
+    probe<0, HAG_DRIVER_SCORE_BEST, HAG_ERROR_DRIVER_ERROR>,
+    probe<0, HAG_DRIVER_SCORE_LOW>,
+    probe<HAG_VENDOR_AMD, HAG_DRIVER_SCORE_GOOD>,
+    probe<HAG_VENDOR_INTEL, HAG_DRIVER_SCORE_GOOD>,
+    probe<0, HAG_DRIVER_SCORE_BEST>
+};
+
 int main() {
     std::FILE *input = stdin;
     if (!input || std::fread(record, 1, sizeof record, input) != 6 ||
@@ -60,14 +71,9 @@ int main() {
     if (guard.created || hagDriverGetAll(&entries) || hagDriverFind(-1, 0, 0))
         return 3;
 
-    // Registrations must outlive every lookup. Leave the large, mostly
-    // unused operations tables in zero-initialized task state.
     static HagDriverOps ops[6];
-    ops[1].probe = probe<0, HAG_DRIVER_SCORE_BEST, HAG_ERROR_DRIVER_ERROR>;
-    ops[2].probe = probe<0, HAG_DRIVER_SCORE_LOW>;
-    ops[3].probe = probe<HAG_VENDOR_AMD, HAG_DRIVER_SCORE_GOOD>;
-    ops[4].probe = probe<HAG_VENDOR_INTEL, HAG_DRIVER_SCORE_GOOD>;
-    ops[5].probe = probe<0, HAG_DRIVER_SCORE_BEST>;
+    for (unsigned i = 0; i < 6; ++i)
+        ops[i].probe = hagProbes[i];
     static const HagDriverRegistration drivers[] = {
         {"unavailable", ops, 0},
         {"failed", ops + 1, 0},

@@ -139,12 +139,23 @@ if (( ${#entry[@]} )); then
     objects+=("$work/main.o")
 fi
 NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
-# Match the OS linker and script, including the selected RX budget and
-# rejection of initialized writable data, TLS, constructors and dynamic imports.
-ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags" \
-    -nostdlib -static -z max-page-size=0x1000 -T "$vessel/vessel.ld" \
-    -T "$root/code/kit/vessel-debug.ld" -o "$work/vessel.elf" \
-    "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime"
+# Inspect selected archive members only. Preserve the original one-pass
+# link for programs without initialized state, including their exact ELF.
+flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
+       -nostdlib -static -z max-page-size=0x1000 -T "$root/code/kit/vessel-debug.ld"
+       "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime")
+size -A -- "${objects[@]}" > "$work/sizes"
+if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
+    if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then
+        fail 'application defines a reserved data startup symbol'
+    fi
+    if grep -Eq '^[.]l?data[.]rel[.]ro([.]|[[:space:]])' "$work/sizes"; then
+        fail 'read-only after relocation sections are unsupported'
+    fi
+    python3 -B "$root/code/kit/vessel_data.py" "$vessel/vessel.ld" "$work" "${flags[@]}"
+else
+    ld -T "$vessel/vessel.ld" -o "$work/vessel.elf" "${flags[@]}"
+fi
 # This absolute symbol is reserved for the selected assembly binding.
 # An application definition would silently move compact state and arena.
 if (( ! ${#layout[@]} )); then

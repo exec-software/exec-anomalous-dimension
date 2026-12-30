@@ -38,6 +38,23 @@ dimension_gnu_headers() {
         END { if (skip || count != 1) exit 1 }
     ' "$include/limits" > "$target/limits" ||
         fail 'unexpected GNU long-double limits definition for this target'
+    # C++20 and later define an x87 constructor even for users of atomic<int>.
+    # Keep the vendor's integer operations and reject atomic<long double>.
+    if [[ -f $include/atomic ]]; then
+        awk '
+            BEGIN { print "// Adapted for Anomalous general registers, 2026-12-29"; print "#line 1 \"atomic\"" }
+            /^    struct atomic<long double> : __atomic_float<long double>$/ {
+                print "    struct atomic<long double>;"
+                count++
+                skip = 1
+                next
+            }
+            skip && /^    };$/ { skip = 0; print "#line " (NR + 1); next }
+            !skip { print }
+            END { if (skip || count != 1) exit 1 }
+        ' "$include/atomic" > "$target/atomic" ||
+            fail 'unexpected GNU long-double atomic definition for this target'
+    fi
     # The target has new and delete. Enable just the vendor's unique_ptr
     # factories, leaving stream insertion and other hosted facilities off.
     if [[ -f $include/bits/unique_ptr.h ]]; then
@@ -85,7 +102,7 @@ def make_path(path):
 
 overlay, include, depfile = map(Path, sys.argv[1:])
 original = data = depfile.read_bytes()
-for header in ('bits/stl_algobase.h', 'limits', 'bits/unique_ptr.h'):
+for header in ('bits/stl_algobase.h', 'limits', 'atomic', 'bits/unique_ptr.h'):
     data = data.replace(make_path(overlay / header), make_path(include / header))
 if data != original:
     temp = tempfile.NamedTemporaryFile(dir=depfile.parent, delete=False)

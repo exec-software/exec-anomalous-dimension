@@ -36,7 +36,7 @@ printf '.globl anomalous_ny_vessel_large\n.set anomalous_ny_vessel_large, 1\n.se
     as --64 -o "$stage/marker.o"
 refuse ./dimension vessel-link --main-void -o "$stage/test.elf" "$stage/test.o" "$stage/marker.o"
 grep -q 'unexpected large layout marker' "$stage/refused"
-for declaration in 'char extra[8192]' 'const char extra[32768] = { 1 }' 'int data = 1'; do
+for declaration in 'char extra[8192]' 'const char extra[32768] = { 1 }' 'int data[2048] = { 1 }'; do
     printf '%s;\n' "$declaration" | ./dimension cc -c - -o "$stage/extra.o"
     refuse "${link[@]}" -o "$stage/test.elf" "$stage/test.o" "$stage/extra.o"
 done

@@ -24,6 +24,7 @@ nm -P "$app" > "$stage/symbols"
 for symbol in _Z4mainv hagDriverRegister hagDriverGetAll hagDriverFind anomalous_standard_input; do
     grep -q "^$symbol T " "$stage/symbols"
 done
+grep -q '^hagProbes B ' "$stage/symbols"
 address=$(awk '$1 == "hagDriverFind" {print $3}' "$stage/symbols")
 ./dimension vessel-addr2line "$app" "$address" > "$stage/site"
 grep -Eq '/registry[.]c:[1-9][0-9]*' "$stage/site"

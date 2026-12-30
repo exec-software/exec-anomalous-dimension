@@ -176,8 +176,14 @@ exited and the kernel has accounted for all memory.
 
 For larger ports, pass `--large` at link time. This selects the
 [large console layout](docs/integrations.md#link-a-larger-program)
-with 32 KiB for code and constants, 8 KiB of zeroed state and a 16 KiB
+with 32 KiB for code and constants, 8 KiB of writable state and a 16 KiB
 arena. Both layouts can run on the same post-boot disk.
+
+C globals and C++ `constinit` objects can start with nonzero values,
+including pointers to tables and functions. Each launch restores its own
+copy. The initializer and its padding count toward both the code and state
+limits. See [initialized state](docs/integrations.md#initialize-writable-state)
+for examples, including the optional GNU integer atomic checks.
 
 ### Read a launch snapshot
 

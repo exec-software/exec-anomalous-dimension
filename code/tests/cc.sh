@@ -267,6 +267,7 @@ echo 'C++ allocation honored the application-provided malloc.'
 
 if [[ -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_TEST_GXX:-} ]]; then
     cat > bit.cpp <<'CPP'
+#include <atomic>
 #include <bit>
 #include <compare>
 #include <concepts>
@@ -277,17 +278,29 @@ if [[ -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_TEST_GXX:-} ]]; then
 #include <utility>
 static_assert(std::integral<uint32_t> && std::is_unsigned_v<uint32_t>);
 static_assert(std::byteswap(uint32_t{0x12345678}) == 0x78563412);
+static_assert(std::atomic<uint32_t>::is_always_lock_free);
+constinit std::atomic<uint32_t> word{0x11223344};
 extern "C" int test_main() {
-    volatile uint32_t word = 0x11223344;
-    const std::optional<uint32_t> number{uint32_t{word}};
+    const std::optional<uint32_t> number{word.exchange(0, std::memory_order_relaxed)};
     const auto swapped = number.transform([](auto n) { return std::byteswap(n); });
     const auto pair = std::tuple{*number, *swapped};
-    return (std::get<0>(pair) <=> std::get<1>(pair)) < 0 && swapped == 0x44332211 ? 0 : 1;
+    return (std::get<0>(pair) <=> std::get<1>(pair)) < 0 && swapped == 0x44332211
+        && word.load() == 0 ? 0 : 1;
 }
 CPP
-    "$kit" c++ --libstdc++ "${strict[@]}" bit.cpp -o bit.o
+    TMPDIR="$stage" "$kit" c++ --libstdc++ "${strict[@]}" -std=c++23 -MD -MP -MF bit.d bit.cpp -o bit.o
+    # Both the prerequisite and its -MP rule must name the installed header.
+    grep -Eq '/atomic( |$)' bit.d
+    grep -Fq '/atomic:' bit.d
+    if grep -Fq 'dimension-cxx.' bit.d; then exit 1; fi
     ld -static -nostdlib --no-undefined start.o bit.o -o bit
     ./bit
+    if printf '#include <atomic>\nstd::atomic<long double> bad;\n' |
+            "$kit" c++ --libstdc++ -std=c++23 -fsyntax-only - >log 2>&1; then
+        echo 'GNU atomic unexpectedly accepted long double' >&2
+        exit 1
+    fi
+    grep -Fq "incomplete type 'std::atomic<long double>'" log
     "$kit" c++ --libstdc++ "${strict[@]}" "$root/code/examples/samples.cpp" -o samples.o
     ld -static -nostdlib --no-undefined @library/heap.ldflags --defsym test_main=anomalous_main start.o samples.o library/libvessel.a "$archive" -o samples
     ./samples
@@ -300,7 +313,7 @@ CPP
         exit 1
     fi
     grep -Fq 'long double' log
-    echo 'Freestanding GNU arrays, spans, integer algorithms, byteswap and optional checks passed.'
+    echo 'Freestanding GNU arrays, spans, integer algorithms, atomics, byteswap and optional checks passed.'
 fi
 
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
@@ -343,13 +356,13 @@ if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
     grep -Eq '^  LOAD .*0x0000600000001000 .* R E ' segments
     grep -Eq '^  LOAD .*0x0000600000003000 .* RW ' segments
     cp demo.elf saved.elf
-    for bad in missing data unused; do
+    for bad in missing tls unused; do
         if [[ $bad == missing ]]; then
             echo 'extern int missing(void); int anomalous_main(void) {return missing();}' > bad.c
         elif [[ $bad == unused ]]; then
             echo 'extern int missing(void); int unused(void) {return missing();} int anomalous_main(void) {return 0;}' > bad.c
         else
-            echo 'volatile int x = 42; int anomalous_main(void) {return x;}' > bad.c
+            echo '_Thread_local int x = 42; int anomalous_main(void) {return 0;}' > bad.c
         fi
         "$kit" cc -ffunction-sections -c bad.c -o bad.o
         if "$kit" vessel-link -o demo.elf bad.o >log 2>&1; then

@@ -40,6 +40,8 @@ tar -xzf "$archive" -C "$stage"
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 ]]; then
                 ./code/tests/cc-large.sh --link-only
                 ./code/tests/cc-exit-guest.sh --link-only
+                make cc-data
+                ./code/tests/cc-data-guest.sh --link-only
                 if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only

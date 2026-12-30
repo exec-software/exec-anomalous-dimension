@@ -74,6 +74,11 @@ git diff --check
   launches, the 64 KiB boundary, failed admissions and offline transcripts.
   Set `HAG_ROOT` to include the archived utility in the same boot. See
   [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-data` checks rejection and output preservation for writable
+  initializers. `make cc-data-guest` compares compact and large mixed
+  C and C++ launches with Linux. Set `ANOMALOUS_TEST_GXX=1` to include
+  GNU C++ atomic operations. See [ADR 0045](docs/adr/0045-initialized-state.md)
+  and [ADR 0046](docs/adr/0046-integer-atomics.md).
 - `make cc-large` checks both memory layouts on the same post-boot disk,
   including full-size allocation, input and state reuse. `make cc-hag-words`
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and

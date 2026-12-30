@@ -253,7 +253,7 @@ the binding also works offline.
 | Per task | Default | `--large` |
 | --- | ---: | ---: |
 | Code and constants | 8 KiB | 32 KiB |
-| Zeroed writable state including runtime tables | 4 KiB | 8 KiB |
+| Writable state including runtime tables | 4 KiB | 8 KiB |
 | Shared Ny, C and C++ arena | 4 KiB | 16 KiB |
 | Stack | 4 KiB | 4 KiB |
 
@@ -273,8 +273,7 @@ printf 'one two\nthree\n' > build/message
 
 Expect `2 lines, 3 words, 14 bytes`. Use `vessel-loader` and
 `vessel-launch` for a large executable. The embedded `vessel-run` command
-accepts compact programs only. Both layouts still reject initialized
-writable data, TLS and global constructors.
+accepts compact programs only.
 
 For a larger example, export `HAG_ROOT` as described in the
 [HAG instructions](#compile-an-existing-c-application) and run
@@ -527,6 +526,31 @@ stores with the same size and alignment for two `long double` probes.
 The failure path prints HAG's original source location and calls
 `exit(EXIT_FAILURE)`. See [ADR 0044](adr/0044-hag-standalone-allocator.md).
 
+### Initialize writable state
+
+Use ordinary static initializers, including C++ `constinit` and pointers
+to other objects or functions. The [C source](../code/tests/data/state.c)
+and [C++ entry](../code/tests/data/main.cpp) form one program.
+
+```sh
+mkdir -p build
+./dimension cc --make --main data code/tests/data/state.c code/tests/data/main.cpp -o build/data.elf
+make cc-data-guest
+ANOMALOUS_TEST_GXX=1 make cc-data-guest
+```
+
+Each launch restores the initial bytes from the approved read-only image.
+Their size, including alignment padding, counts against both code and
+writable state. Prefer zero-initialized storage for sparse tables. The
+linker still rejects TLS, dynamic initialization through constructors
+and sections requiring read-only protection after relocation. See
+[ADR 0045](adr/0045-initialized-state.md).
+
+The default test checks 32-bit C atomics. The GNU variant also checks
+`std::atomic<unsigned>` in C++23. Both exercise lock-free operations in
+a single task. There is no thread creation, blocking wait or scheduler
+test. See [ADR 0046](adr/0046-integer-atomics.md).
+
 ### Cross-compile the HAG driver registry
 
 Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL
@@ -541,7 +565,8 @@ address=$(nm -P "$elf" | awk '$1 == "hagDriverFind" {print $3}')
 
 The [original registry](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/hag/driver/registry.c)
 selects a driver by probe result and score. The [C++ frontend](../code/tests/hag/registry/main.cpp)
-provides single-threaded lock checks and test callbacks. The CMake build
+loads a writable table of test callbacks and checks lock calls on one
+thread. The CMake build
 links the registry as `-lhag-dispatch`. Compare four launches with the
 host and check six input refusals. The selection uses fixture records
 read through `stdin`. No GPU is opened. A private empty include supplies
