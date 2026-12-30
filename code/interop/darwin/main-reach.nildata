@@ -1,0 +1,38 @@
+nildata 1
+object
+  target is "x86_64-apple-macos11"
+  linkage is "dynamic"
+  minimum_os is "12.0"
+  install_names is an array
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  indirect is an array
+    item is "@rpath/libanomalous_reply.dylib"
+  end array
+  initializer_order is an array
+    item is "@rpath/libanomalous_reply.dylib"
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  threads is 1
+  client_entry is "main"
+  evidence is an object
+    header_sha256 is "4eef41a9c406656da71d504a502eacfb6cb3f69f46bc07bfb9aec1bf638830fa"
+    source_sha256 is "d29b3fafb1a6cb7ce885767e88bbfcb0fe06e97553ade3dbf2222e35bcef47aa"
+    object_sha256 is "277709133b7a6b7c7e62c40e57d25b68c42b223f118ba23191d97747fc6b6c9a"
+    image_sha256 is "e1ea874a73216cba52c468202854a42c6a5c72ea6bf8599ef1ce09bae7749004"
+    library_sha256 is "288691ab88d038f5ae2f319d445d894874e63e4fe6a91311225bdd07b5c2fe2e"
+    reply_sha256 is "f8534e61563c52db10e1bd27bf3f594cde5484a8021a4ac82f0fe38dca19122c"
+  end object
+  reach is an object
+    comment is "The C program calls write once and returns zero from main. The runtime passes that result to _exit after the program writes all 15 bytes. The single thread retains errno zero."
+    proven is an array
+      item is "write"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The client imports neither __error nor _exit. The runtime owns termination."
+      item is "The tested program takes no arguments and writes one constant buffer. General process startup and buffered I/O remain open."
+    end array
+  end object
+end object
