@@ -19,8 +19,9 @@
 #define SEEK_CUR 1
 #define SEEK_END 2
 
-/* The portable name "input" denotes an optional private launch snapshot.
- * Modes r and rb both expose its exact bytes. Each open has its own cursor. */
+/* The name "input" denotes the optional standard input snapshot.
+ * Startup-enabled tasks can also open explicitly named, read-only files.
+ * Modes r and rb both expose exact bytes. Each open has its own cursor. */
 typedef struct anomalous_file FILE;
 
 #ifdef __cplusplus

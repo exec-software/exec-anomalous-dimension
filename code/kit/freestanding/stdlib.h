@@ -21,6 +21,9 @@ extern "C" {
 #define ANOMALOUS_STDLIB_NOEXCEPT
 #endif
 
+/* Only explicitly supplied launch values are visible to the task. */
+char *getenv(const char *name) ANOMALOUS_STDLIB_NOEXCEPT;
+
 /* Normal and quick termination have independent handler lists. */
 void abort(void) ANOMALOUS_STDLIB_NOEXCEPT __attribute__((__noreturn__));
 int atexit(void (*handler)(void)) ANOMALOUS_STDLIB_NOEXCEPT;
