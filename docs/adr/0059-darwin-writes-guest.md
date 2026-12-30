@@ -1,10 +1,10 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0058 · Check three Darwin writes before returning from main
+# 0059 · Check three Darwin writes before returning from main
 
 Accepted for the single-threaded x86-64 guest on 2026-12-30.
-Extends [ADR 0056](0056-darwin-main-guest.md).
+Extends [ADR 0058](0058-darwin-main-guest.md).
 
 ## Context
 

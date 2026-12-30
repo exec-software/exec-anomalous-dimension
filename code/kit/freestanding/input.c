@@ -14,7 +14,9 @@ const unsigned char *anomalous_file_input(size_t *length) {
     if (count > 65536)
         return NULL;
     *length = count;
-#ifdef ANOMALOUS_CONSOLE_LARGE
+#ifdef ANOMALOUS_CONSOLE_EXPANDED
+    return (const unsigned char *)UINT64_C(0x600000102000);
+#elif defined(ANOMALOUS_CONSOLE_LARGE)
     return (const unsigned char *)UINT64_C(0x600000010000);
 #else
     return (const unsigned char *)UINT64_C(0x600000006000);

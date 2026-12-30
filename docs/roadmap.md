@@ -1,4 +1,6 @@
-# Dimension package qualification
+# Dimension roadmap
+
+## Package qualification
 
 The first source candidate is `v1-rc.1`.
 
@@ -12,11 +14,12 @@ Advance the package version only after recording the results in the release revi
 
 The freestanding x86-64 profile can build and run selected applications.
 A production release needs repeatable evidence in all five areas below.
-C23 and C++23 select language modes. Library coverage is narrower.
+C23 and C++23 select language modes. The [mixed-language check](adr/0057-mixed-language-features.md)
+verifies specific features with the chosen Clang. Library coverage is narrower.
 
 | Area | Working evidence | Next acceptance test |
 | --- | --- | --- |
-| Executable and memory | `cc-large` and `cc-data-guest` check compact and large launches, writable initializers, pointers and fresh state. The larger profile has 32 KiB of code and constants, 8 KiB of state, a 16 KiB arena and a 4 KiB stack. | Measure a larger existing application. Increase stack, image and heap limits together with admission checks and repeat the overflow and cleanup tests. |
+| Executable and memory | `cc-expanded` runs a 16-bit histogram alongside compact and large programs. The [expanded map](adr/0056-expanded-console.md) allows 128 KiB of code, 640 KiB of state, a 256 KiB arena and a 64 KiB stack. `cc-data-guest` checks writable initializers and pointers. | Measure peak memory and stack use on an existing application. Test repeatable admission and cleanup under memory pressure. |
 | C runtime | `cc-input`, `cc-exit-guest` and `cc-assert` cover one read-only snapshot, streams, termination and diagnostics. Only the writable program name is supplied as an argument. | Run an application with multiple arguments, environment values and independent files. Verify clock behavior, floating-point arithmetic and math against Linux. |
 | C++ runtime | `cc-gnu-projects`, `cc-vector` and `cc-data-guest` cover selected GNU containers, integer parsing, ownership and constant initialization. | Port an owning-string workload. Exercise constructor order, static destruction, RTTI and exception unwinding across translation units. |
 | Threads and synchronization | `cc-gnu` and the GNU variant of `cc-data-guest` check lock-free integer operations in one task. TLS sections are rejected. | Start and join two threads. Verify isolated TLS, a contended mutex, wakeups and teardown while preserving register state. |
@@ -27,7 +30,7 @@ C23 and C++23 select language modes. Library coverage is narrower.
 Set `NIL_SDK`, `ANOMALOUS_ROOT` and `HAG_ROOT` as described in the
 [integration guide](integrations.md#compile-an-existing-c-application).
 With GNU 13 or 14 C++ headers, CMake, Ninja, GNU patch and QEMU installed,
-run `make cc-ports`. This runs both memory layouts, mixed-language state
+run `make cc-ports`. This runs all three memory layouts, mixed-language state
 and atomic operations, assertion failures and the three HAG comparisons.
 Set `ANOMALOUS_TEST_PYTHON=1` to include the
 [optional CPython check](integrations.md#check-the-cpython-built-in-table).
@@ -43,3 +46,53 @@ Replace the test deallocator with real object and type lifetimes, then
 exercise interpreter startup, an import, script output, exception reporting
 and shutdown on repeated launches. Measure the memory and runtime services
 needed against the five areas above.
+
+## Guest page surface
+
+**Candidate for Photon.** An independent Ny guest needs a scrollable
+panel for a locally rendered page. This is a proposed host contract.
+There is no public page surface or trusted activation event in `v1-rc.1`.
+
+### What can be reused
+
+The [native vessel fixture](../code/anomalous.rite/readme.md) can fill
+one solid rectangle of at most 1,338 pixels and read inserted session
+text. Neither operation identifies a focused control. Physical input,
+display updates and semantic surfaces are still listed as specified.
+The [hosted desk](../code/anomalous.desk/readme.md) can inspect shape
+metadata and look up shortcuts. It cannot authenticate an input event.
+
+Uniscreen already [draws clipped rows](https://github.com/exec-software/exec-anomalous/blob/e3b0e64b6f4c682c688a007e9667862237d03198/docs/adr/0245-render-lambda-in-bounded-rows.md)
+and [tracks enabled controls during paint](https://github.com/exec-software/exec-anomalous/blob/e3b0e64b6f4c682c688a007e9667862237d03198/docs/adr/0249-explore-the-painted-unibar.md).
+These are private presenter features. The guest text renderer at that
+revision covers printable ASCII. The [Linux WebView](../code/anomalous.html/readme.md)
+remains a separate hosted control.
+
+### Smallest useful contract
+
+1. The host supplies a panel identity unique to this mount, viewport
+   width and height, scale, scroll offset and a layout revision. Use the
+   same coordinate transform for painting, clipping and hit testing.
+   A scroll, resize or scale change invalidates the previous hit regions
+   and pending activations until the new revision is presented.
+2. Accept one bounded frame of checked solid rectangles, literal UTF-8
+   runs with x, baseline, font size, bold and colour, and enabled controls
+   with local IDs and bounds. Validate the complete frame before replacing
+   the displayed revision and its hit regions together. Reject malformed
+   text, overflowing geometry or excess work without a partial update.
+3. The host owns keyboard focus, scrolling and input provenance. Activate
+   on release over the same visible, enabled control that received the
+   press, or by keyboard on the focused control. Deliver one activation
+   for the mounted panel, presented revision and control ID. Consume it
+   once. A page message or caller-supplied coordinates cannot mint it.
+   Check any resulting privileged action separately.
+
+### Evidence needed before exposing the API
+
+Exercise a Ny guest with a local page, multibyte text, an overlapping
+button and a scrolled viewport at two scales. Verify the displayed
+pixels and the activated control agree. A rejected frame must preserve
+the last good frame and hit map. Test pointer cancellation, focus loss,
+disabled controls, replay and a queued activation after scrolling,
+resizing, relayout or remounting. None may activate a stale target.
+Page rendering and local controls must be testable entirely offline.

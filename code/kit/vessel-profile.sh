@@ -11,7 +11,8 @@ dimension_vessel_source() {
 
 # Keep earlier verified offline installs available for compact builds.
 dimension_installed_profile() {
-    local path=$1/.execute/toolchain/ny-vessel-5c64ec0
+    local path=$1/.execute/toolchain/ny-vessel-12a7ab6
+    if [[ ! -e $path && ! -L $path ]]; then path=$1/.execute/toolchain/ny-vessel-5c64ec0; fi
     if [[ ! -e $path && ! -L $path ]]; then path=$1/.execute/toolchain/ny-vessel; fi
     printf '%s\n' "$path"
 }
@@ -27,6 +28,10 @@ dimension_verify_profile() (
     local hashes
     hashes=$(sha256sum entry.S vessel.ld license)
     case "$hashes" in
+        'bde0cda8c303eb42181a80cb041527777f8b1c2525f48520c2c43ae6a199f806  entry.S
+0955088efd43875cefda4a581ff7031ea4fce6c22144acc1a8f06672cce7b908  vessel.ld
+70ea4606383c2e425ab389b60f33ce8b5ee6fef929833dee0c41ded286cd70e5  license')
+            echo ny-vessel-12a7ab6 ;;
         '1b5ff3a473a910a3dff756c8b85980e407fac328f5bedaa19bbbfc35a95d9f9a  entry.S
 6a5ebefe30615420198bb7e214a2e8ec72754b88ea875335b4550ff04e6679dd  vessel.ld
 70ea4606383c2e425ab389b60f33ce8b5ee6fef929833dee0c41ded286cd70e5  license')

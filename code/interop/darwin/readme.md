@@ -76,7 +76,7 @@ executable, rejects a different client and the startup profile, and
 checks that all three images moved. The OS retains the transcripts
 in `build/qemu_darwin_discovery_external_{96M,320M}.log`.
 
-[ADR 0056](../../../docs/adr/0056-darwin-main-guest.md) explains which
+[ADR 0058](../../../docs/adr/0058-darwin-main-guest.md) explains which
 operations belong to the client and which belong to the entry code.
 
 ## Write the greeting in three calls
@@ -112,7 +112,7 @@ The returning guest allows one to eight nonempty writes in order over
 one constant array. Each call starts where the previous call ended. A
 completed message may start again at offset zero. The program must end
 on a complete message and write at most 256 bytes in total.
-[ADR 0058](../../../docs/adr/0058-darwin-writes-guest.md) explains what
+[ADR 0059](../../../docs/adr/0059-darwin-writes-guest.md) explains what
 the three-call example verifies.
 
 ## Boot the C consumer

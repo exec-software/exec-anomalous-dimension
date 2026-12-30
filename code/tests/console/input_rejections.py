@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'kit'))
-from vessel_loader import MAX_FILE, digest_arg, exchange, run_serial, snapshot
+from vessel_loader import MAX_INPUT, digest_arg, exchange, run_serial, snapshot
 from vessel_run import require, stage_disk
 
 # The guest checks the 8-byte prefix, then the 36-byte recipient binding.
@@ -50,7 +50,7 @@ def exercise(elf, case, read, send):
             return
         bad = bytearray(frame[:limit])
         if reason == 'console_input_length':
-            struct.pack_into('<I', bad, offset, MAX_FILE + 1)
+            struct.pack_into('<I', bad, offset, MAX_INPUT + 1)
         else:
             bad[offset] ^= 1
         send(bad)

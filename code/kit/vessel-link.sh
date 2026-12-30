@@ -34,9 +34,9 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
-        --large)
-            (( ! ${#layout[@]} )) || fail 'duplicate --large'
-            layout=(--large) ;;
+        --large|--expanded)
+            (( ! ${#layout[@]} )) || fail 'select one memory layout'
+            layout=("$input") ;;
         -o)
             [[ -z $output && -n ${1:-} && $1 != -* ]] || fail 'expected one -o PROGRAM'
             output=$1; shift
@@ -97,12 +97,16 @@ trap 'rm -rf -- "$work"' EXIT
 "$sdk/nilassembler" --unmanaged --freestanding --no-red-zone --code-model large \
     -o "$work/ny.o" "$work/entry.nil" >/dev/null
 assembler=()
-if (( ${#layout[@]} )); then assembler=(--defsym anomalous_console_large=1); fi
+profile=compact
+if (( ${#layout[@]} )); then
+    profile=${layout[0]#--}
+    assembler=(--defsym "anomalous_console_${profile}=1")
+fi
 as --64 --fatal-warnings "${assembler[@]}" -o "$work/entry.o" "$vessel/entry.S"
 if (( ${#layout[@]} )); then
     nm -P -g --defined-only "$work/entry.o" > "$work/entry.nm"
-    grep -Eq '^anomalous_ny_vessel_large A 1( |$)' "$work/entry.nm" ||
-        fail 'the large layout requires the Ny binding at 5c64ec0 or later'
+    grep -Eq "^anomalous_ny_vessel_${profile} A 1( |$)" "$work/entry.nm" ||
+        fail "the installed Ny binding does not support --$profile"
 fi
 # Freestanding Clang gives ordinary C++ main the target's Itanium
 # linkage. Match only the requested signature, or the native C entry.
@@ -156,23 +160,33 @@ if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$
 else
     ld -T "$vessel/vessel.ld" -o "$work/vessel.elf" "${flags[@]}"
 fi
-# This absolute symbol is reserved for the selected assembly binding.
-# An application definition would silently move compact state and arena.
-if (( ! ${#layout[@]} )); then
-    nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
-    if grep -q '^anomalous_ny_vessel_large ' "$work/linked.nm"; then
-        fail 'unexpected large layout marker in compact link'
+# Only the assembly binding may select a non-default layout. Check the
+# completed link as well, including definitions from selected archives.
+nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
+for marker in large expanded; do
+    if [[ $profile != "$marker" ]] && grep -q "^anomalous_ny_vessel_$marker " "$work/linked.nm"; then
+        fail "unexpected $marker layout marker in $profile link"
     fi
-fi
+done
 # Console admission checks an exact section table. Keep the fully
 # linked DWARF on the host and publish the guest ELF last.
+guest=$work/vessel.elf
 readelf -SW "$work/vessel.elf" > "$work/sections"
 if grep -Eq '[[:space:]][.]debug_' "$work/sections"; then
     companion=$output.debug
     [[ ! -L $companion && ( ! -e $companion || -f $companion ) ]] || fail "expected a regular file: $companion"
-    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$work/guest.elf"
-    mv -fT -- "$work/vessel.elf" "$companion"
-    mv -fT -- "$work/guest.elf" "$output"
-else
-    mv -fT -- "$work/vessel.elf" "$output"
+    guest=$work/guest.elf
+    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$guest"
 fi
+# Non-compact programs require serial delivery. Even when both LOADs
+# fit, symbols and padding can put the complete file over its limit.
+if [[ $profile != compact ]]; then
+    limit=65536
+    if [[ $profile == expanded ]]; then limit=262144; fi
+    bytes=$(stat -c %s "$guest")
+    (( bytes <= limit )) || fail "$profile ELF is $bytes bytes, exceeding the $limit-byte loader limit"
+fi
+if [[ $guest != "$work/vessel.elf" ]]; then
+    mv -fT -- "$work/vessel.elf" "$companion"
+fi
+mv -fT -- "$guest" "$output"
