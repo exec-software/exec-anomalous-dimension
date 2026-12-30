@@ -18,6 +18,8 @@ Seven kernel operations have been exercised in the x86-64 Ny vessel
 runs reviewed C and C++ programs, including the original HAG Info C
 utility, with console and exit rights. There
 is no general application installer or production host.
+The [portability roadmap](docs/roadmap.md#production-cross-porting) tracks
+the remaining C and C++ work and the first CPython compatibility test.
 
 [Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
@@ -83,6 +85,11 @@ diagnostics. Supply `-o FILE` or `-o -` for `-c` and `-S`. An unsuccessful
 freestanding build preserves the previous output. Clang 18 also accepts
 `-std=c++26` for experimental language features. Library support depends
 on the selected headers and runtime.
+
+Use `<assert.h>` or `<cassert>` for runtime checks. Failed assertions
+report the source location, function and expression to the console
+before aborting. Define `NDEBUG` to disable evaluation. See
+[assertion behavior](docs/adr/0047-assertions.md).
 
 The C and C++ examples above exchange a bounded byte count
 through C linkage. They are components of the [guest test](docs/adr/0025-clang-vessel-builds.md).

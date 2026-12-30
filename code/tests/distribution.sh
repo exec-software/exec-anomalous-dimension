@@ -42,6 +42,10 @@ tar -xzf "$archive" -C "$stage"
                 ./code/tests/cc-exit-guest.sh --link-only
                 make cc-data
                 ./code/tests/cc-data-guest.sh --link-only
+                ./code/tests/cc-assert.sh --link-only
+                if [[ ${ANOMALOUS_TEST_PYTHON:-} == 1 ]]; then
+                    ./code/tests/cc-python-table.sh --link-only
+                fi
                 if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only

@@ -40,6 +40,7 @@ ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
 make cc-file
 ANOMALOUS_ROOT=/path/to/assembled-os make cc-exit-guest
 make cc-charconv
+ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-ports
 ANOMALOUS_ROOT=/path/to/assembled-os make cc-cmake
 ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-cmake-guest
 ANOMALOUS_ROOT=/path/to/snapshot-enabled-os HAG_ROOT=/path/to/exec-hag make cc-input
@@ -88,6 +89,13 @@ git diff --check
   `make cc-exit-guest` adds hosted and booted C and C++ comparisons,
   including termination inside a nested call, automatic destruction on
   return and task reuse after abort. See [ADR 0043](docs/adr/0043-program-termination.md).
+- `make cc-assert` verifies C and C++ assertion diagnostics, repeated
+  inclusion, disabled checks and task cleanup. See
+  [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-python-table` needs a matching CPython development installation.
+  It compares the generated built-in module table with Linux. To include
+  the offline link check in `make verify-package`, set `ANOMALOUS_TEST_PYTHON=1`.
+  See [ADR 0048](docs/adr/0048-cpython-table.md).
 - `make cc-hag-standalone` needs `HAG_ROOT`, `ANOMALOUS_ROOT`, GNU patch
   and QEMU. It compares HAG's standalone regression and a forced early
   exit with a Linux reference. See [ADR 0044](docs/adr/0044-hag-standalone-allocator.md).

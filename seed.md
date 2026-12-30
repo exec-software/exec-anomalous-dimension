@@ -162,6 +162,12 @@ sample send counted text to the console. [ADR 0032](docs/adr/0032-cmake-vessel-b
 adds CMake, static libraries, ordinary C++ main and offline linking.
 [ADR 0043](docs/adr/0043-program-termination.md) returns explicit C and
 C++ exits through Ny and provides separate normal and quick handlers.
+[ADR 0045](docs/adr/0045-initialized-state.md) restores writable initializers.
+[ADR 0046](docs/adr/0046-integer-atomics.md) tests single-task integer atomics.
+[ADR 0047](docs/adr/0047-assertions.md) adds assertion diagnostics.
+[ADR 0048](docs/adr/0048-cpython-table.md) checks CPython's generated
+built-in table. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

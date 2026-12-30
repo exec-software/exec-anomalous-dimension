@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
 check: kit languages document applications admission cleanup covenant properties wiring reactor inventory portable-settings c
 
 kit:
@@ -92,6 +92,17 @@ cc-exit:
 	./code/tests/cc-exit.sh
 cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
+cc-assert:
+	./code/tests/cc-assert.sh
+cc-python-table:
+	./code/tests/cc-python-table.sh
+# Repeat the port comparisons with the GNU C++ atomic tests enabled.
+# CPython development files remain an opt-in dependency.
+cc-ports: export ANOMALOUS_TEST_GXX := 1
+cc-ports: cc-large cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+ifeq ($(ANOMALOUS_TEST_PYTHON),1)
+cc-ports: cc-python-table
+endif
 cc-streams:
 	./code/tests/cc-streams.sh
 cc-streams-guest: cc-streams

@@ -551,6 +551,30 @@ The default test checks 32-bit C atomics. The GNU variant also checks
 a single task. There is no thread creation, blocking wait or scheduler
 test. See [ADR 0046](adr/0046-integer-atomics.md).
 
+### Check the CPython built-in table
+
+Use x86-64 Linux with CPython 3 and the matching development headers and
+generated `config.c`. This optional test was exercised with CPython 3.12.3.
+Set `NIL_SDK` and `ANOMALOUS_ROOT` as for a large guest.
+
+```sh
+PYTHON_FOR_BUILD=python3.12 make cc-python-table
+```
+
+The test uses the interpreter's `sysconfig` paths. Set `PYTHON_INCLUDE` to
+the directory containing `Python.h` and `PYTHON_CONFIG_C` to the generated
+source if they live elsewhere. The guest compiles the original table and
+CPython's own import headers. A [test-only prelude](../code/tests/python-table/Python.h)
+supplies static linkage declarations without importing Linux configuration.
+Generated callbacks report which function pointer was invoked.
+
+On the tested installation, the 60 built-ins included 58 callbacks and
+two null entries. Each record occupied 16 bytes with 8-byte alignment
+and offsets 0 and 8. The two guest launches must reproduce the matching
+host's results even after the first launch mutates the table. Counts vary
+by build. This does not run the Python interpreter or load an extension.
+See [ADR 0048](adr/0048-cpython-table.md).
+
 ### Cross-compile the HAG driver registry
 
 Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL
