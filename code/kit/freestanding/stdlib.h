@@ -11,11 +11,26 @@
 
 #include <stddef.h>
 
+#define EXIT_SUCCESS 0
+#define EXIT_FAILURE 1
+
 #ifdef __cplusplus
 extern "C" {
 #define ANOMALOUS_STDLIB_NOEXCEPT noexcept
 #else
 #define ANOMALOUS_STDLIB_NOEXCEPT
+#endif
+
+/* Normal and quick termination have independent handler lists. */
+void abort(void) ANOMALOUS_STDLIB_NOEXCEPT __attribute__((__noreturn__));
+int atexit(void (*handler)(void)) ANOMALOUS_STDLIB_NOEXCEPT;
+void exit(int status) ANOMALOUS_STDLIB_NOEXCEPT __attribute__((__noreturn__));
+#if defined(__cplusplus) || __STDC_VERSION__ >= 199901L
+void _Exit(int status) ANOMALOUS_STDLIB_NOEXCEPT __attribute__((__noreturn__));
+#endif
+#if defined(__cplusplus) || __STDC_VERSION__ >= 201112L
+int at_quick_exit(void (*handler)(void)) ANOMALOUS_STDLIB_NOEXCEPT;
+void quick_exit(int status) ANOMALOUS_STDLIB_NOEXCEPT __attribute__((__noreturn__));
 #endif
 
 void *malloc(size_t size) ANOMALOUS_STDLIB_NOEXCEPT;

@@ -160,6 +160,8 @@ and C++ integer conversions over bounded character ranges.
 [ADR 0031](docs/adr/0031-descriptor-output.md) lets the unchanged NDK
 sample send counted text to the console. [ADR 0032](docs/adr/0032-cmake-vessel-builds.md)
 adds CMake, static libraries, ordinary C++ main and offline linking.
+[ADR 0043](docs/adr/0043-program-termination.md) returns explicit C and
+C++ exits through Ny and provides separate normal and quick handlers.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit

@@ -38,6 +38,7 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
 ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
 ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
 make cc-file
+ANOMALOUS_ROOT=/path/to/assembled-os make cc-exit-guest
 make cc-charconv
 ANOMALOUS_ROOT=/path/to/assembled-os make cc-cmake
 ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-cmake-guest
@@ -78,6 +79,10 @@ git diff --check
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.
   See [ADR 0038](docs/adr/0038-large-console-layout.md).
+- `make cc-exit` checks termination headers and repeated entry on Linux.
+  `make cc-exit-guest` adds hosted and booted C and C++ comparisons,
+  including termination inside a nested call, automatic destruction on
+  return and task reuse after abort. See [ADR 0043](docs/adr/0043-program-termination.md).
 - `make cc-sort` compares sorting and binary search with the host library.
   `make cc-sort-guest` adds a mixed C and C++ launch and the C23
   [score reader](code/examples/rank.c) using the large layout.

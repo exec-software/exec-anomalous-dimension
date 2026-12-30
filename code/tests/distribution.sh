@@ -33,12 +33,13 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/transcript.py
     python3 -B code/tests/console/loader.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
-        make cc cc-file cc-streams cc-charconv cc-sort
+        make cc cc-file cc-exit cc-streams cc-charconv cc-sort
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 ]]; then
                 ./code/tests/cc-large.sh --link-only
+                ./code/tests/cc-exit-guest.sh --link-only
                 if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only

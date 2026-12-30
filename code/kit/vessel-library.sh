@@ -24,8 +24,10 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/input.c" -o "$work/input.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
+"$root/dimension" cc -ffunction-sections -fdata-sections -c "$sources/exit.c" -o "$work/exit.o"
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
-         "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o")
+         "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
+         "$work/exit.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"
@@ -50,6 +52,12 @@ if [[ -s $work/heap-roots ]]; then
         roots+=("--undefined=__wrap_$symbol")
         printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
     done
+fi
+# Only an application using the kit's exit paths or handlers needs a
+# return frame around its entry. abort uses the existing Ny failure hook.
+if grep -Eq '^(atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
+    roots+=(--undefined=__wrap_anomalous_main)
+    echo '--wrap=anomalous_main' >> "$work/heap.ldflags"
 fi
 if (( ${#roots[@]} )); then
     ld -r --gc-sections --fatal-warnings "${roots[@]}" "${library[@]}" -o "$work/selected.o"

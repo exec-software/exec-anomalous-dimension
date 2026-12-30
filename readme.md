@@ -227,6 +227,7 @@ output. This path compiles its source without an Android runtime.
 | Character processing | All 14 `<ctype.h>` and `<cctype>` functions in the C locale, including `isblank`, `isspace` and `tolower`. |
 | C++ integer ranges | `<charconv>` supports `from_chars` and `to_chars` for 11 integer types, bases 2–36 and constant evaluation. [ADR 0030](docs/adr/0030-integer-ranges.md) describes the `std::errc` subset. |
 | Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
+| [Program termination](docs/adr/0043-program-termination.md) | `exit`, `quick_exit`, `_Exit`, `abort`, `EXIT_SUCCESS` and `EXIT_FAILURE`. Each task can register 32 normal and 32 quick handlers. |
 | Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
@@ -239,6 +240,12 @@ and formatted output functions return `EOF`. A failed `fwrite` returns
 zero elements and sets the stream error. A failed `write` returns `-1`.
 Use `snprintf` for a caller-owned buffer. See [ADR 0022](docs/adr/0022-c-entry-and-console.md) for the
 supported conversions and entry contracts.
+
+Include `<stdlib.h>` in C or `<cstdlib>` in C++. Returning from the entry
+or calling `exit` runs `atexit` handlers in reverse registration order.
+`quick_exit` runs only `at_quick_exit` handlers. `_Exit` skips all handlers.
+Return from `main` for normal C++ automatic destruction. The transcript
+records the full signed status. The shell receives its low eight bits.
 
 The [readings example](code/examples/readings.c) uses `strtol` with base
 zero and checked addition to total four fields. It prints `Total = 42`.
