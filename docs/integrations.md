@@ -177,7 +177,7 @@ The command verifies that removing the debug sections from
 `count_block` and a line in `counter.c`. The same procedure works with
 direct `cc -g` and `c++ -g` builds. Keep the companion on the host and
 approve only the guest ELF. For path remapping, pass
-`-ffile-prefix-map="$PWD"=/src` when compiling. This changes `__FILE__`
+`"-ffile-prefix-map=${PWD}=/src"` when compiling. This changes `__FILE__`
 too. See [ADR 0034](adr/0034-host-debug-companions.md).
 
 ## Run a reviewed console ELF
