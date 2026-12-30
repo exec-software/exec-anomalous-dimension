@@ -86,6 +86,9 @@ git diff --check
 - `make cc-expanded` checks three memory layouts on one disk. It compares a
   16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
   and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).
+- `make cc-expanded-limits` checks the last byte of code, state and input
+  twice in one boot with a 256 KiB ELF. Pass `--stress` to
+  `./code/tests/cc-expanded-limits.sh` for eight maximum-size launches.
 - `make cc-large` checks compact and large programs on the same post-boot disk,
   including full-size allocation, input and state reuse. `make cc-hag-words`
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and

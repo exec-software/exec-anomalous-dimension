@@ -262,7 +262,11 @@ Existing bindings still support their original layouts.
 Select the layout at the final link. Use `--large` or `--expanded` with
 `vessel-link` or `cc --make`, add the option to Make's `LDFLAGS`, or use
 `target_link_options(myapp PRIVATE --expanded)` with the CMake toolchain.
-There is no automatic upgrade when a program is too large.
+There is no automatic upgrade when a program is too large. For large and
+expanded programs, the linker checks the complete guest file after
+separating debug information. An oversized symbol table can exceed the
+transfer limit even when both segments fit. A refused link preserves
+the previous ELF and debug companion.
 
 ```sh
 mkdir -p build

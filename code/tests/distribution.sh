@@ -39,6 +39,7 @@ tar -xzf "$archive" -C "$stage"
             make cc-cmake
             if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-expanded.sh --link-only
+                ./code/tests/cc-expanded-limits.sh --link-only
             fi
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-large.sh --link-only

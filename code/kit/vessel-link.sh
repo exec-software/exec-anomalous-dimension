@@ -170,13 +170,23 @@ for marker in large expanded; do
 done
 # Console admission checks an exact section table. Keep the fully
 # linked DWARF on the host and publish the guest ELF last.
+guest=$work/vessel.elf
 readelf -SW "$work/vessel.elf" > "$work/sections"
 if grep -Eq '[[:space:]][.]debug_' "$work/sections"; then
     companion=$output.debug
     [[ ! -L $companion && ( ! -e $companion || -f $companion ) ]] || fail "expected a regular file: $companion"
-    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$work/guest.elf"
-    mv -fT -- "$work/vessel.elf" "$companion"
-    mv -fT -- "$work/guest.elf" "$output"
-else
-    mv -fT -- "$work/vessel.elf" "$output"
+    guest=$work/guest.elf
+    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$guest"
 fi
+# Non-compact programs require serial delivery. Even when both LOADs
+# fit, symbols and padding can put the complete file over its limit.
+if [[ $profile != compact ]]; then
+    limit=65536
+    if [[ $profile == expanded ]]; then limit=262144; fi
+    bytes=$(stat -c %s "$guest")
+    (( bytes <= limit )) || fail "$profile ELF is $bytes bytes, exceeding the $limit-byte loader limit"
+fi
+if [[ $guest != "$work/vessel.elf" ]]; then
+    mv -fT -- "$work/vessel.elf" "$companion"
+fi
+mv -fT -- "$guest" "$output"

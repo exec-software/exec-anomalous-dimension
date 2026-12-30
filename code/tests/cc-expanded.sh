@@ -79,6 +79,17 @@ grep -q 'state exceeds' "$stage/error"
 printf 'const char extra[131072] = { 1 };\n' | ./dimension cc -c - -o "$stage/extra.o"
 refuse "${link[@]}" --expanded "$stage/extra.o"
 grep -q 'RX exceeds' "$stage/error"
+# A symbol table can exceed the transfer budget without growing either LOAD.
+python3 -B - <<'PY' | as --64 -o "$stage/symbols.o"
+for index in range(6000):
+    print(f'.globl dimension_symbol_{index}\n.set dimension_symbol_{index}, {index}')
+print('.section .note.GNU-stack,"",@progbits')
+PY
+refuse "${link[@]}" --expanded "$stage/symbols.o"
+grep -Fq '262144-byte loader limit' "$stage/error"
+./dimension cc -c code/examples/hello.c -o "$stage/hello.o"
+refuse ./dimension vessel-link --main-void --large -o "$app" "$stage/hello.o" "$stage/symbols.o"
+grep -Fq '65536-byte loader limit' "$stage/error"
 echo 'Expanded histogram exceeded 64 KiB and rejected oversized links without replacing either output.'
 if [[ ${1:-} == --link-only ]]; then exit 0; fi
 : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to an expanded console loader checkout}"

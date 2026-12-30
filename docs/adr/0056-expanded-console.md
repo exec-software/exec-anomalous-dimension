@@ -27,7 +27,11 @@ on this map so a 65,535-byte block cannot be mistaken for a free slot.
 The two earlier maps retain their 16-bit tables.
 
 Allow a complete expanded ELF of up to 256 KiB in a catalog that
-advertises that capacity. Check the ELF state address and per-file limit
+advertises that capacity. The large and expanded layouts require this
+loader, so check the final file size after moving debug information out
+of the guest image and before publishing either output. Compact programs
+can also be embedded. Enforce their transfer limit only for post-boot
+delivery. Check the ELF state address and per-file limit
 before sending any program. Verify the guest's layout and executable size
 independently for each launch. The guest still authenticates the whole
 ELF against the catalog. Keep snapshots at 64 KiB. Accept the newer
@@ -57,5 +61,10 @@ Compare a full image with hosted C and an independent Python calculation.
 Check truncated input, repeated use after failure, all three layouts on one
 disk, allocation growth and reuse, and the frame ledger after every exit.
 Link errors must preserve the previous ELF and its debug companion.
+Run `make cc-expanded-limits` to verify the last byte of each region.
+Calculate the required padding from a probe link so runtime changes are
+accounted for. Pad the finished ELF to the full transfer limit before
+approval. Repeat with `./code/tests/cc-expanded-limits.sh --stress` for
+eight full-size transfers and eight full snapshots in one boot.
 Run `make cc-large cc-loader cc-input cc-console` for compatibility and
 `make verify-package` for a fresh offline installation.
