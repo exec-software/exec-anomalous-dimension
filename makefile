@@ -96,6 +96,9 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-python-numeric
+cc-python-numeric:
+	./code/tests/cc-python-numeric.sh
 cc-python-table:
 	./code/tests/cc-python-table.sh
 .PHONY: cc-setjmp cc-hag-slab
@@ -136,6 +139,9 @@ cc-ports: export ANOMALOUS_TEST_GXX := 1
 cc-ports: cc-large cc-expanded cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
+endif
+ifeq ($(ANOMALOUS_TEST_PYTHON_NUMERIC),1)
+cc-ports: cc-python-numeric
 endif
 ifneq ($(strip $(NIL_COMPILER_ROOT)),)
 cc-ports: cc-bindings

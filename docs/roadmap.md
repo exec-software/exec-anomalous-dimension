@@ -40,13 +40,18 @@ to include the binding classifier.
 With the [floating-point loader](integrations.md#use-floating-point-arithmetic),
 set `ANOMALOUS_TEST_FP=1` to include the x87 and SSE2 tests.
 Set `ANOMALOUS_TEST_PYTHON=1` to include the
-[optional CPython check](integrations.md#check-the-cpython-built-in-table).
+[CPython table check](integrations.md#check-the-cpython-built-in-table).
+Set `ANOMALOUS_TEST_PYTHON_NUMERIC=1` for the [numeric C ABI comparison](integrations.md#check-the-cpython-numeric-calling-convention)
+with the floating-point loader and CPython 3.12 development library.
 Run `make verify-package` separately to check the source distribution.
 
 ### Python follows C and C++
 
 The [built-in table](adr/0048-cpython-table.md) and [object header](adr/0049-cpython-objects.md)
 tests exercise C declarations and inline operations from CPython 3.12.
+The [numeric probe](adr/0070-cpython-numeric-abi.md) passes real float and
+complex objects to a target-compiled C function on Linux. The same
+object file processes raw records on Anomalous.
 The next gate is a target-generated `pyconfig.h` and the complete
 `Python.h` include tree, including wide characters and platform types.
 Replace the test deallocator with real object and type lifetimes, then

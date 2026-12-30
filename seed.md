@@ -204,6 +204,9 @@ and nearest-even rounding for binary64.
 of decimal and hexadecimal input to float and double.
 [ADR 0069](docs/adr/0069-nonlocal-jumps.md) adds C and C++ nonlocal
 jumps for HAG's archived allocator tests.
+[ADR 0070](docs/adr/0070-cpython-numeric-abi.md) passes live CPython
+numeric objects to a target-compiled C reader on Linux and compares raw
+records in the guest.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 

@@ -50,6 +50,9 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-fp-format.sh --link-only
                     ./code/tests/cc-fp-parse.sh --link-only
                     ./code/tests/cc-statistics.sh --link-only
+                    if [[ ${ANOMALOUS_TEST_PYTHON_NUMERIC:-} == 1 ]]; then
+                        ./code/tests/cc-python-numeric.sh --link-only
+                    fi
                 fi
             fi
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
