@@ -1,0 +1,316 @@
+--- a/kernel/src/arch/x86_64/ny_vessel_test.rs
++++ b/kernel/src/arch/x86_64/ny_vessel_test.rs
+@@ -88,7 +88,9 @@
+
+ /// The host selects the guest code path and its authority independently.
+ #[derive(Clone, Copy, Eq, PartialEq)]
++#[expect(dead_code, reason = "The isolated HAG image launches only the HAG mode.")]
+ enum vessel_mode {
++    hag_info,
+     speaking,
+     failing,
+     /// The second task, entered at the image's own peer door while the vessel
+@@ -112,6 +114,22 @@
+     drawing,
+ }
+
++// The no-device branch of HAG Info 0.1.0. Each printf issues a single
++// console rite, including its original line endings.
++const hag_output: [&[u8]; 4] = [
++    b"Hag Device Enumeration Tool v0.1.0\n",
++    b"=====================================\n\n",
++    b"No DRM render nodes found.\n",
++    b"Make sure you have GPU drivers installed and /dev/dri/renderD* exists.\n",
++];
++const hag_phases: [gate_phase; 5] = [
++    gate_phase::hag_write(0),
++    gate_phase::hag_write(1),
++    gate_phase::hag_write(2),
++    gate_phase::hag_write(3),
++    gate_phase::task_exit,
++];
++
+ const speaking_phases: [gate_phase; 6] = [
+     gate_phase::first_console_write,
+     gate_phase::second_console_write,
+@@ -146,7 +164,7 @@
+ impl vessel_mode {
+     const fn cell_value(self) -> u64 {
+         match self {
+-            Self::speaking => 0,
++            Self::hag_info | Self::speaking => 0,
+             Self::failing => 1,
+             // The peer never reaches Ny, so the cell it reads is immaterial;
+             // it is still written, because a task space this fixture prepares
+@@ -159,6 +177,7 @@
+
+     const fn label(self) -> &'static str {
+         match self {
++            Self::hag_info => "hag_info",
+             Self::speaking => "speaking",
+             Self::failing => "failing",
+             Self::peering => "peering",
+@@ -171,6 +190,7 @@
+
+     const fn phases(self) -> &'static [gate_phase] {
+         match self {
++            Self::hag_info => &hag_phases,
+             Self::speaking => &speaking_phases,
+             Self::failing => &failing_phases,
+             Self::peering => &peering_phases,
+@@ -193,7 +213,7 @@
+                     | rite_rights::session_input_read
+                     | rite_rights::task_yield
+             }
+-            Self::failing | Self::peering => rite_rights::console_write,
++            Self::hag_info | Self::failing | Self::peering => rite_rights::console_write,
+             Self::drawing => rite_rights::display_update,
+             Self::linking | Self::unattended | Self::revoked => {
+                 rite_rights::port_declare
+@@ -236,6 +256,7 @@
+     /// binding chose when the runtime's failure hook reached it.
+     const fn exit_code(self) -> i32 {
+         match self {
++            Self::hag_info => 0,
+             Self::speaking => expected_exit_code,
+             Self::failing => expected_failure_exit_code,
+             Self::peering => expected_peer_exit_code,
+@@ -327,6 +348,7 @@
+
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ enum gate_phase {
++    hag_write(u8),
+     first_console_write,
+     second_console_write,
+     input_read,
+@@ -379,7 +401,7 @@
+     fn index(self, mode: vessel_mode) -> Option<usize> {
+         let mut position = 0;
+         while position < mode.phases().len() {
+-            if mode.phases()[position] as usize == self as usize {
++            if mode.phases()[position] == self {
+                 return Some(position);
+             }
+             position += 1;
+@@ -404,7 +426,8 @@
+         match self {
+             // All three writes come from the same stub, so they carry the same
+             // trace; the sequence the kernel assigns distinguishes them.
+-            Self::first_console_write
++            Self::hag_write(_)
++            | Self::first_console_write
+             | Self::second_console_write
+             | Self::third_console_write
+             | Self::failure_console_write
+@@ -425,7 +448,8 @@
+
+     const fn operation(self) -> Option<rite_operation> {
+         match self {
+-            Self::first_console_write
++            Self::hag_write(_)
++            | Self::first_console_write
+             | Self::second_console_write
+             | Self::third_console_write
+             | Self::failure_console_write
+@@ -462,8 +486,9 @@
+     /// The bytes this phase must carry. None for the read and the exit, whose
+     /// payloads are not console text, and none for the failure write, whose
+     /// text belongs to the runtime and is checked by shape instead.
+-    const fn text(self) -> Option<&'static [u8]> {
++    fn text(self) -> Option<&'static [u8]> {
+         match self {
++            Self::hag_write(index) => hag_output.get(usize::from(index)).copied(),
+             Self::first_console_write => Some(expected_first_text),
+             Self::second_console_write => Some(expected_second_text),
+             Self::third_console_write => Some(expected_third_text),
+@@ -749,7 +774,7 @@
+     serial.initialize();
+     let _ = writeln!(
+         serial,
+-        r#"{{"schema":1,"event":"kernel.ny_vessel.passed","level":"info","runs":6,"peer_tasks":1,"calls":26,"commits":20,"denials":6,"revocations":1,"link_deliveries":1,"console_writes":5,"deliveries":1,"yields":1,"ny_failures":1,"patches":1,"issued_by":"ny","terminal":true}}"#
++        r#"{{"schema":1,"event":"kernel.hag_info.passed","level":"info","runs":1,"calls":5,"commits":5,"console_writes":4,"console_bytes":172,"terminal":true}}"#
+     );
+     super::qemu_exit_success();
+     super::halt_forever()
+@@ -782,33 +807,21 @@
+     serial.initialize();
+     let _ = writeln!(
+         serial,
+-        r#"{{"schema":1,"event":"kernel.ny_vessel.ready","level":"info","arch":"x86_64","vector":243,"grant":{},"image_bytes":{},"entry":{},"region_pages":1,"operations":3}}"#,
+-        vessel_mode::speaking.grant(),
++        r#"{{"schema":1,"event":"kernel.hag_info.ready","level":"info","arch":"x86_64","vector":243,"grant":{},"image_bytes":{},"entry":{},"region_pages":1,"operations":2}}"#,
++        vessel_mode::hag_info.grant(),
+         header.image_length,
+         header.entry
+     );
+
+-    // Fresh state, mappings and channel on every launch, including the
+-    // three runs that execute exactly the same Ny linking branch.
+-    let mut screen = screen;
+-    for mode in [
+-        vessel_mode::speaking,
+-        vessel_mode::failing,
+-        vessel_mode::drawing,
+-        vessel_mode::linking,
+-        vessel_mode::unattended,
+-        vessel_mode::revoked,
+-    ] {
+-        screen = run_once(
+-            allocator,
+-            kernel_cr3,
+-            &header,
+-            mode,
+-            screen,
+-            &mut serial,
+-            initial,
+-        )?;
+-    }
++    run_once(
++        allocator,
++        kernel_cr3,
++        &header,
++        vessel_mode::hag_info,
++        screen,
++        &mut serial,
++        initial,
++    )?;
+     Ok(())
+ }
+
+@@ -1070,6 +1083,15 @@
+             phase_from_index(context.mode, index).ok_or("ny_vessel_observation_index_invalid")?;
+         let status = status_label(observation.status)?;
+         match phase {
++            gate_phase::hag_write(_) => {
++                let _ = writeln!(
++                    serial,
++                    r#"{{"schema":1,"event":"kernel.hag_info.console.committed","level":"info","sequence":{},"status":"{}","bytes":{},"issued_by":"c","exact":true}}"#,
++                    observation.sequence,
++                    status,
++                    phase.text().ok_or("hag_info_unexpected_write")?.len()
++                );
++            }
+             gate_phase::first_console_write
+             | gate_phase::second_console_write
+             | gate_phase::third_console_write => {
+@@ -1920,6 +1942,7 @@
+     // arrived, so it is taken from the run rather than stated here.
+     let (expected_body_bytes, expected_console_bytes, expected_deliveries, expected_round_trips) =
+         match mode {
++            vessel_mode::hag_info => (172 + mem::size_of::<u64>(), 172, 0, 0),
+             vessel_mode::speaking => (
+                 expected_first_text.len()
+                     + expected_second_text.len()
+@@ -1989,6 +2012,14 @@
+         | vessel_mode::linking
+         | vessel_mode::unattended
+         | vessel_mode::revoked => {}
++        vessel_mode::hag_info => {
++            let last = hag_output[3];
++            if context.console_copy_length != last.len()
++                || context.console_copy[..last.len()] != *last
++            {
++                return Err("hag_info_last_message_invalid");
++            }
++        }
+         vessel_mode::speaking => {
+             if context.console_copy_length != expected_third_text.len()
+                 || context.console_copy[..context.console_copy_length] != *expected_third_text
+@@ -2089,9 +2120,8 @@
+                 return Err("ny_vessel_region_quoted_text_present");
+             }
+         }
+-        // The peer never allocates, so its region must still be untouched.
+-        // A peer that had somehow reached Ny would show up here.
+-        vessel_mode::peering => {
++        // HAG formats on its own stack. Neither task needs arena storage.
++        vessel_mode::hag_info | vessel_mode::peering => {
+             if !region_is_untouched(arena_alias) {
+                 return Err("ny_vessel_peer_region_not_untouched");
+             }
+@@ -2443,7 +2473,8 @@
+         // The failure write goes through the same stub as the others, so it
+         // resumes at the same address. That is the point of routing it there
+         // rather than open-coding a second submission in the binding.
+-        gate_phase::first_console_write
++        gate_phase::hag_write(_)
++        | gate_phase::first_console_write
+         | gate_phase::second_console_write
+         | gate_phase::third_console_write
+         | gate_phase::failure_console_write
+@@ -2762,7 +2793,8 @@
+                 .map_err(|_| "ny_vessel_patch_completion_failed")?;
+             Ok((reply, rite_outcome::reply))
+         }
+-        gate_phase::first_console_write
++        gate_phase::hag_write(_)
++        | gate_phase::first_console_write
+         | gate_phase::second_console_write
+         | gate_phase::third_console_write
+         | gate_phase::failure_console_write
+@@ -2783,14 +2815,18 @@
+                 .map_err(|_| "ny_vessel_console_length_invalid")?;
+             let text = core::str::from_utf8(&scratch[..length])
+                 .map_err(|_| "ny_vessel_console_utf8_invalid")?;
+-            // Every write must be printable and must fit the fixture's copy.
++            // Every write must fit the fixture's copy.
+             // Beyond that the two kinds differ: the vessel's own messages are
+             // required to match the expected payload byte for byte, while
+             // the runtime's failure message is upstream's prose and is
+             // required only to be bounded and to name its cause. Pinning its
+             // bytes here would pin a string this repository does not own.
+-            if !text.bytes().all(|byte| (b' '..=b'~').contains(&byte))
+-                || length > console_copy.len()
++            // Only the exact HAG bodies checked below may contain LF.
++            let hag = mode == vessel_mode::hag_info && matches!(phase, gate_phase::hag_write(_));
++            if length > console_copy.len()
++                || !text
++                    .bytes()
++                    .all(|byte| (b' '..=b'~').contains(&byte) || (hag && byte == b'\n'))
+             {
+                 return Err("ny_vessel_console_body_invalid");
+             }
+@@ -2973,7 +3009,8 @@
+     expected[..8].copy_from_slice(&trace.to_le_bytes());
+     expected[8..].copy_from_slice(&trace.to_le_bytes());
+     let expected_kind = match phase {
+-        gate_phase::first_console_write
++        gate_phase::hag_write(_)
++        | gate_phase::first_console_write
+         | gate_phase::second_console_write
+         | gate_phase::third_console_write
+         | gate_phase::failure_console_write
+@@ -3001,7 +3038,8 @@
+         }
+         gate_phase::endpoint_send | gate_phase::send_refused => Some(send_size as u32),
+         gate_phase::purpose_refused | gate_phase::endpoint_receive => Some(request_size as u32),
+-        gate_phase::first_console_write
++        gate_phase::hag_write(_)
++        | gate_phase::first_console_write
+         | gate_phase::second_console_write
+         | gate_phase::third_console_write
+         | gate_phase::peer_console_write => {
+@@ -3053,7 +3091,8 @@
+             rite_payload_kind::session_input_delivery,
+             session_input_delivery_size as u32,
+         ),
+-        gate_phase::first_console_write
++        gate_phase::hag_write(_)
++        | gate_phase::first_console_write
+         | gate_phase::second_console_write
+         | gate_phase::third_console_write
+         | gate_phase::failure_console_write
+--- a/tools/xtask/src/ny_vessel_artifact.rs
++++ b/tools/xtask/src/ny_vessel_artifact.rs
+@@ -273,3 +273,11 @@
++    // The normal Ny build above still checks its own compiler and runtime.
++    // Inspect and package the separately linked application for this test.
++    let elf = root.join("build/hag-info.elf");
++    let expected = std::env::var("HAG_INFO_SHA256")
++        .map_err(|_| "missing HAG executable digest")?;
++    if sha256(root, &elf)? != expected {
++        return Err("HAG executable changed before image inspection".into());
++    }
+     let symbols = listing(root, &elf)?;
+     let artifact = artifact {
+         object: wrapper,

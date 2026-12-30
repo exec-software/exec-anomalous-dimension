@@ -1,0 +1,179 @@
+/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * The host installs one arena for the single-threaded vessel. NIL alone
+ * advances the shared cursor. Below it, C may reuse only slots it released.
+ * Keep the size table in state so a full-arena request still fits.
+ */
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern void *nyrt_alloc(uint64_t size);
+extern uint64_t nyrt_heap_used(void);
+extern void __real_nyrt_heap_init(void *base, uint64_t size);
+extern void __real_nyrt_context_end(void);
+
+#ifdef ANOMALOUS_CONSOLE_LARGE
+enum { capacity = 16384 };
+#else
+enum { capacity = 4096 };
+#endif
+enum { stride = 16, available = UINT16_MAX };
+static_assert(capacity < available && capacity % stride == 0);
+static unsigned char *region;
+static size_t limit;
+/* First slot of a live C block holds its exact byte count. A zero below
+ * the cursor belongs to Ny or continues a live C block. */
+static uint16_t slots[capacity / stride];
+
+void __wrap_nyrt_heap_init(void *base, uint64_t size) {
+    __real_nyrt_heap_init(base, size);
+    memset(slots, 0, sizeof slots);
+    region = base;
+    limit = base && (uintptr_t)base % stride == 0 && size <= capacity ? size / stride : 0;
+}
+
+void __wrap_nyrt_context_end(void) {
+    __real_nyrt_context_end();
+    memset(slots, 0, sizeof slots);
+}
+
+static size_t units(size_t bytes) {
+    return (bytes + stride - 1) / stride;
+}
+
+/* Claim a checked run. Only its fresh suffix needs a NIL reservation.
+ * Over-aligned allocations can leave usable padding before their head. */
+static void *claim(size_t first, size_t size, size_t high) {
+    size_t end = first + units(size);
+    if (end > high) {
+        if (!nyrt_alloc((end - high) * stride))
+            return NULL;
+        for (; high < first; ++high)
+            slots[high] = available;
+    }
+    slots[first] = (uint16_t)size;
+    for (size_t i = first + 1; i < end; ++i)
+        slots[i] = 0;
+    return region + first * stride;
+}
+
+static void *reserve(size_t alignment, size_t size) {
+    if (size > capacity)
+        return NULL;
+    if (!size)
+        size = 1;
+    const size_t high = units(nyrt_heap_used());
+    size_t run = 0;
+    for (size_t i = 0; i < limit; ++i) {
+        if (i < high && slots[i] != available) {
+            run = 0;
+            continue;
+        }
+        if (!run && ((uintptr_t)(region + i * stride) & (alignment - 1)))
+            continue;
+        if (++run == units(size))
+            return claim(i + 1 - run, size, high);
+    }
+    return NULL;
+}
+
+void *malloc(size_t size) {
+    return reserve(stride, size);
+}
+
+void *calloc(size_t count, size_t size) {
+    if (size && count > SIZE_MAX / size)
+        return NULL;
+    size_t bytes = count * size;
+    void *block = malloc(bytes);
+    return block ? memset(block, 0, bytes) : NULL;
+}
+
+void *aligned_alloc(size_t alignment, size_t size) {
+    if (!alignment || (alignment & (alignment - 1)))
+        return NULL;
+    return reserve(alignment, size);
+}
+
+static size_t block_size(void *pointer) {
+    uintptr_t offset = (uintptr_t)pointer - (uintptr_t)region;
+    if (offset % stride || offset / stride >= limit)
+        return 0;
+    uint16_t size = slots[offset / stride];
+    return size == available ? 0 : size;
+}
+
+void free(void *pointer) {
+    size_t bytes = block_size(pointer);
+    if (!bytes)
+        return;
+    size_t first = ((uintptr_t)pointer - (uintptr_t)region) / stride;
+    for (size_t i = first; i < first + units(bytes); ++i)
+        slots[i] = available;
+}
+
+void free_sized(void *pointer, size_t size) {
+    (void)size;
+    free(pointer);
+}
+
+void free_aligned_sized(void *pointer, size_t alignment, size_t size) {
+    (void)alignment;
+    (void)size;
+    free(pointer);
+}
+
+void *realloc(void *pointer, size_t size) {
+    if (!pointer)
+        return malloc(size);
+    if (!size) {
+        free(pointer);
+        return NULL;
+    }
+    size_t old = block_size(pointer);
+    if (!old || size > capacity)
+        return NULL;
+    size_t first = ((uintptr_t)pointer - (uintptr_t)region) / stride;
+    size_t from = first + units(old);
+    size_t end = first + units(size);
+    if (end <= from) {
+        slots[first] = (uint16_t)size;
+        for (size_t i = end; i < from; ++i)
+            slots[i] = available;
+        return pointer;
+    }
+
+    size_t high = units(nyrt_heap_used());
+    size_t i = from;
+    while (i < end && i < high && slots[i] == available)
+        ++i;
+    if (end <= limit && (i == end || i >= high))
+        return claim(first, size, high);
+
+    void *replacement = malloc(size);
+    if (replacement) {
+        memcpy(replacement, pointer, old);
+        free(pointer);
+    }
+    return replacement;
+}
+
+char *strndup(const char *source, size_t count) {
+    size_t length = 0;
+    while (length < count && source[length]) {
+        if (++length == capacity)
+            return NULL; /* Even the terminator must fit in the region. */
+    }
+    char *copy = malloc(length + 1);
+    if (copy) {
+        memcpy(copy, source, length);
+        copy[length] = '\0';
+    }
+    return copy;
+}
+
+char *strdup(const char *source) {
+    return strndup(source, SIZE_MAX);
+}

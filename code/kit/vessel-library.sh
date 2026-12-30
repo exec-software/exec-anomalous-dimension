@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
+# Build only the library sections needed by this set of object files.
+# The final link must still inspect every application section and import.
+set -euo pipefail
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/../.." && pwd -P)
+layout=()
+if [[ ${1:-} == --large ]]; then
+    layout=(-DANOMALOUS_CONSOLE_LARGE=1)
+    shift
+fi
+work=$1; shift
+sources=$root/code/kit/freestanding
+"$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
+"$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
+"$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
+"$root/dimension" c++ -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/file.c" -o "$work/file.o"
+"$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/input.c" -o "$work/input.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
+"$root/dimension" cc -ffunction-sections -fdata-sections -c "$sources/exit.c" -o "$work/exit.o"
+"$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
+library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
+         "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
+         "$work/exit.o" "$work/assert.o")
+# Compute roots from unresolved application references, including C++
+# operator names. Never pass user objects to the section-collecting link.
+nm --format=posix -g -- "$@" > "$work/application.nm"
+nm --format=posix -g --defined-only -- "${library[@]}" > "$work/library.nm"
+awk '$2 == "U" { print $1 }' "$work/application.nm" | sort -u > "$work/imports"
+# GNU nm marks undefined weak references with a lowercase w or v. They
+# cannot satisfy a strong import in another translation unit.
+awk '$2 ~ /^[A-Za-z]$/ && $2 !~ /^[Uwv]$/ { print $1 }' "$work/application.nm" | sort -u > "$work/defined"
+awk '$2 ~ /^[TR]$/ { print $1 }' "$work/library.nm" | sort -u > "$work/exports"
+comm -23 "$work/imports" "$work/defined" | comm -12 - "$work/exports" > "$work/roots"
+roots=()
+while IFS= read -r symbol; do roots+=("--undefined=$symbol"); done < "$work/roots"
+# NIL can reinstall the same region or restart a context with the same
+# high-water mark. Intercept both lifecycle boundaries only for programs
+# that use allocation. The final link sees the original NIL imports.
+: > "$work/heap.ldflags"
+nm --format=posix -g --defined-only -- "$work/alloc.o" "$work/new.o" |
+    awk '$2 == "T" { print $1 }' | sort -u > "$work/heap-exports"
+comm -12 "$work/roots" "$work/heap-exports" > "$work/heap-roots"
+if [[ -s $work/heap-roots ]]; then
+    for symbol in nyrt_heap_init nyrt_context_end; do
+        roots+=("--undefined=__wrap_$symbol")
+        printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
+    done
+fi
+# Only an application using the kit's exit paths or handlers needs a
+# return frame around its entry. abort uses the existing Ny failure hook.
+if grep -Eq '^(atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
+    roots+=(--undefined=__wrap_anomalous_main)
+    echo '--wrap=anomalous_main' >> "$work/heap.ldflags"
+fi
+if (( ${#roots[@]} )); then
+    ld -r --gc-sections --fatal-warnings "${roots[@]}" "${library[@]}" -o "$work/selected.o"
+    # An application may implement a transitive dependency, such as
+    # malloc used by operator new. Keep its definition authoritative.
+    comm -12 "$work/defined" "$work/exports" > "$work/replacements"
+    if [[ -s $work/replacements ]]; then
+        objcopy --weaken-symbols="$work/replacements" "$work/selected.o"
+    fi
+    ar rcs "$work/libvessel.a" "$work/selected.o"
+else
+    ar rcs "$work/libvessel.a"
+fi

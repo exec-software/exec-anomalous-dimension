@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-27
+## Working state on 2026-12-28
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -118,7 +118,7 @@ application host has been qualified.
   and booleans between interpreted and native workers. [ADR 0004](docs/adr/0004-hosted-settings.md) covers recovery.
   [ADR 0002](docs/adr/0002-application-packages.md) covers guest admission
   and production acceptance criteria.
-- Matrix imports Ny directly. Rite and warrant include C11 headers.
+- Matrix imports Ny directly. Rite and warrant share C11 and C++20 headers.
   The kit reader supports opening, inspecting and closing a snapshot. C
   bindings also check callback availability and invalidate copied handles
   on close. Static code remains linked.
@@ -133,10 +133,42 @@ The kit passes against a clean SDK at NIL Framework revision `167ae3a`.
 The OS pins a different runtime, built with uncommitted inputs. Replacing
 and qualifying that pin is separate work in the OS repository.
 
-The next native milestone is an independently admitted application with
-a supported host, outside the fixed Ny vessel test sequence. Add transport
+The console development profiles support a single embedded application
+or up to eight reviewed programs delivered after boot. Add transport
 for sessions, documents and semantic surfaces only with end-to-end
-proofs. Test C inside a native vessel before claiming a C boot path.
+proofs. [ADR 0025](docs/adr/0025-clang-vessel-builds.md) qualifies a C23
+and C++23 helper in the Ny fixture. [ADR 0026](docs/adr/0026-vessel-standard-library.md)
+adds a bounded library and optional GNU header support.
+[ADR 0021](docs/adr/0021-vessel-storage-reuse.md) enables C and C++
+storage reuse in the same region as Ny.
+[ADR 0022](docs/adr/0022-c-entry-and-console.md) adds both ordinary C
+entry signatures and bounded console formatting.
+[ADR 0023](docs/adr/0023-hag-info-vessel.md) boots a separately linked
+HAG Info ELF in a dedicated QEMU test with an exact output contract.
+[ADR 0024](docs/adr/0024-console-vessel.md) runs independent programs
+with console and exit rights and checks their QEMU transcripts in the kit.
+[ADR 0027](docs/adr/0027-post-boot-console.md) lets the host select and
+repeat reviewed ELFs after boot. Installing applications or adding a new
+identity without rebuilding the disk remains open.
+[ADR 0028](docs/adr/0028-integer-conversions.md) adds checked integer text
+conversion and verifies the lifetime of the task's C and C++ error state.
+[ADR 0029](docs/adr/0029-launch-input.md) supplies one read-only snapshot
+per selected launch. The original HAG Info entry can report a captured
+render node. Persistent storage and live device access remain open.
+[ADR 0030](docs/adr/0030-integer-ranges.md) adds C locale byte operations
+and C++ integer conversions over bounded character ranges.
+[ADR 0031](docs/adr/0031-descriptor-output.md) lets the unchanged NDK
+sample send counted text to the console. [ADR 0032](docs/adr/0032-cmake-vessel-builds.md)
+adds CMake, static libraries, ordinary C++ main and offline linking.
+[ADR 0043](docs/adr/0043-program-termination.md) returns explicit C and
+C++ exits through Ny and provides separate normal and quick handlers.
+[ADR 0045](docs/adr/0045-initialized-state.md) restores writable initializers.
+[ADR 0046](docs/adr/0046-integer-atomics.md) tests single-task integer atomics.
+[ADR 0047](docs/adr/0047-assertions.md) adds assertion diagnostics.
+[ADR 0048](docs/adr/0048-cpython-table.md) checks CPython's generated
+built-in table. [ADR 0049](docs/adr/0049-cpython-objects.md) compares
+object headers and reference operations. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.
 Dynamic loading, executable lifetime and kernel revocation need explicit
