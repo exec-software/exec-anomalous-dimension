@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-startup cc-data cc-data-guest cc-large cc-expanded cc-expanded-limits cc-standards cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-expanded cc-startup cc-expanded-limits cc-standards cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network darwin-main darwin-main-guest
 check: kit languages document applications admission cleanup covenant network properties wiring reactor inventory portable-settings c
 
 kit:
@@ -174,6 +174,10 @@ cc-vessel:
 	./code/tests/cc_vessel.sh
 darwin:
 	./code/tests/darwin.sh
+darwin-main:
+	./code/tests/darwin.sh --main
+darwin-main-guest:
+	./code/tests/darwin.sh --main-guest
 darwin-guest:
 	./code/tests/darwin.sh --guest
 darwin-dynamic-guest:

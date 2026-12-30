@@ -35,8 +35,9 @@ module.
 The source archive also includes the [Darwin C header](interop/darwin/readme.md)
 for the x86-64 consumers. The [static](interop/darwin/reach.nildata),
 [one-library](interop/darwin/dynamic-reach.nildata),
-[two-library](interop/darwin/startup-reach.nildata) and
-[discovery](interop/darwin/discovery-reach.nildata) records cover only
+[two-library](interop/darwin/startup-reach.nildata),
+[discovery](interop/darwin/discovery-reach.nildata) and
+[main](interop/darwin/main-reach.nildata) records cover only
 that C interface. The CLI does not stage it as a Ny module.
 Other unlisted directories are excluded.
 

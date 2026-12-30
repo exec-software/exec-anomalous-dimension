@@ -10,32 +10,73 @@ names. Use the spelling in the first column in a C program.
 
 | C declaration | External symbol | Contract in the single guest thread |
 | --- | --- | --- |
-| `long write(int, const void *, unsigned long)` | `_write` | The first call uses descriptor −1 and returns −1 without output. The retry on descriptor 1 returns 10 for `"anomalous\n"` or `"relocated\n"`, excluding the terminator. |
+| `long write(int, const void *, unsigned long)` | `_write` | The original clients get −1 for descriptor −1, then write ten bytes to descriptor 1. The `main` example writes 15 bytes directly to descriptor 1. Counts exclude the terminator. |
 | `int *__error(void)` | `___error` | Each call returns the same pointer to a 32-bit integer. Its initial value is 0. The failed write sets it to 9 (`EBADF`). The successful retry leaves it at 9. |
-| `_Noreturn void _exit(int)` | `__exit` | The fixture calls `_exit(0)` once. It never resumes. |
+| `_Noreturn void _exit(int)` | `__exit` | The client or its entry code calls `_exit(0)` once. It never resumes. |
 
 The [static](reach.nildata), [one-library](dynamic-reach.nildata) and
 [two-library](startup-reach.nildata) records mark these calls **proven**
 for the same C11 object at 96 and 320 MiB. The [second client](../../tests/darwin_discovery.c)
 writes `"relocated\n"`. Its [discovery record](discovery-reach.nildata)
-covers only `write` and `_exit`. The evidence covers one thread and the
-tested buffers, descriptors and call order. The header grants no additional
-native [rite](../../anomalous.rite/readme.md) authority. General file descriptors, library search and multithreaded
-errno storage remain open.
+covers only `write` and `_exit`. The [main program](../../tests/darwin_main.c)
+imports only `write` and returns to the runtime. Its
+[reach record](main-reach.nildata) covers that single call.
+The evidence covers one thread and the tested buffers, descriptors and
+call order. The header grants no additional native
+[rite](../../anomalous.rite/readme.md) authority. General file descriptors,
+library search and multithreaded errno storage remain open.
 
 ## Check the declarations
 
 Run `make darwin` from the kit root with Clang and LLVM nm. The test
-compiles both consumers without system headers or an Apple SDK. It checks
-each Mach-O object's only public entry (`_darwin_consumer`), all three
-imports of the [original client](../../tests/darwin.c) and the two imports
-of the [second client](../../tests/darwin_discovery.c). The header
+compiles three objects without system headers or an Apple SDK. It checks
+the `_darwin_consumer` entry and all imports of the
+[original](../../tests/darwin.c) and [second](../../tests/darwin_discovery.c)
+clients. It also checks the `_main` entry and its sole import, `_write`.
+The header
 rejects Linux x86-64 and Darwin arm64 targets. Use `CLANG` or `LLVM_NM` to select tools.
 To compare the import names with the older assembly caller, run
 
 ```sh
 DARWIN_CALLER=/path/to/exec-anomalous-grimoire-darwin/target/caller.o make darwin
 ```
+
+## Return from main
+
+The [C11 example](../../tests/darwin_main.c) writes `Hello, Darwin!` and
+a newline. It returns zero if the write completed all 15 bytes and one
+otherwise. The trailing NUL stays in the constant section. The object
+uses C11 `_Alignas(1)` to request byte alignment for that section.
+
+Run `make darwin-main` to compile the object and check its external
+names with only Clang and LLVM nm. To boot it, use the environment
+[below](#boot-the-c-consumer) with an Anomalous checkout that includes
+the `codex/darwin-main` changes and their pinned Darwin runtime. The
+earlier discovery revision alone supports only `darwin_consumer`.
+Run the following command in the kit root.
+
+```sh
+make darwin-main-guest
+```
+
+The test builds the object, asks the runtime to link it with
+[`link-main`](https://github.com/exec-software/exec-anomalous-grimoire-darwin/blob/8cd88102d9f132937c26bdab2eb15c2213c7ec14/readme.md#link-a-returning-c-main)
+and checks the executable and both libraries against
+[the pinned digests](main-reach.nildata). The C code imports only
+`_write`. The linked executable also imports `__exit` because the runtime
+must terminate the process when `main` returns. Both symbols come from
+the bindings library. The loader finds the reply library through bindings.
+
+The OS boots the executable at 96 and 320 MiB with `darwin-discovery-run`.
+Each log must show one write, a return to the entry code and a clean exit.
+The guest checks the saved return addresses and observes zero errno
+before and after the write. The kit verifies both logs against the
+executable, rejects a different client and the startup profile, and
+checks that all three images moved. The OS retains the transcripts
+in `build/qemu_darwin_discovery_external_{96M,320M}.log`.
+
+[ADR 0058](../../../docs/adr/0058-darwin-main-guest.md) explains which
+operations belong to the client and which belong to the entry code.
 
 ## Boot the C consumer
 

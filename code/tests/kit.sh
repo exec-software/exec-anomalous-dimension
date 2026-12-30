@@ -94,6 +94,25 @@ jq -e --slurpfile original "$work/startup.json" \
       $startup.evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
         all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
 ' "$work/discovery.json" >/dev/null
+# The new object returns from main. Its entry shim introduces the exit
+# import, so only write belongs to the C client's reach record.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/main-reach.nildata > "$work/main.json"
+jq -e --slurpfile original "$work/discovery.json" \
+      --arg source "$(sha256sum code/tests/darwin_main.c | cut -d' ' -f1)" '
+    $original[0] as $other |
+    .target == $other.target and .threads == 1 and .client_entry == "main" and
+    .linkage == $other.linkage and .minimum_os == $other.minimum_os and
+    .install_names == $other.install_names and .indirect == $other.indirect and
+    .initializer_order == $other.initializer_order and
+    .reach.proven == ["write"] and .reach.specified == [] and
+    .evidence.header_sha256 == $other.evidence.header_sha256 and
+    .evidence.source_sha256 == $source and .evidence.source_sha256 != $other.evidence.source_sha256 and
+    .evidence.library_sha256 == $other.evidence.library_sha256 and
+    .evidence.reply_sha256 == $other.evidence.reply_sha256 and
+    ([.evidence.object_sha256, .evidence.image_sha256, $other.evidence.object_sha256,
+      $other.evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
+' "$work/main.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
