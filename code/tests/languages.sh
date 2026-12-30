@@ -39,7 +39,10 @@ anomalous_rite_yield
 SYMBOLS
 
 if [ -n "${ANOMALOUS_ROOT:-}" ]; then
-    host="$ANOMALOUS_ROOT/vessels/anomalous-ny-vessel"
+    host="$ANOMALOUS_ROOT/vessels/ny-vessel"
+    if [ ! -d "$host" ]; then host="$ANOMALOUS_ROOT/vessels/anomalous-ny-vessel"; fi
+    runtime="$sdk/nillib/native/libnilruntime_freestanding.a"
+    if [ ! -f "$runtime" ]; then runtime="$sdk/libnilruntime_freestanding.a"; fi
     as --64 --fatal-warnings -o "$out/entry.o" "$host/entry.S"
 fi
 
@@ -65,7 +68,7 @@ for lang in ny matrix; do
         ld --build-id=none --fatal-warnings --no-undefined --orphan-handling=error \
             -nostdlib -static -z max-page-size=0x1000 -T "$host/vessel.ld" \
             -o "$base.elf" "$out/entry.o" "$base.o" \
-            "$sdk/nillib/native/libnilruntime_freestanding.a"
+            "$runtime"
         echo "$lang: linked with the x86-64 Anomalous vessel host"
     fi
 done

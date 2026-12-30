@@ -1,7 +1,7 @@
 /* Copyright (C) 2008 - 2026 Execute Software.  All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * Local example. Only the console is supplied, by the C standard library.
+ * The same C entry can use hosted stdio or the vessel console.
  */
 #include <anomalous.rite/open.h>
 #include <stdio.h>

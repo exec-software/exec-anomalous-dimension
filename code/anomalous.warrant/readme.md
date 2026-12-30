@@ -7,7 +7,7 @@ A warrant is authority to act. This dimension helps a program explain a
 decision and decide whether to offer a remedy. All five public functions
 are local. Only the host and kernel can grant or enforce authority.
 
-Ny and Matrix import [one module](open.ny). C11 programs include
+Ny and Matrix import [one module](open.ny). C11 and C++20 programs include
 [`anomalous.warrant/open.h`](open.h) and use the `anomalous_warrant_`
 function prefix. Use the named constants in each language. Their numeric
 values are internal to this vocabulary.

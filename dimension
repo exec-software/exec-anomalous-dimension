@@ -16,6 +16,32 @@ Usage: dimension list
        dimension inventory DIRECTORY SCOPE_ID
        dimension build SOURCE OUTPUT.nil [--reflect] [NAME ...]
        dimension build SOURCE OUTPUT.o NAME [NAME ...]
+       dimension cc|c++ [--host|--make] [options] INPUT...
+       dimension c++ --libstdc++ [options] INPUT
+       dimension vessel-install
+       dimension vessel-link [--main NAME|--main-void] [--large] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
+       dimension vessel-run --sha256 HEX PROGRAM.elf
+       dimension vessel-replay --sha256 HEX DISK.img
+       dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
+       dimension vessel-launch [--transcript LOG.jsonl] --sha256 HEX DISK.img [--input FILE] PROGRAM.elf [...]
+
+C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
+Use --host first for a local Clang build with the host standard libraries.
+Use --make first for GNU Make recipes. Link with -o PROGRAM, optionally
+--main NAME or --native. The default is main(void) or C++ main().
+Use --libstdc++ first or immediately after c++ --make for GNU C++ headers.
+vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROOT.
+vessel-replay boots a reviewed console disk using its own SHA-256 and needs no OS checkout.
+vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
+vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
+--input FILE supplies only the following program with a read-only snapshot as "input".
+vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
+vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.
+--large selects the post-boot layout with 32 KiB RX, 8 KiB state and a 16 KiB arena.
+-lNAME selects libNAME.a only in the supplied -L directories, in order.
+The default entry is anomalous_main(void). For C and C++ use --main NAME
+for main(int, char **) with argv[0] set to NAME, or --main-void for main(void).
 
 Build with at least one dimension or --reflect for the runtime reader.
 Build and stage include the selected dimensions' checked dependencies.
@@ -35,6 +61,78 @@ member=
 reader=no
 case "$command" in
     help|-h|--help) usage; exit 0 ;;
+    vessel-install)
+        [[ $# == 0 ]] || bad_usage
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        source "$root/code/kit/vessel-profile.sh"
+        dimension_install_profile "$root"
+        exit
+        ;;
+    vessel-loader|vessel-launch)
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        exec python3 -B "$root/code/kit/vessel_loader.py" "$command" "$@"
+        ;;
+    vessel-addr2line)
+        [[ $# -ge 2 ]] || bad_usage
+        program=$(realpath -e -- "$1") || fail 'missing guest ELF'
+        shift
+        for address in "$@"; do
+            [[ $address =~ ^(0[xX])?[0-9A-Fa-f]{1,16}$ ]] || fail "expected a hexadecimal address: $address"
+        done
+        [[ -f $program && -f $program.debug ]] || fail "missing debug companion for $program"
+        stage=$(mktemp -d -- "${TMPDIR:-/tmp}/dimension-debug.XXXXXXXX")
+        trap 'rm -rf -- "$stage"' EXIT
+        cp -- "$program.debug" "$stage/linked.elf"
+        objcopy --remove-section='.debug_*' "$stage/linked.elf" "$stage/guest.elf"
+        cmp -s "$stage/guest.elf" "$program" || fail 'debug companion does not match guest ELF'
+        addr2line -f -C -e "$stage/linked.elf" "$@"
+        exit ;;
+    vessel-run|vessel-replay)
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        exec python3 -B "$root/code/kit/vessel_run.py" "$command" "$@"
+        ;;
+    cc|c++|vessel-link)
+        root=$(cd "$(dirname "$0")" && pwd -P)
+        sdk=${NIL_SDK:-$root/.execute/toolchain/nil-sdk/bin}
+        if [[ $command == vessel-link ]]; then
+            exec "$root/code/kit/vessel-link.sh" "$sdk" "$@"
+        fi
+        driver=${NILCC:-$sdk/nilcc}
+        [[ -x $driver ]] || fail "C/C++ requires an SDK with nilcc or NILCC=/path/to/nilcc"
+        case ${1:-} in
+            -h|--help) usage; exec "$driver" --help ;;
+            --version) exec "$driver" --version ;;
+            --make) shift; exec "$root/code/kit/cc-make.sh" "$command" "$@" ;;
+            --host) shift; exec "$driver" "$command" -I "$root/code" "$@" ;;
+            '') bad_usage ;;
+        esac
+        flags=(-D__ANOMALOUS__=1 -I "$root/code" -I "$root/code/kit/freestanding")
+        if [[ $command == c++ && $1 == --libstdc++ ]]; then
+            shift
+            if [[ -z ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_GXX_CONFIG:-} ]]; then
+                command -v g++ >/dev/null || fail "install g++ or set the two GNU header roots"
+                major=$(g++ -dumpversion)
+                machine=$(g++ -dumpmachine)
+                ANOMALOUS_GXX_INCLUDE=/usr/include/c++/$major
+                ANOMALOUS_GXX_CONFIG=/usr/include/$machine/c++/$major
+            fi
+        fi
+        if [[ $command == c++ && -n ${ANOMALOUS_GXX_INCLUDE:-}${ANOMALOUS_GXX_CONFIG:-} ]]; then
+            [[ -f ${ANOMALOUS_GXX_INCLUDE:-}/bit && -f ${ANOMALOUS_GXX_CONFIG:-}/bits/c++config.h ]] ||
+                fail "set both ANOMALOUS_GXX_INCLUDE and ANOMALOUS_GXX_CONFIG to matching libstdc++ header roots"
+            source "$root/code/kit/libstdcxx/headers.sh"
+            overlay=$(mktemp -d -- "${TMPDIR:-/tmp}/dimension-cxx.XXXXXXXX")
+            trap 'rm -rf -- "$overlay"' EXIT
+            dimension_gnu_headers "$ANOMALOUS_GXX_INCLUDE" "$ANOMALOUS_GXX_CONFIG" "$overlay"
+            flags+=(-isystem "$root/code/kit/libstdcxx" -isystem "$overlay"
+                    -isystem "$ANOMALOUS_GXX_INCLUDE" -isystem "$ANOMALOUS_GXX_CONFIG")
+            "$driver" "$command" --freestanding "${flags[@]}" -isystem "$root/code/kit/cxx" "$@"
+            dimension_gnu_dependencies "$overlay" "$ANOMALOUS_GXX_INCLUDE" "$@"
+            exit
+        fi
+        if [[ $command == c++ ]]; then flags+=(-isystem "$root/code/kit/cxx"); fi
+        exec "$driver" "$command" --freestanding "${flags[@]}" "$@"
+        ;;
     list|check) [[ $# == 0 ]] || bad_usage ;;
     show|json) [[ $# == 1 ]] || bad_usage ;;
     reach) [[ $# == 2 ]] || bad_usage; member=$2; set -- "$1" ;;

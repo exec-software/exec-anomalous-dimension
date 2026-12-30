@@ -1,0 +1,17 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+#include_next <new>
+
+// Clang need not emit sized deletes by default. Existing code can still
+// call the overloads supplied by the Dimension runtime explicitly.
+#if __cplusplus >= 201402L && !defined(__cpp_sized_deallocation)
+extern "C++" {
+void operator delete(void *, std::size_t) noexcept;
+void operator delete[](void *, std::size_t) noexcept;
+#ifdef __cpp_aligned_new
+void operator delete(void *, std::size_t, std::align_val_t) noexcept;
+void operator delete[](void *, std::size_t, std::align_val_t) noexcept;
+#endif
+}
+#endif
