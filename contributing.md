@@ -118,6 +118,11 @@ git diff --check
 - `make cc-vector` tests the [GNU vector profile](docs/adr/0041-gnu-vector.md)
   with GNU 13 or 14 and the large-layout OS. It compares percentile reports
   and checks destruction, over-alignment and recovery from failed allocation.
+- `make cc-string` checks owning strings, storage reuse and recovery after
+  three failures with GNU 13 or 14. Set `NIL_COMPILER_ROOT` to the
+  [pinned compiler checkout](docs/integrations.md#build-the-nil-binding-classifier)
+  for `make cc-bindings`. Both tests support `--link-only` from their
+  scripts. See [ADR 0061](docs/adr/0061-gnu-strings.md).
 - `make cc-string-view` uses GNU 13 or 14, the large binding and the
   post-boot loader. It compares text parsing with the hosted reader
   and checks task recovery after out-of-range access. See

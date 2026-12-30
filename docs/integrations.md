@@ -341,6 +341,44 @@ With exceptions disabled, an out-of-range `at()` call terminates the
 task with status 70. Use `make cc-string-view` to check that failure
 and the next seven launches on one disk.
 
+## Build the NIL binding classifier
+
+The [classifier](../code/tests/bindings.cpp) calls the NIL compiler's
+original functions to remove whitespace, recognize scalar types and
+extract the value type of a cell or reference. The functions use
+`std::string` for copies and substrings and return
+`std::optional<std::string>`. Use the [GNU profile](../readme.md#build-c-and-c-for-anomalous)
+with GNU 13 or 14, the large memory layout and the post-boot loader.
+
+Set `NIL_COMPILER_ROOT` to the
+[compiler checkout](https://github.com/exec-software/exec-nilf-compiler/tree/c0ad613ec58f245fb6f0c9ba8501db958963803c).
+In a recursive NIL Framework checkout this is the `nilcompiler` directory.
+Run `make cc-bindings` to check the header digest and compare eight launches
+with Linux. To try your own arguments, review the header and executable
+before building the approval disk.
+
+```sh
+mkdir -p build
+./dimension c++ --make --libstdc++ --large --startup --main bindings -Os \
+  -I "$NIL_COMPILER_ROOT/src" code/tests/bindings.cpp -o build/bindings.elf
+approved=$(sha256sum < build/bindings.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/bindings.img --sha256 "$approved" build/bindings.elf)
+./dimension vessel-launch --sha256 "$disk" build/bindings.img \
+  --arg ' u 8 ' --arg '$nil.binding.cell.i32' --arg 'ref < $nil.binding.cell.text >' build/bindings.elf
+```
+
+Expect three lines, `scalar u8`, `cell i32` and `reference text`. Quote
+the dollar sign to keep the shell from expanding it. The classifier exits
+0 for recognized types, 1 for any unrecognized type and 2 for no arguments.
+
+Run `make cc-string` without a compiler checkout for the self-contained
+string workload. The program grows strings with embedded zero bytes,
+moves them through a vector and formats integer limits. It checks
+`resize_and_overwrite` in C++23. The profile uses the installed GNU
+implementation and the task's own arena. A checked bounds or length
+failure terminates the task with status 70. See [ADR 0061](adr/0061-gnu-strings.md)
+for the supported operations and limitations.
+
 ## Calculate percentiles with a GNU vector
 
 The [reader](../code/examples/percentiles.cpp) takes one to 4,096
