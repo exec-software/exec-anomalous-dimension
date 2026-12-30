@@ -1,0 +1,8 @@
+{"schema":1,"event":"kernel.network_device","level":"info","opened":true,"refusal":"","mac":"52:54:00:12:34:56","buffers":4,"kept":true}
+{"schema":1,"event":"kernel.network_device.address","level":"info","held_before":false,"discovered":true,"discover_refusal":"","offered":"10.0.2.15","offer_refusal":"","claimed":true,"claim_refusal":"","granted":"10.0.2.15","granted_by":"10.0.2.2","lease_seconds":86400,"lease_named":true,"held_after":true,"polls":27831}
+{"schema":1,"event":"kernel.network_device.policy","level":"info","readable":true,"rules_asked_for":2,"rules_held":2,"default_refuses":true}
+{"schema":1,"event":"bootstrap_shell.firewall.rule","level":"info","when":"opening","at":0,"allows":true,"protocol":1,"to_port":null,"from":"10.0.2.0","from_prefix":24}
+{"schema":1,"event":"bootstrap_shell.firewall.rule","level":"info","when":"opening","at":1,"allows":true,"protocol":17,"to_port":68,"from":null,"from_prefix":null}
+{"schema":1,"event":"bootstrap_shell.firewall.rule","level":"info","when":"asked","at":0,"allows":true,"protocol":1,"to_port":null,"from":"10.0.2.0","from_prefix":24}
+{"schema":1,"event":"bootstrap_shell.firewall.rule","level":"info","when":"asked","at":1,"allows":true,"protocol":17,"to_port":68,"from":null,"from_prefix":null}
+{"schema":1,"event":"bootstrap_shell.firewall","level":"info","sequence":1,"did":"show","rules":2,"room":8,"default_refuses":true}

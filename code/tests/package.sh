@@ -27,7 +27,7 @@ trap 'rm -rf -- "$stage"' EXIT
     git ls-files -z -- licenses .execute/files .execute/libraries .execute/library/readme.md \
         .execute/pages .execute/pages.nilmarkup .execute/toolchain/execute \
         .execute/toolchain/execute-project-graph
-    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement,0017-covenant-approval,0018-desk-reordering,0019-optional-website-profiles,0020-lambda-catalogue-imports}.md \
+    printf '%s\0' docs/adr/{0001-verify-dimension-reach,0002-application-packages,0003-vessel-links,0004-hosted-settings,0005-hosted-approval,0006-application-properties,0007-hosted-wiring,0008-atoma-default-agent,0009-application-inventory,0010-explicit-web-navigation,0011-hosted-html-consumers,0012-desk-removal-and-free-placement,0013-cleanup-approval,0014-djinn-source-package,0015-nil-source-units,0016-reactor-placement,0017-covenant-approval,0018-desk-reordering,0019-optional-website-profiles,0020-lambda-catalogue-imports,0050-network-observations}.md \
         docs/{integrations,djinn,roadmap}.md scripts/djinn.sh djinn.anomalous-dimension.nildata code/readme.md \
         code/kit/{catalog,cli.ny,manifest.ny,reactor.ny,palette.ny,inventory.ny,nilbuild.sh} code/bridges/{lambda,placement}.ny \
         code/tests/{inventory.ny,inventory.sh,fission_inventory.sh,program_inventory.ny,program_inventory.nildata,program_inventory.sh} code/examples/fission_inventory.ny \
@@ -41,6 +41,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/examples/{document.matrix,hello.c,hello.matrix,reflect.ny} \
         code/tests/{backend,bootstrap,c,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
+        code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
         code/anomalous.html.profile/tests/{consumer.ny,consumer.matrix,consumer.sh,browser.ny,browser.sh,loopback.py} \

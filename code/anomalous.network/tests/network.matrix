@@ -1,0 +1,38 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.network
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from nil.std.system
+read everything from anomalous.admission
+read everything from anomalous.network
+read everything from anomalous.warrant
+
+!!! One local report selected by the host. No provider runs.
+main returns number begin paragraph
+    value file is read-text with path being (arg with index being 0)
+    when file.is-error with nothing then give 1 end when
+    value source is file.unwrap with nothing
+    value who is build admission-subject with
+        principal-id being "operator", session-id being "login-1", actor being actor_person,
+        context-id being "settings", instance-id being "viewer-1",
+        target-id being "guest.a", target-generation being 7
+    value issued is network-read-issue with source being source, subject being who,
+        reading being "firewall", approved being true, `now` being 10, expires being 20
+    when not (is-allowed with verdict being issued.verdict) then give 2 end when
+    value first is network-read-consume with grant being issued.grant, source being source,
+        subject being who, reading being "firewall", `now` being 11, attended being true
+    when not (is-allowed with verdict being first) then give 3 end when
+    value lines as array of text is [(arg with 1), (arg with 2), (arg with 3)]
+    value reading is firewall-policy-read with "asked", lines
+    when reading.is-error with nothing then give 5 end when
+    value policy is reading.unwrap with nothing
+    when not policy.default-refuses then give 6 end when
+    when (policy.sequence.unwrap-or with "") does not equal "1" then give 7 end when
+    value replay is network-read-consume with grant being issued.grant, source being source,
+        subject being who, reading being "firewall", `now` being 12, attended being true
+    when is-allowed with verdict being replay then give 4 end when
+    say "Matrix authorized one firewall reading and refused replay"
+    give 0
+end paragraph

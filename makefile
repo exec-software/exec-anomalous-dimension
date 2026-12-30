@@ -5,8 +5,8 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
-check: kit languages document applications admission cleanup covenant properties wiring reactor inventory portable-settings c
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c vessel package verify-package hivemind consumers admission cleanup covenant network properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e
+check: kit languages document applications admission cleanup covenant network properties wiring reactor inventory portable-settings c
 
 kit:
 	./code/tests/kit.sh
@@ -32,6 +32,8 @@ admission:
 	./code/tests/admission.sh
 cleanup:
 	./code/tests/cleanup.sh
+network:
+	./code/anomalous.network/tests/contract.sh
 covenant:
 	./code/tests/covenant.sh
 portable-settings:
