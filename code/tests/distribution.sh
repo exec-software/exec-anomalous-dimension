@@ -35,6 +35,7 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/loader.py
     python3 -B code/tests/console/startup.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
+        driver_help=$("$NIL_SDK/nilcc" --help)
         make cc cc-file cc-exit cc-streams cc-charconv cc-sort cc-calendar
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
@@ -58,13 +59,16 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only
                     ./code/tests/cc-string.sh --link-only
+                    if [[ $driver_help == *--static-lifetimes* ]]; then
+                        ./code/tests/cc-lifetimes.sh --link-only
+                    fi
                     if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then
                         ./code/tests/cc-bindings.sh --link-only
                     fi
                     ./code/tests/cc-gnu-projects.sh
                 fi
             fi
-            if "$NIL_SDK/nilcc" --help | grep -Fq -- '-gline-tables-only'; then make cc-debug cc-make; fi
+            if [[ $driver_help == *-gline-tables-only* ]]; then make cc-debug cc-make; fi
         fi
     fi
 )

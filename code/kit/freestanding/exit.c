@@ -28,6 +28,70 @@ static void run(struct handlers *list) {
         list->items[--list->count]();
 }
 
+#ifdef ANOMALOUS_LIFETIMES
+/* Each executable has a single lifetime. Its identity is the address of
+ * this token. There is no dynamic loading or individual DSO teardown. */
+const unsigned char __dso_handle = 0;
+struct destructor {
+    void (*destroy)(void *);
+    void *object;
+    unsigned preceding;
+};
+static struct destructor destructors[capacity];
+static unsigned destructor_count;
+
+int __cxa_atexit(void (*destroy)(void *), void *object, void *image) {
+    /* Clang does not check the return value when registering destructors.
+     * Fail explicitly instead of continuing with a missing cleanup. */
+    if (!destroy || image != &__dso_handle)
+        nyrt_fail("Invalid C++ vessel destructor");
+    if (destructor_count == capacity)
+        nyrt_fail("C++ vessel destructor limit");
+    destructors[destructor_count++] = (struct destructor){destroy, object, normal.count};
+    return 0;
+}
+
+static void run_normal(void) {
+    /* The saved depth interleaves the two signatures in reverse order.
+     * Pop before calling so a handler can create a local static or
+     * register another handler, even at the registration limit. */
+    while (normal.count || destructor_count) {
+        if (destructor_count && destructors[destructor_count - 1].preceding == normal.count) {
+            struct destructor *item = &destructors[--destructor_count];
+            item->destroy(item->object);
+        } else {
+            normal.items[--normal.count]();
+        }
+    }
+}
+
+#else
+#define run_normal() run(&normal)
+#endif
+
+#ifdef ANOMALOUS_STATIC_GUARDS
+/* The Itanium ABI reserves the first byte for the completed flag read
+ * directly by Clang. A second byte detects recursion in a single task.
+ * Sharing these guards between threads would require synchronization. */
+int __cxa_guard_acquire(unsigned char *guard) {
+    if (guard[0])
+        return 0;
+    if (guard[1])
+        nyrt_fail("C++ vessel recursive static initialization");
+    guard[1] = 1;
+    return 1;
+}
+
+void __cxa_guard_release(unsigned char *guard) {
+    guard[1] = 0;
+    guard[0] = 1;
+}
+
+void __cxa_guard_abort(unsigned char *guard) {
+    guard[1] = 0;
+}
+#endif
+
 int atexit(void (*handler)(void)) {
     return add(&normal, handler);
 }
@@ -46,10 +110,13 @@ static int result;
 __attribute__((disable_tail_calls))
 int __wrap_anomalous_main(void) {
     normal.count = quick.count = 0;
+#ifdef ANOMALOUS_LIFETIMES
+    destructor_count = 0;
+#endif
     if (__builtin_setjmp(entry))
         return result;
     int status = __real_anomalous_main();
-    run(&normal);
+    run_normal();
     return status;
 }
 
@@ -59,7 +126,7 @@ void _Exit(int status) {
 }
 
 void exit(int status) {
-    run(&normal);
+    run_normal();
     _Exit(status);
 }
 

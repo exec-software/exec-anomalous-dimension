@@ -145,18 +145,39 @@ if (( ${#archives[@]} )); then
 fi
 # The launcher checks every matching symbol, including local definitions.
 # Inspect only selected members, before adding the kit's own marker.
-nm -P --defined-only -- "${objects[@]}" > "$work/user.nm"
-if grep -q '^__dimension_startup_v1 ' "$work/user.nm"; then
+nm -P -- "${objects[@]}" > "$work/user.nm"
+if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved startup marker'
 fi
+size -A -- "${objects[@]}" > "$work/sizes"
+binding=$vessel/vessel.ld
+lifetimes=()
+# A native program can still initialize a trivial local static on demand.
+# Guards alone need neither a constructor table nor a teardown boundary.
+if grep -Eq '^__cxa_guard_(acquire|release|abort) U' "$work/user.nm"; then
+    lifetimes=(--static-guards)
+fi
 if (( ${#entry[@]} )); then
+    # Native anomalous_main retains the original binding contract. Only
+    # adapted C and C++ entries know when to initialize application state.
+    if grep -Eq '^(__dimension_init_(begin|end)|__dso_handle|__cxa_(atexit|guard_(acquire|release|abort))) [^Uwv]' "$work/user.nm"; then
+        fail 'application defines a reserved lifetime symbol'
+    fi
+    if grep -Eq '^__cxa_atexit U' "$work/user.nm"; then
+        lifetimes=(--static-lifetimes)
+    fi
+    if awk '$1 ~ /^[.]init_array([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
+        python3 -B "$root/code/kit/vessel_data.py" --init-array "$binding" "$work"
+        binding=$work/constructors.ld
+        entry+=(-DANOMALOUS_INIT_ARRAY=1)
+    fi
     language=cc
     symbol=$(entry_symbol "${objects[@]}")
     if [[ $symbol == "$cxx_entry" ]]; then language=c++; fi
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Inspect selected archive members only. Preserve the original one-pass
 # link for programs without initialized state, including their exact ELF.
 flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
@@ -170,7 +191,6 @@ if (( ${#startup[@]} )); then
     fi
     flags+=(--defsym=__dimension_startup_v1=1)
 fi
-size -A -- "${objects[@]}" > "$work/sizes"
 if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
     if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then
         fail 'application defines a reserved data startup symbol'
@@ -178,13 +198,16 @@ if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$
     if grep -Eq '^[.]l?data[.]rel[.]ro([.]|[[:space:]])' "$work/sizes"; then
         fail 'read-only after relocation sections are unsupported'
     fi
-    python3 -B "$root/code/kit/vessel_data.py" "$vessel/vessel.ld" "$work" "${flags[@]}"
+    python3 -B "$root/code/kit/vessel_data.py" "$binding" "$work" "${flags[@]}"
 else
-    ld -T "$vessel/vessel.ld" -o "$work/vessel.elf" "${flags[@]}"
+    ld -T "$binding" -o "$work/vessel.elf" "${flags[@]}"
 fi
 # Only the assembly binding may select a non-default layout. Check the
 # completed link as well, including definitions from selected archives.
 nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
+if [[ $binding == "$work/constructors.ld" ]]; then
+    python3 -B "$root/code/kit/vessel_data.py" --check-init-array "$work"
+fi
 for marker in large expanded; do
     if [[ $profile != "$marker" ]] && grep -q "^anomalous_ny_vessel_$marker " "$work/linked.nm"; then
         fail "unexpected $marker layout marker in $profile link"

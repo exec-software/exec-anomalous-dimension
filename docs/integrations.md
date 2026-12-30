@@ -677,14 +677,46 @@ ANOMALOUS_TEST_GXX=1 make cc-data-guest
 Each launch restores the initial bytes from the approved read-only image.
 Their size, including alignment padding, counts against both code and
 writable state. Prefer zero-initialized storage for sparse tables. The
-linker still rejects TLS, dynamic initialization through constructors
-and sections requiring read-only protection after relocation. See
+linker still rejects TLS and sections requiring read-only protection
+after relocation. See
 [ADR 0045](adr/0045-initialized-state.md).
 
 The default test checks 32-bit C atomics. The GNU variant also checks
 `std::atomic<unsigned>` in C++23. Both exercise lock-free operations in
 a single task. There is no thread creation, blocking wait or scheduler
 test. See [ADR 0046](adr/0046-integer-atomics.md).
+
+### Initialize C++ objects before main
+
+Use a [NIL driver with static lifetimes](https://github.com/exec-software/exec-nilf/pull/144)
+and GNU ld with `READONLY` support. Dimension automatically requests
+`--static-lifetimes` when the freestanding C++ driver advertises it.
+Older SDKs keep their existing compiler diagnostics.
+
+Choose `--main-void` or `--main NAME` for programs with global constructors
+or static destructors. A constructor can use initialized data, allocation
+and launch inputs. The [example](../code/tests/lifetimes/library.cpp)
+constructs a global string and caches a second string on first use.
+Build it with GNU 13 or 14 headers and the large binding.
+
+```sh
+mkdir -p build
+./dimension c++ --make --libstdc++ --large --startup --main lifetime -Os \
+  code/tests/lifetimes/main.cpp code/tests/lifetimes/library.cpp \
+  code/tests/lifetimes/handlers.c -o build/lifetime.elf
+make cc-lifetimes
+```
+
+Pass `--arg return` when launching the example. The local cache is
+destroyed first, followed by the C cleanup callback and the two global
+objects in reverse order. Use `--env STOP=1 --arg stop` to exit during
+construction. Only the first completed object is destroyed in that case.
+
+Each task may register 32 static destructors in addition to its C exit
+handlers. Overflow and recursive local initialization terminate the task
+with status 70. Guards assume one thread. The native `anomalous_main`
+entry supports local statics with trivial destruction. It has no startup
+array or destructor service. See [ADR 0063](adr/0063-cxx-lifetimes.md).
 
 ### Check the CPython built-in table
 

@@ -282,6 +282,7 @@ output. This path compiles its source without an Android runtime.
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
 | [Calendar time](docs/adr/0062-utc-calendar.md) | `<time.h>` and `<ctime>` support signed 64-bit Unix seconds, UTC dates, ISO weeks and C-locale formatting. Clock reads require an explicit launch sample. |
+| [C++ static lifetimes](docs/integrations.md#initialize-c-objects-before-main) | With a compatible NIL driver, globals run before `main`, local statics initialize on first use and up to 32 static destructors interleave with C exit handlers. Guards assume one thread. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 
