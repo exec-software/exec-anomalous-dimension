@@ -101,7 +101,7 @@ cc-python-table:
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files and the NIL compiler checkout are optional.
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-expanded cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+cc-ports: cc-large cc-expanded cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
 endif
@@ -165,6 +165,9 @@ cc-library-search:
 	./code/tests/cc-library-search.sh
 cc-cmake: cc-library-search
 	./code/tests/cc-cmake.sh
+.PHONY: cc-hag-usage
+cc-hag-usage:
+	./code/tests/hag-usage.sh
 cc-hag-words:
 	./code/tests/hag-words.sh
 cc-hag-registry:

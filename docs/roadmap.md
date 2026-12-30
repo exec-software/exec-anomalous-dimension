@@ -19,7 +19,7 @@ verifies specific features with the chosen Clang. Library coverage is narrower.
 
 | Area | Working evidence | Next acceptance test |
 | --- | --- | --- |
-| Executable and memory | `cc-expanded` runs a 16-bit histogram alongside compact and large programs. The [expanded map](adr/0056-expanded-console.md) allows 128 KiB of code, 640 KiB of state, a 256 KiB arena and a 64 KiB stack. `cc-data-guest` checks writable initializers and pointers. | Measure peak memory and stack use on an existing application. Test repeatable admission and cleanup under memory pressure. |
+| Executable and memory | `cc-expanded` runs a 16-bit histogram alongside compact and large programs. The [expanded map](adr/0056-expanded-console.md) allows 128 KiB of code, 640 KiB of state, a 256 KiB arena and a 64 KiB stack. `cc-data-guest` checks writable initializers and pointers. [`cc-hag-usage`](adr/0064-hag-memory.md) measures arena occupancy and a lower bound on stack writes, then checks task reuse after exhausting the arena. | Measure peak stack use across startup and shutdown. Repeat pressure checks on compact and expanded layouts. |
 | C runtime | [`cc-startup`](adr/0060-console-startup.md) compares a two-file application with Linux using writable arguments and an explicit environment. `cc-input`, `cc-exit-guest` and `cc-assert` cover streams, termination and diagnostics. [`cc-time`](adr/0062-utc-calendar.md) checks UTC calendars and fixed launch timestamps. | Verify live wall, monotonic and CPU clocks, floating-point arithmetic and math against Linux. Define and test a writable file service for ports that need persistent storage. |
 | C++ runtime | [`cc-string`](adr/0061-gnu-strings.md) checks owning strings, vectors and storage reuse. `cc-bindings` runs the original NIL binding classifier against Linux. `cc-data-guest` checks constant initialization. [`cc-lifetimes`](adr/0063-cxx-lifetimes.md) compares dynamic initialization and static destruction across an archive and C callbacks. | Exercise RTTI and exception unwinding across translation units, including destructor cleanup on a throw. |
 | Threads and synchronization | `cc-gnu` and the GNU variant of `cc-data-guest` check lock-free integer operations in one task. TLS sections are rejected. | Start and join two threads. Verify isolated TLS, a contended mutex, wakeups and teardown while preserving register state. |
@@ -32,7 +32,7 @@ Set `NIL_SDK`, `ANOMALOUS_ROOT` and `HAG_ROOT` as described in the
 With GNU 13 or 14 C++ headers, CMake, Ninja, GNU patch and QEMU installed,
 run `make cc-ports`. This runs all three memory layouts, startup arguments
 and files, UTC timestamps, mixed-language state and atomic operations,
-assertion failures and the three HAG comparisons. It also tests GNU owning
+assertion failures, three HAG comparisons and the word counter memory test. It also tests GNU owning
 strings and, with a driver that advertises `--static-lifetimes`, C++ static
 initialization and teardown. Set
 `NIL_COMPILER_ROOT` to the [NIL compiler checkout](integrations.md#build-the-nil-binding-classifier)

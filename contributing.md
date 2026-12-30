@@ -94,6 +94,9 @@ git diff --check
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.
   See [ADR 0038](docs/adr/0038-large-console-layout.md).
+- `make cc-hag-usage` uses the same prerequisites as `cc-hag-words`.
+  It reports HAG occupancy, NIL reservation and observed stack writes,
+  then tests full-arena reuse. See [ADR 0064](docs/adr/0064-hag-memory.md).
 - `make cc-exit` checks termination headers and repeated entry on Linux.
   `make cc-exit-guest` adds hosted and booted C and C++ comparisons,
   including termination inside a nested call, automatic destruction on
