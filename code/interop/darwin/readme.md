@@ -10,7 +10,7 @@ names. Use the spelling in the first column in a C program.
 
 | C declaration | External symbol | Contract in the single guest thread |
 | --- | --- | --- |
-| `long write(int, const void *, unsigned long)` | `_write` | The original clients get −1 for descriptor −1, then write ten bytes to descriptor 1. The `main` example writes 15 bytes directly to descriptor 1. Counts exclude the terminator. |
+| `long write(int, const void *, unsigned long)` | `_write` | The original clients get −1 for descriptor −1, then write ten bytes to descriptor 1. The two `main` programs write 15 bytes to descriptor 1 in one call or three. Counts exclude the terminator. |
 | `int *__error(void)` | `___error` | Each call returns the same pointer to a 32-bit integer. Its initial value is 0. The failed write sets it to 9 (`EBADF`). The successful retry leaves it at 9. |
 | `_Noreturn void _exit(int)` | `__exit` | The client or its entry code calls `_exit(0)` once. It never resumes. |
 
@@ -20,7 +20,9 @@ for the same C11 object at 96 and 320 MiB. The [second client](../../tests/darwi
 writes `"relocated\n"`. Its [discovery record](discovery-reach.nildata)
 covers only `write` and `_exit`. The [main program](../../tests/darwin_main.c)
 imports only `write` and returns to the runtime. Its
-[reach record](main-reach.nildata) covers that single call.
+[reach record](main-reach.nildata) covers that single call. The
+[three-write client](../../tests/darwin_writes.c) sends the same bytes
+in three calls and has [its own record](writes-reach.nildata).
 The evidence covers one thread and the tested buffers, descriptors and
 call order. The header grants no additional native
 [rite](../../anomalous.rite/readme.md) authority. General file descriptors,
@@ -29,12 +31,11 @@ library search and multithreaded errno storage remain open.
 ## Check the declarations
 
 Run `make darwin` from the kit root with Clang and LLVM nm. The test
-compiles three objects without system headers or an Apple SDK. It checks
+compiles four objects without system headers or an Apple SDK. It checks
 the `_darwin_consumer` entry and all imports of the
 [original](../../tests/darwin.c) and [second](../../tests/darwin_discovery.c)
-clients. It also checks the `_main` entry and its sole import, `_write`.
-The header
-rejects Linux x86-64 and Darwin arm64 targets. Use `CLANG` or `LLVM_NM` to select tools.
+clients. Both returning programs must define `_main` and import only
+`_write`. The header rejects Linux x86-64 and Darwin arm64 targets. Use `CLANG` or `LLVM_NM` to select tools.
 To compare the import names with the older assembly caller, run
 
 ```sh
@@ -77,6 +78,42 @@ in `build/qemu_darwin_discovery_external_{96M,320M}.log`.
 
 [ADR 0056](../../../docs/adr/0056-darwin-main-guest.md) explains which
 operations belong to the client and which belong to the entry code.
+
+## Write the greeting in three calls
+
+The [three-write program](../../tests/darwin_writes.c) sends the same
+`Hello, Darwin!` line as the single-write example. Each call uses a
+different slice of the same array and checks the result before continuing.
+
+| Call | Offset in bytes | Bytes | Expected return |
+| --- | --- | --- | --- |
+| 1 | 0 | `Hello, ` (including the space) | 7 |
+| 2 | 7 | `Darwin` | 6 |
+| 3 | 13 | `!\n` | 2 |
+
+Run `make darwin-writes` to compile the object and inspect its symbols.
+For the guest test, use the [environment below](#boot-the-c-consumer)
+with an Anomalous checkout that includes `codex/darwin-writes` and its
+pinned Ny service. Run the two targets separately because the OS reuses
+the external-client log paths.
+
+```sh
+make darwin-main-guest
+make darwin-writes-guest
+```
+
+The second target checks the [client and provider digests](writes-reach.nildata).
+At each memory size it checks three alternating `held` and `write` records,
+the relative buffer addresses and the exact bytes in each reply. It
+requires four traps, three replies, zero errno, one clean exit and
+resource restoration. A single write with the same stdout fails this test.
+
+The returning guest allows one to eight nonempty writes in order over
+one constant array. Each call starts where the previous call ended. A
+completed message may start again at offset zero. The program must end
+on a complete message and write at most 256 bytes in total.
+[ADR 0058](../../../docs/adr/0058-darwin-writes-guest.md) explains what
+the three-call example verifies.
 
 ## Boot the C consumer
 
