@@ -40,6 +40,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0061-gnu-strings.md code/kit/libstdcxx/{bits/dimension_allocator.h,string} \
+        code/tests/{cc-string.sh,string.cpp,string-failure.cpp,cc-bindings.sh,bindings.cpp} \
         docs/adr/0060-console-startup.md \
         code/tests/python-table/{Python.h,probe.c,objects.c} code/tests/startup/{parser.c,delta.c,main.cpp} code/tests/expanded/histogram.c code/tests/data/{state.c,main.cpp} code/tests/exit/{contexts.c,handlers.c,destructors.cpp} \
         code/tests/{alloc.c,alloc.cpp,view-bounds.cpp,vector.cpp,vector-failure.cpp,sort.c,sort.cpp,sort-reference.c,large.c,integer.c,integer.cpp,integer-reference.c,file.c,file.cpp,streams.c,streams.cpp,ctype.c,ctype.cpp,charconv.cpp,charconv-reference.cpp,strings.c,strings.cpp,stdio.c,write.c,console.c,stdbit.c,exhaust.cpp} \

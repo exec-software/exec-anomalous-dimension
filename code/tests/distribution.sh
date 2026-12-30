@@ -7,6 +7,7 @@ cd "$(dirname "$0")/../.."
 sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
 checkout=
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
+if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then NIL_COMPILER_ROOT=$(realpath -e "$NIL_COMPILER_ROOT"); fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/distribution.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -55,6 +56,10 @@ tar -xzf "$archive" -C "$stage"
                 if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only
+                    ./code/tests/cc-string.sh --link-only
+                    if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then
+                        ./code/tests/cc-bindings.sh --link-only
+                    fi
                     ./code/tests/cc-gnu-projects.sh
                 fi
             fi
