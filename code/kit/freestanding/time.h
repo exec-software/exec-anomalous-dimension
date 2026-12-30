@@ -35,6 +35,9 @@ extern "C" {
 
 clock_t clock(void);
 time_t time(time_t *result);
+#ifdef __ANOMALOUS_X87_SSE2__
+double difftime(time_t end, time_t start);
+#endif
 int timespec_get(struct timespec *result, int base);
 int timespec_getres(struct timespec *result, int base);
 int clock_gettime(clockid_t id, struct timespec *result);

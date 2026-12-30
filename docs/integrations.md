@@ -521,6 +521,37 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Use floating-point arithmetic
+
+Use a [NIL driver with floating-point support](https://github.com/exec-software/exec-nilf/pull/147)
+and the [matching post-boot OS loader](https://github.com/exec-software/exec-anomalous/pull/78).
+Compile each source file that uses floating-point arguments, returns or
+arithmetic with `--x87-sse2`. The linker discovers the requirement from
+the selected object files, including static archive members. Choose
+`--large` or `--expanded` for the final link. Use a separate catalog for
+general-register programs.
+
+```sh
+mkdir -p build
+./dimension cc -c code/tests/fp/state.c -o build/state.o
+./dimension c++ --x87-sse2 -c code/tests/fp/calculate.cpp -o build/calculate.o
+./dimension vessel-link --large --main-void -o build/fp.elf build/state.o build/calculate.o
+elf=$(sha256sum < build/fp.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/fp.img --sha256 "$elf" build/fp.elf)
+./dimension vessel-launch --sha256 "$disk" build/fp.img build/fp.elf build/fp.elf
+```
+
+Expect four lines reading `gate` and a zero exit status. The C observer
+uses only general registers around its explicit state saves. The C++
+routine checks arithmetic and `std::difftime`. Each launch starts with
+clean numeric registers even though the preceding task leaves them dirty.
+
+For a mixed Make build add `--x87-sse2` to both `CFLAGS` and `CXXFLAGS`.
+With the Dimension CMake toolchain use `-DANOMALOUS_X87_SSE2=ON` and
+`-DCMAKE_EXE_LINKER_FLAGS='--large --main-void'`. For direct GNU C++
+compilation put `--libstdc++` before `--x87-sse2`. See
+[ADR 0065](adr/0065-x87-sse2.md) for the ABI and limits.
+
 ## Format a UTC timestamp
 
 The [UTC example](../code/examples/utc.cpp) reads a fixed launch timestamp

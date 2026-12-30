@@ -49,6 +49,7 @@ while (( $# )); do
             deps=1
             if [[ $arg == -MF ]]; then depfile=$value; fi
             flags+=("$arg" "$value") ;;
+        --x87-sse2) flags+=("$arg") ;;
         --*|-h|@*) fail "unsupported argument: $arg" ;;
         -) sources+=("${#inputs[@]}"); inputs+=("$arg") ;;
         -*) flags+=("$arg") ;;

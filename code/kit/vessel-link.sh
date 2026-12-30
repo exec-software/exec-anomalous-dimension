@@ -146,6 +146,20 @@ fi
 # The launcher checks every matching symbol, including local definitions.
 # Inspect only selected members, before adding the kit's own marker.
 nm -P -- "${objects[@]}" > "$work/user.nm"
+version=1
+cpu=()
+if grep -q '^__dimension_x87_sse2 ' "$work/user.nm"; then
+    # Only selected archive members contribute. Multiple local ABS markers
+    # are normal when several translation units use the floating-point ABI.
+    awk '$1 == "__dimension_x87_sse2" && ($2 != "a" || $3 != "1" || NF != 3) { exit 1 }' "$work/user.nm" ||
+        fail 'invalid x87/SSE2 object marker'
+    [[ $profile != compact ]] || fail '--x87-sse2 requires --large or --expanded'
+    version=2
+    cpu=(--x87-sse2)
+fi
+if [[ $profile != compact ]] && grep -Eq "^anomalous_ny_vessel_${profile} [^Uwv]" "$work/user.nm"; then
+    fail "application defines a reserved layout marker for $profile"
+fi
 if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved startup marker'
 fi
@@ -177,12 +191,17 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Inspect selected archive members only. Preserve the original one-pass
 # link for programs without initialized state, including their exact ELF.
 flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
        -nostdlib -static -z max-page-size=0x1000 -T "$root/code/kit/vessel-debug.ld"
        "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime")
+# Version the binding's verified ABS symbol without moving either LOAD.
+# A loader that knows only version 1 must reject these executables.
+if [[ $version == 2 ]]; then
+    flags+=("--defsym=anomalous_ny_vessel_${profile}=2")
+fi
 # Only the entry adapter may opt into a structured snapshot. Keep raw
 # input byte-for-byte transparent for all previously linked programs.
 if (( ${#startup[@]} )); then
@@ -209,7 +228,10 @@ if [[ $binding == "$work/constructors.ld" ]]; then
     python3 -B "$root/code/kit/vessel_data.py" --check-init-array "$work"
 fi
 for marker in large expanded; do
-    if [[ $profile != "$marker" ]] && grep -q "^anomalous_ny_vessel_$marker " "$work/linked.nm"; then
+    if [[ $profile == "$marker" ]]; then
+        grep -Eq "^anomalous_ny_vessel_${marker} A $version( |$)" "$work/linked.nm" ||
+            fail "incorrect $marker layout marker"
+    elif grep -q "^anomalous_ny_vessel_$marker " "$work/linked.nm"; then
         fail "unexpected $marker layout marker in $profile link"
     fi
 done

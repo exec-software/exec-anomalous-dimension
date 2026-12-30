@@ -18,10 +18,12 @@ case ${1:-} in
     --static-lifetimes) lifetimes=(-DANOMALOUS_LIFETIMES=1 -DANOMALOUS_STATIC_GUARDS=1); shift ;;
     --static-guards) lifetimes=(-DANOMALOUS_STATIC_GUARDS=1); shift ;;
 esac
+cpu=()
+if [[ ${1:-} == --x87-sse2 ]]; then cpu=(--x87-sse2); shift; fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
+"$root/dimension" cc "${cpu[@]}" -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
 "$root/dimension" c++ -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
@@ -34,9 +36,10 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
 "$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
-for name in calendar strftime time; do
+for name in calendar strftime; do
     "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
 done
+"$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/time.c" -o "$work/time.o"
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
          "$work/exit.o" "$work/assert.o" "$work/startup.o"
@@ -79,6 +82,11 @@ if (( ${#roots[@]} )); then
     comm -12 "$work/defined" "$work/exports" > "$work/replacements"
     if [[ -s $work/replacements ]]; then
         objcopy --weaken-symbols="$work/replacements" "$work/selected.o"
+    fi
+    # The final binding was selected from the application's own inputs.
+    # Library implementation details must not contribute additional markers.
+    if (( ${#cpu[@]} )); then
+        objcopy --strip-symbol=__dimension_x87_sse2 "$work/selected.o"
     fi
     ar rcs "$work/libvessel.a" "$work/selected.o"
 else

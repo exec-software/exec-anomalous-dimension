@@ -3,13 +3,8 @@
 # Sourced by the Dimension driver for explicitly selected GNU headers only.
 # Never edit the installed library. Keep all vendor copyright notices in
 # the translation unit's private copies and leave unknown layouts alone.
-dimension_gnu_headers() {
-    local include=$1 config=$2 target=$3
-    local release
-    release=$(awk '$1 == "#define" && $2 == "_GLIBCXX_RELEASE" {print $3}' "$config/bits/c++config.h")
-    case $release in 13|14) ;; *) return 0 ;; esac
-    [[ -f $include/bits/stl_algobase.h && -f $include/limits ]] || return 0
-    mkdir "$target/bits"
+dimension_gnu_general_headers() {
+    local include=$1 target=$2
     # The unguarded definition alone requires x87, even for std::array<int>.
     # A deleted overload keeps unsupported calls ill-formed.
     awk '
@@ -54,6 +49,18 @@ dimension_gnu_headers() {
             END { if (skip || count != 1) exit 1 }
         ' "$include/atomic" > "$target/atomic" ||
             fail 'unexpected GNU long-double atomic definition for this target'
+    fi
+}
+
+dimension_gnu_headers() {
+    local include=$1 config=$2 target=$3 cpu=${4:-general}
+    local release
+    release=$(awk '$1 == "#define" && $2 == "_GLIBCXX_RELEASE" {print $3}' "$config/bits/c++config.h")
+    case $release in 13|14) ;; *) return 0 ;; esac
+    [[ -f $include/bits/stl_algobase.h && -f $include/limits ]] || return 0
+    mkdir "$target/bits"
+    if [[ $cpu == general ]]; then
+        dimension_gnu_general_headers "$include" "$target"
     fi
     # The target has new and delete. Enable just the vendor's unique_ptr
     # factories, leaving stream insertion and other hosted facilities off.

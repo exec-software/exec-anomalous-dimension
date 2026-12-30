@@ -100,6 +100,24 @@ cc-python-table:
 	./code/tests/cc-python-table.sh
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files and the NIL compiler checkout are optional.
+# The CPU profile needs both a matching NIL driver and a matching OS.
+.PHONY: cc-fp cc-fp-link cc-fp-state cc-hag-fp cc-binary32
+cc-fp-link:
+	./code/tests/cc-fp-link.sh
+cc-fp-state:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-fp-state.sh
+cc-hag-fp:
+	./code/tests/hag-standalone.sh --x87-sse2
+cc-binary32:
+	./code/tests/cc-binary32.sh
+cc-fp: cc-fp-link cc-fp-state cc-hag-fp
+ifneq ($(strip $(NIL_COMPILER_ROOT)),)
+cc-fp: cc-binary32
+endif
+ifeq ($(ANOMALOUS_TEST_FP),1)
+cc-ports: cc-fp
+endif
 cc-ports: export ANOMALOUS_TEST_GXX := 1
 cc-ports: cc-large cc-expanded cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)

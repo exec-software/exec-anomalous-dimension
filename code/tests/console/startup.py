@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from loader import program
-from vessel_loader import has_startup, launch
+from loader import batch, program
+from vessel_loader import exchange, has_startup, launch, program_markers, uses_fp
 
 
 def executable(*, marker=True):
@@ -59,6 +59,44 @@ class StartupMarker(unittest.TestCase):
         data[1072:1096] = data[1048:1072]
         with self.assertRaisesRegex(ValueError, 'startup marker'):
             has_startup(data)
+
+
+class CpuProfile(unittest.TestCase):
+    def binding(self, version=2):
+        data = executable()
+        struct.pack_into('<Q', data, 136, 0x600000009000)
+        name = b'anomalous_ny_vessel_large\0'
+        start = struct.unpack_from('<Q', data, 928)[0]
+        data[1200 + start:1200 + start + len(name)] = name
+        struct.pack_into('<Q', data, 928, start + len(name))
+        struct.pack_into('<Q', data, 864, 72)
+        struct.pack_into('<IBBHQQ', data, 1072, start, 0x10, 0, 0xfff1, version, 0)
+        return data
+
+    def test_cpu_binding_is_independent_of_startup(self):
+        self.assertEqual(program_markers(self.binding(1)), (True, False))
+        self.assertEqual(program_markers(self.binding()), (True, True))
+        with self.assertRaisesRegex(ValueError, 'one CPU profile'):
+            uses_fp([self.binding(1), self.binding()])
+        for offset, fmt, value in [(136, 'Q', 0x600000021000), (1076, 'B', 0),
+                                   (1078, 'H', 1), (1080, 'Q', 0), (1080, 'Q', 3)]:
+            data = self.binding()
+            struct.pack_into('<' + fmt, data, offset, value)
+            with self.subTest(offset=offset, value=value), self.assertRaises(ValueError):
+                program_markers(data)
+
+    def test_profile_must_match_before_sending_task_count(self):
+        programs, rows = batch((bytes(self.binding()), 0, []))
+        rows[10]['layout'] = 'large'
+        for profile in (None, 'unsupported'):
+            if profile:
+                rows[7]['cpu_profile'] = profile
+            with self.assertRaisesRegex(ValueError, 'x87/SSE2'):
+                exchange(iter(rows).__next__, self.fail, programs)
+        rows[7]['cpu_profile'] = 'x87_sse2'
+        self.assertEqual(exchange(iter(rows).__next__, lambda _: None, programs), (b'', 0))
+        with self.assertRaisesRegex(ValueError, 'field set'):
+            exchange(iter(rows).__next__, self.fail, [bytes(self.binding(1))])
 
 
 class StartupLaunch(unittest.TestCase):
