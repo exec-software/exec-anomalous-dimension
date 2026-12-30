@@ -14,7 +14,8 @@ Advance the package version only after recording the results in the release revi
 
 The freestanding x86-64 profile can build and run selected applications.
 A production release needs repeatable evidence in all five areas below.
-C23 and C++23 select language modes. Library coverage is narrower.
+C23 and C++23 select language modes. The [mixed-language check](adr/0057-mixed-language-features.md)
+verifies specific features with the chosen Clang. Library coverage is narrower.
 
 | Area | Working evidence | Next acceptance test |
 | --- | --- | --- |

@@ -93,6 +93,12 @@ freestanding build preserves the previous output. Clang 18 also accepts
 `-std=c++26` for experimental language features. Library support depends
 on the selected headers and runtime.
 
+Language features also depend on the selected Clang. For example, Clang
+18.1.3 rejects C23 `constexpr`. With the [expanded OS](docs/integrations.md#link-a-larger-program)
+and `NIL_CLANG` set to a compatible compiler, run `make cc-standards`.
+The [mixed C23 and C++23 test](docs/adr/0057-mixed-language-features.md)
+passed on Clang 21.0.0.
+
 Use `<assert.h>` or `<cassert>` for runtime checks. Failed assertions
 report the source location, function and expression to the console
 before aborting. Define `NDEBUG` to disable evaluation. See

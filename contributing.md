@@ -64,6 +64,9 @@ git diff --check
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
   runtime outside the checkout. See [ADR 0025](docs/adr/0025-clang-vessel-builds.md).
+- `make cc-standards` checks C23 `constexpr` and C++23 `if consteval` on
+  Linux and Anomalous. Select a capable Clang through `NIL_CLANG`.
+  See [ADR 0057](docs/adr/0057-mixed-language-features.md).
 - `make cc-console` checks the shared console profile and the transcript
   verifier. Add `HAG_ROOT` for the archived C utility. See
   [the console instructions](docs/integrations.md#run-a-reviewed-console-elf).
