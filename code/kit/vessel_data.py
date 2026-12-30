@@ -1,9 +1,60 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Resolve writable initializers at their runtime addresses before embedding them."""
+"""Resolve writable initializers and startup arrays inside the approved LOADs."""
 from pathlib import Path
+import re
+import struct
 import subprocess
 import sys
+
+
+def constructors(binding, work):
+    original = binding.read_text()
+    header = '.rodata : ALIGN(16) {'
+    if original.count(header) != 1:
+        raise ValueError('unsupported Ny linker script for constructors')
+    for line in (work / 'sizes').read_text(errors='surrogateescape').splitlines():
+        parts = line.split()
+        if not parts or not parts[0].startswith('.init_array'):
+            continue
+        match = re.fullmatch(r'[.]init_array(?:[.]([0-9]{1,5}))?', parts[0])
+        if not match or int(match[1] or 65535) > 65535 or int(parts[1]) % 8:
+            raise ValueError('invalid constructor section')
+    # Keep the original constant wildcard last. The writable-data adapter
+    # appends its template there. READONLY prevents GNU ld from inheriting
+    # the input array's writable permissions and SHT_INIT_ARRAY type.
+    head = '''.rodata (READONLY) : ALIGN(16) {
+        __dimension_init_begin = .;
+        KEEP(INPUT_SECTION_FLAGS (SHF_ALLOC & SHF_WRITE & !SHF_TLS & !SHF_EXECINSTR)
+             *(SORT_BY_INIT_PRIORITY(.init_array.*)))
+        KEEP(INPUT_SECTION_FLAGS (SHF_ALLOC & SHF_WRITE & !SHF_TLS & !SHF_EXECINSTR)
+             *(.init_array))
+        __dimension_init_end = .;
+        '''
+    (work / 'constructors.ld').write_text(original.replace(header, head))
+
+
+def check_constructors(work):
+    # Reject padding between array contributions and pointers outside
+    # the compiled code. Inspect the final resolved bytes before publishing.
+    symbols = {}
+    for line in (work / 'linked.nm').read_bytes().splitlines():
+        fields = line.split()
+        if len(fields) >= 3:
+            symbols[fields[0]] = fields[2]
+    try:
+        start = int(symbols[b'anomalous_ny_vessel_compiledcode_start'], 16)
+        end = int(symbols[b'anomalous_ny_vessel_compiledcode_end'], 16)
+        size = int(symbols[b'__dimension_init_end'], 16) - int(symbols[b'__dimension_init_begin'], 16)
+    except KeyError as error:
+        raise ValueError('missing constructor or compiled code bounds') from error
+    table = work / 'constants.bin'
+    subprocess.run(['objcopy', '--dump-section', f'.rodata={table}', work / 'vessel.elf',
+                    work / 'check.elf'], check=True)
+    data = table.read_bytes()[:size]
+    if size <= 0 or size % 8 or len(data) != size or any(
+            not start <= address < end for address, in struct.iter_unpack('<Q', data)):
+        raise ValueError('invalid constructor array')
 
 
 def maps(original):
@@ -74,7 +125,12 @@ def link(binding, work, flags):
 
 if __name__ == '__main__':
     try:
-        link(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:])
+        if sys.argv[1] == '--init-array':
+            constructors(Path(sys.argv[2]), Path(sys.argv[3]))
+        elif sys.argv[1] == '--check-init-array':
+            check_constructors(Path(sys.argv[2]))
+        else:
+            link(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:])
     except subprocess.CalledProcessError as error:
         sys.exit(error.returncode)
     except (OSError, ValueError) as error:

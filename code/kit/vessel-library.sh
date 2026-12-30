@@ -13,6 +13,11 @@ case ${1:-} in
 esac
 startup=()
 if [[ ${1:-} == --startup ]]; then startup=(-DANOMALOUS_STARTUP=1); shift; fi
+lifetimes=()
+case ${1:-} in
+    --static-lifetimes) lifetimes=(-DANOMALOUS_LIFETIMES=1 -DANOMALOUS_STATIC_GUARDS=1); shift ;;
+    --static-guards) lifetimes=(-DANOMALOUS_STATIC_GUARDS=1); shift ;;
+esac
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
@@ -27,7 +32,7 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" -c "$sources/startup.c" -o "$work/startup.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
-"$root/dimension" cc -ffunction-sections -fdata-sections -c "$sources/exit.c" -o "$work/exit.o"
+"$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
 for name in calendar strftime time; do
     "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
@@ -63,7 +68,7 @@ if [[ -s $work/heap-roots ]]; then
 fi
 # Only an application using the kit's exit paths or handlers needs a
 # return frame around its entry. abort uses the existing Ny failure hook.
-if grep -Eq '^(atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
+if grep -Eq '^(__cxa_atexit|atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
     roots+=(--undefined=__wrap_anomalous_main)
     echo '--wrap=anomalous_main' >> "$work/heap.ldflags"
 fi
