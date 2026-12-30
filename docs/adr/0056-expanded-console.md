@@ -34,6 +34,14 @@ ELF against the catalog. Keep snapshots at 64 KiB. Accept the newer
 kernel's network probe only at its defined position and only if it
 reports no device, as required by the launcher configuration.
 
+A full batch can transfer 2.5 MiB over emulated COM1. Even the eight
+histogram and counter launches exceeded the earlier 75-second deadline
+under load. Compute one absolute deadline before starting QEMU from
+local program and snapshot sizes, counting repeated deliveries separately.
+Keep a 75-second minimum and allow 30 seconds plus one second per 8 KiB
+rounded up, up to 350 seconds for a maximum batch. A slow guest cannot
+request more time.
+
 ## Tradeoffs
 
 The expanded allocation table consumes 64 KiB of state. Linker padding,

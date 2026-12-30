@@ -150,9 +150,9 @@ def exchange(read, send, programs, inputs=None):
     return bytes(output), status
 
 
-def run_serial(stage, interact, expected_status):
+def run_serial(stage, interact, expected_status, *, timeout=75):
     """Use a private COM1 socket and one absolute deadline for the entire boot."""
-    deadline = time.monotonic() + 75
+    deadline = time.monotonic() + timeout
     log = bytearray()
     pending = bytearray()
     host, uart = socket.socketpair()
@@ -212,7 +212,11 @@ def session(stage, programs, inputs=None):
 
         return exchange(read, send, programs, inputs)
 
-    return run_serial(stage, interact, 33)
+    # A full expanded batch can move 2.5 MiB over an emulated COM1.
+    # Charge only locally selected bytes, once. No receipt resets the clock.
+    payload = sum(map(len, programs)) + sum(len(blob) for blob in inputs or () if blob)
+    timeout = max(75, 30 + (payload + 8191) // 8192)
+    return run_serial(stage, interact, 33, timeout=timeout)
 
 
 def launch(args):

@@ -404,8 +404,11 @@ lines file records every signed exit, file digest and release. Keep it
 private if program output is sensitive.
 
 A failed launch writes a diagnostic, returns 125 and publishes neither
-partial text nor a replacement transcript. The entire boot has a 75-second
-deadline. Run `make cc-loader` to test ordering, repeats and refusals,
+partial text nor a replacement transcript. A single deadline covers the entire
+boot. Allow 75 seconds or 30 seconds plus one second per 8 KiB of selected
+ELFs and snapshots rounded up, whichever is longer. Eight maximal expanded
+launches get 350 seconds. Guest replies cannot extend this budget.
+Run `make cc-loader` to test ordering, repeats and refusals,
 optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
 
 ## Supply a file to one launch

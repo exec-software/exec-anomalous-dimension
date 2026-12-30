@@ -272,6 +272,18 @@ class LoaderInputs(unittest.TestCase):
 
 
 class LoaderSession(unittest.TestCase):
+    @patch('vessel_loader.run_serial')
+    def test_deadline_counts_each_delivery_and_its_input_once(self, run):
+        elf = bytes(262144)
+        snapshot = bytes(65536)
+        for programs, inputs, seconds in [
+            ([elf], None, 75), ([elf], [snapshot], 75),
+            ([elf, elf], None, 94), ([elf, elf], [None, b'x'], 95),
+            ([elf] * 8, [snapshot] * 8, 350),
+        ]:
+            session(Path('.'), programs, inputs)
+            self.assertEqual(run.call_args.kwargs['timeout'], seconds)
+
     def emulate(self, programs, chunks, code):
         # Only the byte stream, EOF and debug-exit code come from QEMU.
         host, uart = MagicMock(), MagicMock()
