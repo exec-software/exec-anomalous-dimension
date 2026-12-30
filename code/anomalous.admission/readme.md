@@ -8,6 +8,10 @@ one action. A host can approve a read of one guest's status without giving
 the same caller control of that guest. The program and assistant can
 discover identical verbs while receiving different decisions.
 
+When a host tracks [installed editions](../anomalous.inventory/readme.md),
+use the inventory wrappers throughout issue, consume and receipt checks.
+They also check whether the verified installation is still current.
+
 ## Start with Fission
 
 From the kit root, point `FISSION_ROOT` at a trusted checkout.

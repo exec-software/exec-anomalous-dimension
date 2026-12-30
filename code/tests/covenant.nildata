@@ -1,0 +1,61 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "org.anomalous.covenant"
+  title is "Covenant"
+  by is "Execute Software"
+  version is "v1-rc.1"
+  description is "Check a package environment and review a change to its active generation."
+  modules is an array
+    item is an object
+      id is "org.anomalous.covenant.environment"
+      discovery is an object
+        title is "Package environment"
+        description is "Check installed components, update packages or restore a known good generation."
+        keywords is an array
+          item is "packages"
+          item is "updates"
+          item is "rollback"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "check"
+          description is "Inspect the current environment and locally available changes."
+          requires is an array
+            item is "covenant.environment.check"
+          end array
+          gives is "string"
+        end object
+        item is an object
+          id is "update"
+          description is "Activate the reviewed update with a person present."
+          takes is an object
+            plan_digest is an object
+              type is "string"
+              description is "Lowercase SHA-256 of the complete update plan."
+            end object
+          end object
+          requires is an array
+            item is "covenant.environment.update"
+          end array
+          gives is "string"
+        end object
+        item is an object
+          id is "rollback"
+          description is "Restore the reviewed package generation with a person present."
+          takes is an object
+            plan_digest is an object
+              type is "string"
+              description is "Lowercase SHA-256 of the complete rollback plan."
+            end object
+          end object
+          requires is an array
+            item is "covenant.environment.rollback"
+          end array
+          gives is "string"
+        end object
+      end array
+    end object
+  end array
+end object

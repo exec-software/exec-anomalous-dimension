@@ -31,6 +31,36 @@ fn inspect_usage(strip: desk_strip) -> i32
     return 0
 end fn
 
+# The same command rows must dispatch identically on both runtimes.
+# Placement is separate from permission to operate a guest.
+fn check_commands() -> i32
+    let status = desk_command { id: "place.org.anomalous.fission.status", title: "Place Guest status",
+        group: "Fission", keywords: "vm", enabled: true, key: 115, mods: 2 }
+    let control = desk_command { id: "place.org.anomalous.fission.lifecycle", title: "Place Guest lifecycle",
+        group: "Fission", keywords: "vm", enabled: false, key: 108, mods: 2 }
+    let rows = [status, control]
+    if command_for(rows, 115, 2) != status.id then return 23 end if
+    if command_for(rows, 108, 2) != "" then return 24 end if
+    if command_for(rows, 115, 0) != "" or command_for(rows, 0, 0) != "" then return 25 end if
+    # Ctrl+Alt is reserved for text input, even if a row claims it.
+    let reserved = desk_command { id: status.id, title: status.title, group: status.group,
+        keywords: status.keywords, enabled: true, key: 115, mods: 6 }
+    if command_for([reserved], 115, 6) != "" then return 26 end if
+    if command_for([control, status], 115, 2) != status.id then return 27 end if
+
+    let shortcut = desk_binding { id: status.id, key: 103, mods: 2 }
+    let mapped = bind_commands(rows, [shortcut]).unwrap()
+    if command_for(mapped, 103, 2) != status.id or command_for(mapped, 115, 2) != "" then return 28 end if
+    let hits = search_commands(mapped, "FIssion lifecycle")
+    if hits.len() != 1 or hits[0].id != control.id or hits[0].enabled then return 29 end if
+    let row = hits[0]
+    row.enabled = true
+    if command_for(mapped, 108, 2) != "" or status.key != 115 then return 30 end if
+    let duplicate = desk_binding { id: control.id, key: 103, mods: 2 }
+    if bind_commands(rows, [shortcut, duplicate]).is_ok() then return 31 end if
+    return 0
+end fn
+
 # Run main on both runtimes to initialize the real warrant constants.
 # These are predictions. No provider, disk image or guest is available.
 fn main() -> i32
@@ -67,5 +97,7 @@ fn main() -> i32
     if current.tab.id != "home" or current.tab.action_id != "" or not current.tab.personal then return 15 end if
     if current.generation != 3 or current.layer != "wiring" or current.drawer_in_menu then return 16 end if
     if strip.active != "guest" or active.generation == current.generation then return 17 end if
-    return inspect_usage(switched)
+    let usage = inspect_usage(switched)
+    if usage != 0 then return usage end if
+    return check_commands()
 end fn

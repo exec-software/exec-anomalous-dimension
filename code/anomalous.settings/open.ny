@@ -49,6 +49,7 @@ pub class settings_store
     rows: array<settings_row>
     bindings: array<settings_binding>
     directory: text
+    portable: bool
     lock_id: i64
     digest: text
     closed: bool
@@ -64,7 +65,7 @@ pub fn new_settings_store() -> settings_store
     let rows: array<settings_row> = []
     let bindings: array<settings_binding> = []
     return settings_store {
-        rows: rows, bindings: bindings, directory: "", lock_id: 0, digest: "", closed: false
+        rows: rows, bindings: bindings, directory: "", portable: false, lock_id: 0, digest: "", closed: false
     }
 end fn
 
@@ -106,7 +107,7 @@ fn load_rows(store: settings_store, create: bool) -> Result<bool, text>
     if not is_private_regular_file(file).unwrap_or(false) then return Result.Error("invalid_file") end if
     let data = read_regular_bytes(file, 262144)
     if data.is_error() then return Result.Error("read_failed") end if
-    let rows = decode_settings(data.unwrap())
+    let rows = decode_settings(data.unwrap(), store.portable)
     if rows.is_error() then return Result.Error("invalid_snapshot") end if
     let digest = sha256_hex(data.unwrap())
     if digest.is_error() then return Result.Error("digest_failed") end if
@@ -129,6 +130,16 @@ end fn
 # Creation is exclusive. Reopening never resets missing or unreadable data.
 # The lock file survives close and can be reused after a crash.
 pub fn open_persistent_settings(directory: text, create: bool) -> settings_open_result
+    return open_snapshot(directory, create, false)
+end fn
+
+# Native text cannot represent embedded NUL. Use the same profile on
+# both sides when a store moves between the interpreter and a native host.
+pub fn open_portable_settings(directory: text, create: bool) -> settings_open_result
+    return open_snapshot(directory, create, true)
+end fn
+
+fn open_snapshot(directory: text, create: bool, portable: bool) -> settings_open_result
     if not is_absolute(directory) or not is_private_directory(directory).unwrap_or(false) then
         return open_failed("invalid_directory")
     end if
@@ -138,6 +149,7 @@ pub fn open_persistent_settings(directory: text, create: bool) -> settings_open_
     if acquired.is_error() then return open_failed("lock_unavailable") end if
     let mut store = new_settings_store()
     store.directory = directory
+    store.portable = portable
     store.lock_id = acquired.unwrap()
     let opened = load_rows(store, create)
     if opened.is_error() then
@@ -362,6 +374,13 @@ pub fn write_setting(session: settings_session, property_name: text, setting: se
     if not valid_id(property_name) or expected_version < 0 or not valid_value(setting) then
         return failure("invalid")
     end if
+    if session.owner.portable then
+        let mut i: i64 = 0
+        while i < setting.content.len()
+            if byte_at(setting.content, i) == 0 then return failure("invalid") end if
+            i = i + 1
+        end while
+    end if
     let index = locate(session.owner, binding.scope, property_name)
     if index < 0 then
         if expected_version != 0 then return failure("conflict") end if
@@ -462,10 +481,21 @@ fn saved_setting(kind: text, payload: text) -> Result<setting_value, text>
     return Result.Error("invalid saved setting")
 end fn
 
-fn decode_settings(data: array<u8>) -> Result<array<settings_row>, text>
+# Compare the fixed header and checksum as bytes. Even an empty snapshot
+# has a zero count and the length prefixes are binary on every runtime.
+fn matches_bytes(data: array<u8>, start: i32, expected: text) -> bool
+    if start < 0 or start + expected.len() > data.len() then return false end if
+    let mut i: i32 = 0
+    while i < expected.len()
+        if (data[start + i] as i64) != byte_at(expected, i as i64) then return false end if
+        i = i + 1
+    end while
+    return true
+end fn
+
+fn decode_settings(data: array<u8>, portable: bool) -> Result<array<settings_row>, text>
     if data.len() < 70 or data.len() > 262144 then return Result.Error("invalid settings size") end if
-    let source = from_bytes(data)
-    if source.substr(0, 5) != "ADKS1" then return Result.Error("unknown settings format") end if
+    if not matches_bytes(data, 0, "ADKS1") then return Result.Error("unknown settings format") end if
     let count = data[5] as i32
     if count > 64 then return Result.Error("too many settings") end if
     let limit = data.len() - 64
@@ -477,7 +507,7 @@ fn decode_settings(data: array<u8>) -> Result<array<settings_row>, text>
     end while
     let digest = sha256_hex(body)
     if digest.is_error() then return Result.Error(digest.unwrap_error()) end if
-    if digest.unwrap() != source.substr(limit, 64) then return Result.Error("settings checksum mismatch") end if
+    if not matches_bytes(data, limit, digest.unwrap()) then return Result.Error("settings checksum mismatch") end if
 
     let mut rows: array<settings_row> = []
     pos = 6
@@ -488,8 +518,18 @@ fn decode_settings(data: array<u8>) -> Result<array<settings_row>, text>
             let width = (data[pos] as i32) + 256 * (data[pos + 1] as i32)
             pos = pos + 2
             if width > 256 or pos + width > limit then return Result.Error("invalid settings field length") end if
-            fields.push(source.substr(pos, width))
-            pos = pos + width
+            # Only legacy interpreter text payloads may contain a zero byte.
+            # Validate before converting, since native from_bytes would abort.
+            let allow_zero = not portable and fields.len() == 7 and fields[6] == "text"
+            let bytes: array<u8> = []
+            let stop = pos + width
+            while pos < stop
+                let octet = data[pos]
+                if not allow_zero and (octet as i32) == 0 then return Result.Error("invalid settings text") end if
+                bytes.push(octet)
+                pos = pos + 1
+            end while
+            fields.push(from_bytes(bytes))
         end while
         let version = saved_integer(fields[5])
         let setting = saved_setting(fields[6], fields[7])

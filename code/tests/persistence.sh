@@ -16,6 +16,10 @@ run_store() {
     "$sdk/nilinterpreter" --no-ai --strict-bounds "$work/test.nil" -- "$1" "$directory"
 }
 
+mkdir -m 700 "$work/portable"
+"$sdk/nilinterpreter" --no-ai --strict-bounds "$work/test.nil" -- portable-write "$work/portable"
+echo 'Portable settings refused embedded NUL without changing the version or snapshot'
+
 # Each run starts a new process. Reading an absent store cannot initialize it.
 run_store reject
 [[ ! -e $snapshot && ! -e $lock ]]

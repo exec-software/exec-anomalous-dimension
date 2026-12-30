@@ -48,9 +48,22 @@ on one host thread. The in-memory constructor performs no disk I/O.
 
 ## Keep settings across restarts
 
-Use `open_persistent_settings(directory, create)` with an absolute path to
-an existing directory owned by the host user with mode 0700 and no trailing
-slash. Keep its ancestors trusted and stable. This path belongs to the
+Use **`open_portable_settings(directory, create)`** for native Linux
+programs and stores shared with the interpreter. Both runtimes read and
+write identical ADKS1 bytes for integers, booleans and text without NUL.
+An embedded NUL in a saved value returns `invalid_snapshot` on open.
+Writing one returns `invalid` without changing the file or record version.
+Empty strings, UTF-8 and text up to 256 bytes remain valid.
+
+Reserve `open_persistent_settings` for interpreter hosts that need the
+original byte-exact text contract. Native NIL cannot represent an embedded
+NUL in text and can stop the process if that entry point encounters one.
+If a legacy snapshot contains NUL, reopen it with the interpreter. Only
+replace such values through an authorized, versioned update. Ordinary
+stores require no migration.
+
+Pass an absolute path to an existing directory owned by the host user
+with mode 0700 and no trailing slash. Keep its ancestors trusted and stable. This path belongs to the
 Linux adapter. The key stays a package, module, context and property tuple.
 
 1. On first setup, pass `true` for exclusive creation. For all subsequent
@@ -139,6 +152,9 @@ The [Ny checks](../tests/settings.ny) cover scope separation, labels,
 read-only access, invalid inputs, version conflicts, revocation, slot reuse
 and capacity. [Restart tests](../tests/persistence.sh) also cover lock
 contention, file permissions, damaged snapshots and stale sessions.
+`make portable-settings` exercises the shared format. Set
+`DIMENSION_SETTINGS_NATIVE=1` with a matched Linux LLVM SDK to exchange
+snapshots between the VM and native processes in both directions.
 The [Matrix example](../examples/settings.matrix) prints
 `Editor theme is dark.` Run it from the kit root with the local SDK.
 

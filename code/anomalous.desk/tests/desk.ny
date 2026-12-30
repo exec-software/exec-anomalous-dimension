@@ -24,6 +24,78 @@ fn editor() -> desk_tab
     }
 end fn
 
+fn test_move(pair: desk_strip)
+    let strip = add_desk(pair, blank("notes", "Notes")).unwrap()
+    let moved = move_desk(strip, "home", 2).unwrap()
+    check(moved.tabs.len() == 3 and moved.tabs[0].id == "studio" and moved.tabs[1].id == "notes"
+          and moved.tabs[2].id == "home", "drop at the final index")
+    check(moved.active == "notes" and moved.generation == 4, "move background desk once")
+    let left = move_desk(moved, "notes", 0).unwrap()
+    check(left.active == "notes" and left.generation == 5 and left.tabs[0].id == "notes"
+          and left.tabs[1].id == "studio" and left.tabs[2].id == "home", "move active desk left")
+    let same = move_desk(left, "studio", 1).unwrap()
+    check(same.generation == 5 and same.active == "notes", "drop in place")
+    same.tabs[0].title = "Edited retained tab"
+    same.tabs[1].action_title = "Edited dragged tab"
+    moved.tabs[2].title = "Changed"
+    check(left.tabs[0].title == "Notes" and left.tabs[1].action_title == "Inspect layers" and
+          left.tabs[2].title == "Studio" and strip.tabs[0].title == "Studio", "every move detaches all tabs")
+    check(move_desk(strip, "missing", 0).is_error() and move_desk(strip, "", 1).is_error() and
+          move_desk(empty_strip(), "home", 0).is_error(), "known ID required")
+    check(move_desk(strip, "home", -1).is_error() and move_desk(strip, "home", 3).is_error(),
+          "outside final slots")
+    let duplicate = desk_strip { tabs: [editor(), editor()], active: "studio", generation: 2 }
+    check(move_desk(duplicate, "studio", 0).is_error(), "ambiguous drop")
+    let invalid = desk_strip { tabs: strip.tabs, active: "gone", generation: 3 }
+    check(move_desk(invalid, "home", 2).is_error(), "move with stale selection")
+    let negative = desk_strip { tabs: strip.tabs, active: "notes", generation: -1 }
+    check(move_desk(negative, "home", 0).is_error(), "invalid counter even on a no-op")
+    let last = desk_strip { tabs: strip.tabs, active: "notes", generation: 9223372036854775807 }
+    check(move_desk(last, "notes", 0).is_error() and
+          move_desk(last, "notes", 2).unwrap().generation == last.generation, "only changes need headroom")
+    check(strip.tabs[0].id == "home" and strip.tabs[2].id == "notes" and strip.generation == 3,
+          "earlier frame remains current for its owner")
+end fn
+
+fn test_removal(pair: desk_strip)
+    let three = add_desk(pair, blank("notes", "Notes")).unwrap()
+    let middle = select_desk(three, "studio").unwrap()
+    check(remove_desk(empty_strip(), "home").is_error(), "remove from empty strip")
+    check(remove_desk(middle, "").is_error() and remove_desk(middle, "missing").is_error(),
+          "remove needs a known ID")
+    let duplicate = desk_strip { tabs: [editor(), editor()], active: "studio", generation: 2 }
+    check(remove_desk(duplicate, "studio").is_error(), "ambiguous removal")
+    let broken = desk_strip { tabs: [editor(), blank(" ", "Notes")], active: "studio", generation: 2 }
+    check(remove_desk(broken, "studio").is_error(), "blank successor")
+    let stale = desk_strip { tabs: middle.tabs, active: "gone", generation: middle.generation }
+    check(remove_desk(stale, "notes").is_error(), "unknown active desk")
+    let invalid = desk_strip { tabs: middle.tabs, active: "studio", generation: -1 }
+    check(remove_desk(invalid, "home").is_error(), "remove with negative generation")
+
+    let earlier = remove_desk(middle, "home").unwrap()
+    let later = remove_desk(middle, "notes").unwrap()
+    check(earlier.active == "studio" and later.active == "studio" and
+          earlier.generation == 5 and later.generation == 5, "background close preserves selection")
+    check(earlier.tabs.len() == 2 and earlier.tabs[0].id == "studio" and earlier.tabs[1].id == "notes"
+          and active_desk(earlier).unwrap().action_id == "inspect", "retained order and binding")
+    earlier.tabs[0].action_title = "Changed after removal"
+    check(middle.tabs.len() == 3 and middle.generation == 4 and middle.active == "studio"
+          and middle.tabs[1].action_title == "Inspect layers" and later.tabs[1].action_title == "Inspect layers",
+          "removal detaches retained tabs and preserves earlier frames")
+
+    let right = remove_desk(middle, "studio").unwrap()
+    check(right.generation == 5 and right.active == "notes" and right.tabs.len() == 2 and
+          right.tabs[0].id == "home" and right.tabs[1].id == "notes", "active close prefers right neighbor")
+    check(remove_desk(right, "studio").is_error(), "repeat close")
+    let left = remove_desk(right, "notes").unwrap()
+    check(left.generation == 6 and left.active == "home" and left.tabs.len() == 1, "last position selects left")
+    let closed = remove_desk(left, "home").unwrap()
+    check(closed.generation == 7 and closed.tabs.len() == 0 and closed.active == "" and
+          active_desk(closed).is_error(), "final removal retains generation")
+    let reopened = add_desk(closed, blank("home", "Studio")).unwrap()
+    check(reopened.generation == 8 and reopened.active == "home", "new desk after empty strip")
+end fn
+
 fn test_edge(edge: text, upper: bool, lower: bool)
     check(drawer_in_unibar(drawer_setting { edge: edge, anchor: -1 }).is_error(), edge + " before start")
     check(drawer_in_unibar(drawer_setting { edge: edge, anchor: 0 }).unwrap() == upper, edge + " start")
@@ -233,6 +305,8 @@ fn main() -> i64
     check(selected.generation == 3 and selected.active == "home" and pair.active == "studio", "select by ID")
     check(active_desk(selected).unwrap().action_title == "", "previous action cleared")
     test_unibar(pair, selected)
+    test_move(pair)
+    test_removal(pair)
     test_inspection(pair)
     test_commands()
     let named = rename_desk(selected, "studio", "Atelier λ").unwrap()
@@ -265,6 +339,7 @@ fn main() -> i64
     check(select_desk(last, "home").is_error(), "selection cannot wrap")
     check(rename_desk(last, "studio", "New").is_error(), "rename cannot wrap")
     check(add_desk(last, blank("extra", "New")).is_error(), "addition cannot wrap")
+    check(remove_desk(last, "studio").is_error(), "removal cannot wrap")
     check(active_desk(last).unwrap().id == "studio", "last generation readable")
     test_edge("left", true, false)
     test_edge("right", true, false)

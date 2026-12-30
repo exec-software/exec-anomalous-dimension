@@ -52,6 +52,13 @@ command is `./setup.sh --no-clone --project-type nil-module`. Run
 `.execute/toolchain/execute/scripts/execute.sh --help` to see the Execute
 commands.
 
+Without an SDK, `./setup.sh` can fetch `exec-software/exec-nilf` and its
+pinned source units into `.execute/runtime/exec-nilf`. Run the build
+command printed by setup, then rerun `./setup.sh --offline`. Existing
+`.execute/runtime/exec-nil-framework` checkouts still work. Setup leaves
+both layouts in place. See [ADR 0015](docs/adr/0015-nil-source-units.md)
+for the source layout, SDK selection and compatibility checks.
+
 ## Build C and C++ for Anomalous
 
 On x86-64 Linux use Clang 18 or later, GNU binutils and an LLVM NIL SDK
@@ -376,16 +383,39 @@ normal launch and system-wide settings service remain in development.
 
 ```sh
 ./dimension reactor code/examples/studio.nildata
-./dimension reactor code/examples/studio.nildata proofread
+./dimension palette code/examples/studio.nildata proofread
 ./dimension build code/examples/tools.ny build/tools.nil anomalous.application
 "$NIL_SDK/nilinterpreter" --no-ai build/tools.nil -- "one two three"
 ```
+
+The palette finds `place.example.studio.preview`. The [Reactor host API](code/anomalous.reactor/readme.md)
+checks the current desk before it places cards. The optional Lambda
+adapter can add a whole view while keeping the desk's existing cards.
+The [native guest check](docs/integrations.md#native-uniscreen-controls)
+covers search and shortcuts for built-in instruments.
 
 The last command prints `3`. See the [application guide](code/anomalous.application/readme.md)
 for typed inputs, context, capabilities and the optional Lambda checks.
 The [Matrix example](code/examples/settings.matrix) keeps settings in
 memory. A trusted Linux host can also opt into
-[durable settings](code/anomalous.settings/readme.md).
+[durable settings](code/anomalous.settings/readme.md). For native workers
+and shared stores, use `open_portable_settings` and run `make portable-settings`.
+
+## Keep applications available across restarts
+
+Use the [inventory API](code/anomalous.inventory/readme.md) inside a trusted
+Linux host. Review a complete set of builds, publish the change and recheck
+the objects before restoring a menu. Updating a build retires old menus
+and inventory-bound approvals, even when the public version stays the same.
+
+```sh
+make inventory
+./dimension stage build/inventory-include anomalous.inventory
+```
+
+After the host closes an existing inventory, use
+`./dimension inventory DIRECTORY SCOPE_ID` to list its saved references.
+Inspection never launches a program or grants an action.
 
 ## Authorize a hosted action
 
@@ -411,6 +441,12 @@ For [Storage Cleanup](code/anomalous.cleanup/readme.md), a person or
 Atoma can request a local estimate. Applying the reviewed preview needs
 separate approval and a person present. Run `make cleanup` to exercise
 both decisions without touching storage.
+
+For [Covenant](code/anomalous.covenant/readme.md), authorize a local
+package check separately from an update or rollback. Each change needs
+the reviewed plan digest, the live environment generation and a person
+present. Run `make covenant` to check the decisions without changing an
+installation.
 
 The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
 lets a shell search action titles and keywords, show disabled commands
@@ -454,9 +490,10 @@ test policy and host responsibilities. This check uses Python 3 on Linux.
 [Workbench](code/examples/workbench.ny) joins a checked Studio declaration,
 the desk API and a persistent preference. Each launch creates a new desk.
 The shell remembers the view by package and profile. Try the following
-commands with `NIL_SDK` set to an absolute SDK directory.
+commands in Bash with `NIL_SDK` set to an absolute SDK directory.
+The helper requests a separate `.nil` file on drivers that bundle by default.
 
-```sh
+```bash
 mkdir -p build
 project=$(mktemp -d "$PWD/build/workbench.XXXXXXXX")
 mkdir -p "$project/code/examples"
@@ -466,6 +503,8 @@ cp code/examples/nil.project.nildata "$project/"
 source code/kit/nilbuild.sh
 dimension_nilbuild_options "$NIL_SDK"
 (
+    source code/kit/nilbuild.sh
+    dimension_nilbuild_options "$NIL_SDK"
     cd "$project"
     "$NIL_SDK/nilbuild" build --project nil.project.nildata --sdk "$NIL_SDK" "${nilbuild_flags[@]}"
     mkdir -m 700 state
@@ -495,8 +534,11 @@ desktop and language checks.
 | [anomalous.admission](code/anomalous.admission/readme.md) | Check, consume or revoke a scoped approval | Ny and Matrix · trusted host |
 | [anomalous.application](code/anomalous.application/readme.md) | Validate packages, find modules, select layouts, check arguments and plan verbs | Ny and Matrix · hosted preview |
 | [anomalous.cleanup](code/anomalous.cleanup/readme.md) | Approve a storage preview or one attended cleanup | Ny · trusted host |
-| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select tabs, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
+| [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select, reorder or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
+| [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
 | [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11, C++20 · local |
@@ -504,8 +546,15 @@ desktop and language checks.
 | [anomalous.rite](code/anomalous.rite/readme.md) | Write text, read session input, yield, fill a rectangle, declare a port, send and receive | Ny and Matrix · native vessel host. C11 and C++20 · checked callback adapter |
 
 The optional [anomalous.html](code/anomalous.html/readme.md) source preview
+can open explicit HTTP and HTTPS addresses through `load_web`. It
 requires a separate Linux host SDK, WebView provider and web sources.
-Its dependencies are outside the pinned catalog.
+Its dependencies are outside the pinned catalog. Inspect the contract with
+`./dimension show anomalous.html`. To build a browser card, follow the
+[host setup](code/anomalous.html/readme.md#build-and-verify) and request
+`anomalous.html anomalous.application` explicitly in `build` or `stage`.
+For persistent website data, request
+[anomalous.html.profile](code/anomalous.html.profile/readme.md). It includes
+the base HTML module and needs a profile-capable SDK and provider.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

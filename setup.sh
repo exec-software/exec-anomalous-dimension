@@ -19,8 +19,9 @@ Usage: NIL_SDK=/path/to/sdk ./setup.sh [--offline | --no-clone]
        ./setup.sh [--name NAME] [--project-type nil-module|matrix-app|existing]
 
 A supplied or installed SDK requires no network access. Without one, setup
-can fetch framework sources for a separate SDK build. --offline and
---no-clone prevent all source fetches. Existing checkouts are left alone.
+can fetch exec-nilf with its pinned source units for a separate SDK build.
+--offline and --no-clone prevent all source fetches. Existing checkouts
+are left alone.
 HELP
 }
 while (( $# )); do
@@ -40,18 +41,40 @@ done
 case "$kind" in nil-module|matrix-app|existing) ;; *) usage >&2; exit 2 ;; esac
 [[ $project =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || fail "invalid project name"
 mkdir -p "$sources" "$tools/nil-sdk" "$runtime"/{void/enigama,library,files,temp}
+framework=$sources/exec-nilf
+legacy=$sources/exec-nil-framework
 sdk=${NIL_SDK:-}
 if [[ -z $sdk ]]; then
-    for candidate in "$installed" "$sources/exec-nil-framework/sdk"; do
+    for candidate in "$installed" "$framework/sdk" "$legacy/sdk"; do
         if [[ -x $candidate/nilcompiler ]]; then sdk=$candidate; break; fi
     done
 fi
 if [[ -z $sdk ]]; then
-    if [[ $clone == yes && ! -e $sources/exec-nil-framework ]]; then
-        git clone --quiet https://github.com/exec-software/exec-nilf.git "$sources/exec-nil-framework"
+    # Never fetch into or replace a developer's checkout. Publish a new tree
+    # only after Git has populated the revisions selected by the parent.
+    if [[ ! -e $framework && ! -L $framework ]]; then
+        if [[ -e $legacy || -L $legacy ]]; then
+            framework=$legacy
+        elif [[ $clone == yes ]]; then
+            scratch=$(mktemp -d "$sources/.nilf.XXXXXXXX")
+            trap 'rm -rf -- "$scratch"' EXIT
+            git clone --quiet --recurse-submodules --jobs 4 \
+                https://github.com/exec-software/exec-nilf.git "$scratch/framework"
+            mv -nT -- "$scratch/framework" "$framework"
+            [[ ! -d $scratch/framework ]] || fail "framework checkout already exists"
+            rmdir "$scratch"
+            trap - EXIT
+        fi
     fi
-    if [[ -x $sources/exec-nil-framework/scripts/build-sdk.sh ]]; then
-        fail "run .execute/runtime/exec-nil-framework/scripts/build-sdk.sh and retry, or set NIL_SDK"
+    if [[ -x $framework/scripts/build-sdk.sh ]]; then
+        relative=.execute/runtime/${framework##*/}
+        if [[ -f $framework/nilf.units.json && -e $framework/.git ]]; then
+            units=$(git -C "$framework" submodule status --recursive) || fail "cannot inspect NIL source units"
+            if grep -q '^-' <<<"$units"; then
+                fail "missing NIL source units. Run git -C $relative submodule update --init --recursive and retry, or set NIL_SDK"
+            fi
+        fi
+        fail "run (cd $relative && ./scripts/build-sdk.sh) and retry, or set NIL_SDK"
     fi
     fail "set NIL_SDK to the directory containing the NIL tools"
 fi
@@ -76,7 +99,7 @@ export NIL_SDK=$sdk
 cd "$root"
 ./dimension check
 execute=$tools/execute
-source code/kit/nilbuild.sh
+source "$root/code/kit/nilbuild.sh"
 dimension_nilbuild_options "$sdk"
 if ! "$execute/scripts/build.sh" --target vm "${nilbuild_flags[@]}" >"$runtime/build-execute.log" 2>&1; then
     tail -n 15 "$runtime/build-execute.log" >&2
