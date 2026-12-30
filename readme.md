@@ -25,6 +25,7 @@ calls with a static archive, one dynamic library and two dynamic
 libraries that initialize in dependency order. One disk also runs two
 separately supplied Darwin programs at different addresses. The second
 program relies on the loader to discover an indirect dependency.
+A third program writes `Hello, Darwin!` and returns from `main`.
 These tests cover specific programs. There is no general application
 installer or production host.
 
@@ -609,7 +610,9 @@ for one dynamic library or `make darwin-startup-guest` for two libraries
 with a rebased pointer and ordered initializers. Run
 [`make darwin-discovery-guest`](code/interop/darwin/readme.md#two-external-programs-on-one-disk)
 to boot both the original consumer and a second program that imports
-only `write` and `_exit`.
+only `write` and `_exit`. To try a C program that imports only `write`,
+run [`make darwin-main-guest`](code/interop/darwin/readme.md#return-from-main).
+The runtime passes the return value of `main` to `_exit`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

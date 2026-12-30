@@ -3,16 +3,20 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 usage() {
-    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest]' >&2
+    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest | --main | --main-guest]' >&2
     exit 2
 }
 (( $# <= 1 )) || usage
-if (( $# )); then
+profile=all
+if [[ ${1:-} == --main ]]; then
+    profile=main
+elif (( $# )); then
     case $1 in
         --guest) profile=c; record=reach.nildata; previous= ;;
         --dynamic-guest) profile=dynamic; record=dynamic-reach.nildata; previous=c ;;
         --startup-guest) profile=startup; record=startup-reach.nildata; previous=dynamic ;;
         --discovery-guest) profile=discovery; record=startup-reach.nildata ;;
+        --main-guest) profile=main; record=main-reach.nildata ;;
         *) usage ;;
     esac
     : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
@@ -36,40 +40,15 @@ flags=(-std=c11 -ffreestanding -nostdinc -fno-stack-protector -mno-red-zone -Os 
        -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra -Werror
        -pedantic-errors -Icode -c)
 compile_client() {
-    local source=$1 name=$2
-    shift 2
+    local source=$1 name=$2 entry=$3
+    shift 3
     "$compiler" -target x86_64-apple-macos11 "${flags[@]}" "$source" -o "$work/$name.o"
     "$reader" --undefined-only --just-symbol-name "$work/$name.o" | sort > "$work/$name.imports"
     printf '%s\n' "$@" | diff -u - "$work/$name.imports"
     "$reader" --defined-only --extern-only --just-symbol-name "$work/$name.o" > "$work/exports"
-    printf '%s\n' _darwin_consumer | diff -u - "$work/exports"
+    printf '%s\n' "$entry" | diff -u - "$work/exports"
 }
-compile_client code/tests/darwin.c client ___error __exit _write
-if [[ $# == 0 || $profile == discovery ]]; then
-    compile_client code/tests/darwin_discovery.c indirect __exit _write
-    echo 'The second Darwin client imports only __exit and _write.'
-fi
 
-for target in x86_64-unknown-linux-gnu arm64-apple-macos11; do
-    if "$compiler" -target "$target" "${flags[@]}" code/tests/darwin.c -o "$work/wrong.o" 2>"$work/rejection"; then
-        echo "unexpected Darwin header acceptance for $target" >&2
-        exit 1
-    fi
-    grep -Fq 'Anomalous Darwin interop requires the x86-64 Darwin LP64 target' "$work/rejection"
-done
-echo 'Darwin C11 consumer imports exactly ___error, __exit and _write.'
-
-if [[ -n ${DARWIN_CALLER:-} ]]; then
-    "$reader" --undefined-only --just-symbol-name "$DARWIN_CALLER" | sort > "$work/guest"
-    diff -u "$work/guest" "$work/client.imports"
-    echo 'C and guest assembly callers request the same symbols.'
-fi
-
-[[ $# == 1 ]] || exit 0
-# Only the OS builds the disk and judges a boot. Independently compile our
-# public consumer and require the exact object that the OS used to link it.
-export ANOMALOUS_DARWIN_DIMENSION="$PWD"
-"$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
 check_pin() {
     local key=$1 file=$2 pins=${3:-$work/reach.json} expected
     expected=$(jq -er --arg key "$key" '.evidence[$key] | select(test("^[0-9a-f]{64}$"))' "$pins")
@@ -86,6 +65,110 @@ expect_rejection() {
     fi
 }
 
+# Pair the two runs by digest and compare all three placements. The kit
+# knows the requested memory sizes and dependency counts, not the addresses.
+check_runs() {
+    local route=$1 pins=$2 direct=$3 stdout=$4
+    jq -se --slurpfile pins "$pins" --argjson direct "$direct" --arg stdout "$stdout" '
+        def events($suffix):
+            map(select(.event == ("kernel.darwin_application_test." + $suffix)));
+        events("discovered") as $runs |
+        ($runs | map(.seed)) == [96, 320] and
+        ($runs | all(.sha256 == $pins[0].evidence.image_sha256 and
+            .direct == $direct and .imports == $direct + 1 and
+            .client_base != "0x100000000" and
+            ([.client_base, .library_base, .reply_base] | unique | length == 3))) and
+        ($runs | map(.client_base) | unique | length == 2) and
+        ($runs | map(.library_base) | unique | length == 2) and
+        ($runs | map(.reply_base) | unique | length == 2) and
+        (events("write") | map(.stdout_hex)) == [$stdout, $stdout]
+    ' "$host/build/qemu_darwin_discovery_${route}_"{96M,320M}.log >/dev/null
+}
+
+# The C object imports only write. The runtime adds _exit when linking
+# the entry that translates main's ordinary return into the exit status.
+check_main_guest() {
+    local out="$PWD/$work/linked" image size log
+    image="$out/consumer.macho"
+    check_pin header_sha256 code/interop/darwin/open.h
+    check_pin source_sha256 code/tests/darwin_main.c
+    check_pin object_sha256 "$work/main.o"
+    make -C "$host/grimoire/darwin" link-main CLIENT_OBJECT="$PWD/$work/main.o" OUT="$out" \
+        NILCOMPILER="$host/runtime/nilcompiler" NILASSEMBLER="$ANOMALOUS_DARWIN_NILASSEMBLER"
+    check_pin image_sha256 "$image"
+    check_pin library_sha256 "$out/libanomalous_darwin.dylib"
+    check_pin reply_sha256 "$out/libanomalous_reply.dylib"
+    "$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
+    printf '%s\n' __exit _write | diff -u - "$work/image-imports"
+    (
+        cd "$host"
+        ./djinn run -- darwin-discovery-run "$image"
+        for size in 96M 320M; do
+            log="build/qemu_darwin_discovery_external_${size}.log"
+            ./djinn run -- verify-darwin-discovery-log "$image" "$log"
+            # Building the discovery disk also links the two-import client.
+            expect_rejection 'Darwin discovery client digest mismatch' \
+                verify-darwin-discovery-log build/darwin-discovery/consumer.macho "$log"
+            expect_rejection 'extra or oversized Darwin record' verify-darwin-startup-log "$log"
+            jq -se '
+                def events($suffix):
+                    map(select(.event == ("kernel.darwin_application_test." + $suffix)));
+                events("returned") as $returns |
+                (events("refused") == []) and
+                (events("held") | map([.fd, .count, .bytes_verified])) == [[1, 15, 15]] and
+                (events("write") | map([.value, .secondary, .carry])) == [[15, 0, 0]] and
+                ($returns | map(.status)) == [0] and
+                ([$returns[0].main_return, $returns[0].exit_return] |
+                    all(test("^0x[1-9a-f][0-9a-f]*$")) and (unique | length == 2)) and
+                (events("exit") | map(.status)) == [0] and
+                (events("runtime") | map([.caller, .errno_before, .errno_after_success, has("errno_after_error")])) ==
+                    [["c11-main", 0, 0, false]] and
+                (events("passed") | map([.traps, .replies, .exits, .resources_restored])) == [[2, 1, 1, 1]]
+            ' "$log" >/dev/null
+        done
+    )
+    check_runs external "$work/reach.json" 1 48656c6c6f2c2044617277696e210a
+    echo 'Darwin main wrote 15 bytes and returned zero at 96 and 320 MiB.'
+}
+
+if [[ $profile == all || $profile == main ]]; then
+    compile_client code/tests/darwin_main.c main _main _write
+    echo 'The Darwin C11 main object exports _main and imports only _write.'
+    [[ ${1:-} != --main ]] || exit 0
+fi
+if [[ $profile != main ]]; then
+    compile_client code/tests/darwin.c client _darwin_consumer ___error __exit _write
+    if [[ $profile == all || $profile == discovery ]]; then
+        compile_client code/tests/darwin_discovery.c indirect _darwin_consumer __exit _write
+        echo 'The second Darwin client imports only __exit and _write.'
+    fi
+
+    for target in x86_64-unknown-linux-gnu arm64-apple-macos11; do
+        if "$compiler" -target "$target" "${flags[@]}" code/tests/darwin.c -o "$work/wrong.o" 2>"$work/rejection"; then
+            echo "unexpected Darwin header acceptance for $target" >&2
+            exit 1
+        fi
+        grep -Fq 'Anomalous Darwin interop requires the x86-64 Darwin LP64 target' "$work/rejection"
+    done
+    echo 'Darwin C11 consumer imports exactly ___error, __exit and _write.'
+
+    if [[ -n ${DARWIN_CALLER:-} ]]; then
+        "$reader" --undefined-only --just-symbol-name "$DARWIN_CALLER" | sort > "$work/guest"
+        diff -u "$work/guest" "$work/client.imports"
+        echo 'C and guest assembly callers request the same symbols.'
+    fi
+fi
+
+[[ $profile != all ]] || exit 0
+export ANOMALOUS_DARWIN_DIMENSION="$PWD"
+"$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
+if [[ $profile == main ]]; then
+    check_main_guest
+    exit 0
+fi
+
+# Only the OS builds the disk and judges a boot. Independently compile our
+# public consumer and require the exact object that the OS used to link it.
 check_pin header_sha256 code/interop/darwin/open.h
 check_pin source_sha256 code/tests/darwin.c
 check_pin object_sha256 "$work/client.o"
@@ -232,25 +315,6 @@ for path, expected in zip(sys.argv[2:], (0, 0, 1, 1)):
         sys.exit(f"Expected {expected} complete copies of {path} on the discovery disk")
 PYTHON
 
-# Pair the two runs by digest and compare all three placements. The kit
-# knows the requested memory sizes and dependency counts, not the addresses.
-check_runs() {
-    local route=$1 pins=$2 direct=$3 stdout=$4
-    jq -se --slurpfile pins "$pins" --argjson direct "$direct" --arg stdout "$stdout" '
-        def events($suffix):
-            map(select(.event == ("kernel.darwin_application_test." + $suffix)));
-        events("discovered") as $runs |
-        ($runs | map(.seed)) == [96, 320] and
-        ($runs | all(.sha256 == $pins[0].evidence.image_sha256 and
-            .direct == $direct and .imports == $direct + 1 and
-            .client_base != "0x100000000" and
-            ([.client_base, .library_base, .reply_base] | unique | length == 3))) and
-        ($runs | map(.client_base) | unique | length == 2) and
-        ($runs | map(.library_base) | unique | length == 2) and
-        ($runs | map(.reply_base) | unique | length == 2) and
-        (events("write") | map(.stdout_hex)) == [$stdout, $stdout]
-    ' "$host/build/qemu_darwin_discovery_${route}_"{96M,320M}.log >/dev/null
-}
 check_runs direct "$work/reach.json" 2 616e6f6d616c6f75730a
 check_runs transitive "$work/indirect.json" 1 72656c6f63617465640a
 echo 'One Darwin disk matched both external clients at both placements.'
