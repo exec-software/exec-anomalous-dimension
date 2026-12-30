@@ -1,0 +1,26 @@
+nildata 1
+object
+  target is "x86_64-apple-macos11"
+  linkage is "static"
+  threads is 1
+  evidence is an object
+    header_sha256 is "4eef41a9c406656da71d504a502eacfb6cb3f69f46bc07bfb9aec1bf638830fa"
+    source_sha256 is "0ce5243dcd80984508270b4191955f27c6796a11412c946c006ec93770f3bc17"
+    object_sha256 is "ce7dd9a0fd4841c23f4f9c88e92a5a0169fa64450cb576f0894ff7accf66351f"
+    image_sha256 is "030e2df2ce317a31f9db28af72c4768c07f8b9fbfd9ea6f125bee51700e8d9b4"
+  end object
+  reach is an object
+    comment is "Freestanding C11 consumer booted on Anomalous at 96 and 320 MiB. Only the fixed refusal, stdout retry and terminal exit are proven."
+    proven is an array
+      item is "write"
+      item is "__error"
+      item is "_exit"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "Only the fixed guest can issue the two writes and exit. The header grants no native rights."
+      item is "The single errno cell has no multithreaded lifetime."
+    end array
+  end object
+end object

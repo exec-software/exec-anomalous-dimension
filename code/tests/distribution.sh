@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
+checkout=
+if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/distribution.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -15,8 +17,8 @@ cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
-    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk ]]
-    unset NIL_SDK ANOMALOUS_ROOT
+    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 ]]
+    unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
     ./code/tests/bootstrap.sh
@@ -26,6 +28,32 @@ tar -xzf "$archive" -C "$stage"
     .execute/toolchain/execute/scripts/execute.sh sdk status
     .execute/toolchain/execute-project-graph/scripts/nilspanner.sh help
     [[ -f .execute/toolchain/execute-project-graph/build/nilspanner.nil ]]
-    make NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin" ANOMALOUS_ROOT= check
+    export NIL_SDK="$PWD/.execute/toolchain/nil-sdk/bin"
+    make ANOMALOUS_ROOT= check
+    python3 -B code/tests/console/transcript.py
+    python3 -B code/tests/console/loader.py
+    if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
+        make cc cc-file cc-exit cc-streams cc-charconv cc-sort
+        if [[ -n $checkout ]]; then
+            ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
+            make cc-cmake
+            if [[ -d .execute/toolchain/ny-vessel-5c64ec0 ]]; then
+                ./code/tests/cc-large.sh --link-only
+                ./code/tests/cc-exit-guest.sh --link-only
+                make cc-data
+                ./code/tests/cc-data-guest.sh --link-only
+                ./code/tests/cc-assert.sh --link-only
+                if [[ ${ANOMALOUS_TEST_PYTHON:-} == 1 ]]; then
+                    ./code/tests/cc-python-table.sh --link-only
+                fi
+                if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                    ./code/tests/cc-string-view.sh --link-only
+                    ./code/tests/cc-vector.sh --link-only
+                    ./code/tests/cc-gnu-projects.sh
+                fi
+            fi
+            if "$NIL_SDK/nilcc" --help | grep -Fq -- '-gline-tables-only'; then make cc-debug cc-make; fi
+        fi
+    fi
 )
 printf 'Reproducible archive verified: %s\n' "$archive"

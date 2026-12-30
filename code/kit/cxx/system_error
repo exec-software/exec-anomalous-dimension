@@ -1,0 +1,22 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Error conditions used by the vessel library. No exception runtime.
+#ifndef ANOMALOUS_FREESTANDING_SYSTEM_ERROR
+#define ANOMALOUS_FREESTANDING_SYSTEM_ERROR
+
+#include <cerrno>
+
+namespace std {
+    enum class errc {
+        bad_file_descriptor = EBADF,
+        illegal_byte_sequence = EILSEQ,
+        invalid_argument = EINVAL,
+        argument_out_of_domain = EDOM,
+        no_such_file_or_directory = ENOENT,
+        read_only_file_system = EROFS,
+        result_out_of_range = ERANGE,
+        too_many_files_open = EMFILE,
+        value_too_large = EOVERFLOW
+    };
+}
+#endif

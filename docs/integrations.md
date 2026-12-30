@@ -8,6 +8,707 @@ to exercise application discovery, desk selection and durable preferences
 together. The compatibility checks below use separate runtimes. None
 changes the installed SDK or grants an application permission to run.
 
+## Use GNU Make in a C or C++ project
+
+Set the standard compiler variables to the [Dimension driver](../dimension)
+with `--make` first. Use the installed Ny binding or set `ANOMALOUS_ROOT`
+as described below. The [counter](../code/examples/count/Makefile) uses
+Make's built-in C and C++ compile rules, GNU ar and dependency files.
+Use the [compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and the default headers for this first build. The single-command example below
+also needs a driver that supports `-g`.
+
+Make and CMake run commands in other directories. Use absolute paths
+for any `NIL_SDK`, `NILCC` or `ANOMALOUS_ROOT` overrides. Leave them
+unset to use the installed kit.
+
+```sh
+mkdir -p build/make-count
+cp -R code/examples/count/. build/make-count/
+make -C build/make-count CC="'$PWD/dimension' cc --make" CXX="'$PWD/dimension' c++ --make"
+readelf -lW build/make-count/count
+```
+
+In a project of your own, set `LDFLAGS="--main myprogram"` for a main
+function taking argc and argv. Use `--native` for `anomalous_main`. The
+default is a no-argument main. Supply `-o` for links. The output may have
+an `.elf` suffix or no extension. Explicit `-c` and `-S` accept one source.
+With `-MD` or `-MMD` the driver derives a missing `.d` file from the
+output path. Use these switches at compile time.
+
+For a short project the same driver can compile and link in one command.
+
+```sh
+./dimension cc --make -g code/examples/count/main.cpp code/examples/count/counter.c -o build/count.elf
+```
+
+A link selects C for `.c` and C++ for `.cpp`, `.cc`, `.cxx`, `.c++` and
+`.C`. All source files in that command share the compiler flags. Compile
+separately for different language-specific flags. Standalone compile
+phases use the explicitly selected compiler. See [ADR 0037](adr/0037-gnu-make-driver.md).
+
+For GNU containers, use `CXX="'$PWD/dimension' c++ --make --libstdc++"`.
+Keep `CC` unchanged. Start with fresh objects when changing Make's
+compiler commands. A direct build can use the same selection.
+
+```sh
+./dimension c++ --make --libstdc++ --large code/examples/percentiles.cpp -o build/percentiles.elf
+```
+
+## Build an application with CMake
+
+Use x86-64 Linux, CMake 3.22 or later, GNU binutils, Ninja or GNU Make,
+Clang 18 or later and [NIL with dependency file support](https://github.com/exec-software/exec-nilf/commit/1985bc6b407e2c3a7f73a94b09b358027f438da0).
+For a project-local header choice, first run
+`unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
+select the GNU profile for all C++ builds in that environment.
+From the kit root, install the
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/5c64ec041aa8e7bae878f9b207f40f59a0f746a3)
+once from an assembled checkout. Skip this step if it is already installed.
+
+```sh
+ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
+```
+
+The installation contains only the entry assembly, linker script and
+licence. Each offline link verifies the pinned files. You can also set
+`ANOMALOUS_ROOT` to link directly against a different trusted checkout.
+Keep the SDK location available at configure and build time.
+
+The [word counter](../code/examples/count) has an ordinary C++ `main()`
+and a C static library. It counts newline bytes, whitespace-delimited
+words and total bytes. The same project builds under Ninja or Unix Makefiles.
+
+```sh
+cmake -S code/examples/count -B build/count -G Ninja \
+  --toolchain "$PWD/code/kit/anomalous.cmake"
+cmake --build build/count
+readelf -lW build/count/count.elf
+```
+
+To use [GNU 13 or 14](../readme.md#library-coverage) alongside Dimension's
+`<cstdio>`, `<cstdlib>` and integer `<charconv>`, change the setting and
+rebuild. The option also applies to CMake compiler checks.
+
+```sh
+cmake -S code/examples/count -B build/count -DANOMALOUS_GNU_HEADERS=ON
+cmake --build build/count
+```
+
+Set the option to `OFF` to restore the default headers. Keep the same
+GNU installation available during configuration and subsequent builds.
+See [ADR 0042](adr/0042-gnu-project-headers.md).
+
+Use the same toolchain with your own `project(... LANGUAGES C CXX)`,
+`add_library(... STATIC ...)`, `add_executable` and `target_link_libraries`.
+Use a clean build directory for each generator and toolchain. The
+counter has been tested with the default configuration, Release,
+MinSizeRel, Debug and RelWithDebInfo. Debug information requires
+[NIL revision dc334f5](https://github.com/exec-software/exec-nilf/commit/dc334f5eb192659fe1f47acced65f37f34d2f71d)
+or a compatible driver. The Debug configuration keeps the driver's
+default size optimization unless the project sets another level.
+
+Prefer a CMake library target or the path of a target archive so the build
+system knows when to relink. For existing `-lNAME` builds, supply one or
+more `-L DIR` options. Dimension searches those directories for
+`libNAME.a` in the order listed. Either option can be joined or separate.
+No host paths are implicit. Shared libraries and arbitrary linker options
+are unsupported. An object supplied directly
+can define the entry point. Otherwise the linker searches the archives
+for the requested entry. If both C and C++ entries match, supply just
+one of them.
+
+| Application entry | CMake configuration |
+| --- | --- |
+| C `main(void)` or C++ `main()` | Default |
+| `main(int, char **)` | Add `-DCMAKE_EXE_LINKER_FLAGS="--main counter"` to supply the program name |
+| `anomalous_main(void)` | Add `-DCMAKE_EXE_LINKER_FLAGS=` to select native startup without a main adapter |
+
+An executable still needs an approved disk. After reviewing the build,
+set `ANOMALOUS_ROOT` to a snapshot-enabled OS and run the example.
+
+```sh
+elf=build/count/count.elf
+approved=$(sha256sum < "$elf" | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/count.img --sha256 "$approved" "$elf")
+printf 'first word\nsecond line\n' > build/message
+./dimension vessel-launch --sha256 "$disk" build/count.img --input build/message "$elf"
+```
+
+To repeat the same link by library name using the Ninja build above, run
+
+```sh
+./dimension vessel-link --main-void -o build/by-name.elf \
+    build/count/CMakeFiles/count.dir/main.cpp.obj -L build/count -lcounter
+cmp build/by-name.elf build/count/count.elf
+```
+
+The counter prints `2 lines, 4 words, 23 bytes`. For later launches, keep
+the reviewed disk, digest, ELF, kit launcher and chosen file. The host
+needs Bash, Python 3.8 or later and QEMU with x86-64 TCG support.
+
+Run `make cc-cmake` to check incremental builds and offline linking.
+This test uses both Ninja and GNU Make.
+`make cc-cmake-guest` also needs an assembled OS, the pinned NDK source
+and QEMU. Set `HAG_ROOT` for the [archived HAG source](#compile-an-existing-c-application).
+The test rebuilds HAG Info with CMake, compares the entire ELF with the
+direct build, and links the upstream allocator as a separate C library.
+The allocator probe exercises alignment, growth, reuse, overflow
+refusal and reset. `make cc-hag-allocator` builds just that probe and the
+hosted reference. See [ADR 0032](adr/0032-cmake-vessel-builds.md).
+
+### Resolve native addresses
+
+GNU binutils can map an address to a source line without a running OS.
+Use the debug companion beside the guest executable. For example, locate
+the counter's C function using its address in the final guest.
+
+```sh
+cmake -S code/examples/count -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  --toolchain "$PWD/code/kit/anomalous.cmake"
+cmake --build build/debug
+elf=build/debug/count.elf
+address=$(nm -P "$elf" | awk '$1 == "count_block" {print $3}')
+./dimension vessel-addr2line "$elf" "$address"
+```
+
+The command verifies that removing the debug sections from
+`count.elf.debug` reproduces the full guest file. It should report
+`count_block` and a line in `counter.c`. The same procedure works with
+direct `cc -g` and `c++ -g` builds. Keep the companion on the host and
+approve only the guest ELF. For path remapping, pass
+`"-ffile-prefix-map=${PWD}=/src"` when compiling. This changes `__FILE__`
+too. See [ADR 0034](adr/0034-host-debug-companions.md).
+
+## Run a reviewed console ELF
+
+Use x86-64 Linux, Python 3, QEMU with TCG and a trusted checkout of
+[Anomalous with the console profile](https://github.com/exec-software/exec-anomalous/tree/codex/console-vessel).
+Revision [f59264c](https://github.com/exec-software/exec-anomalous/commit/f59264c8a995e1e85b8f9b471a90b53d446206f1)
+contains the disk readback and gate checks. Run `./setup.sh` at the OS
+root and install its pinned Rust toolchain and boot build tools.
+The image builder uses the linked ELF directly. It does not rebuild the
+standard Ny fixture or require the separate pinned runtime used by that test.
+
+From the kit root, use the [C and C++ compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and build a program from reviewed inputs.
+
+```sh
+export ANOMALOUS_ROOT=/path/to/console-enabled-os
+mkdir -p build
+./dimension c++ -c code/examples/vessel.cpp -o build/vessel.o
+./dimension vessel-link -o build/vessel.elf build/vessel.o
+sha256sum build/vessel.elf
+```
+
+Retain the approved 64-digit lowercase SHA-256 as `APPROVED_SHA256`.
+For a supplied program obtain the digest from the reviewer. Computing a
+fresh digest of an unknown file cannot establish its origin.
+
+```sh
+./dimension vessel-run --sha256 "$APPROVED_SHA256" build/vessel.elf
+```
+
+Expect `Hello from C++` with no trailing newline and exit 0. Each run
+builds the OS test disk, checks its digest and boots a private copy with
+networking disabled and a 75-second limit. The command uses the OS build
+directory. Avoid unrelated OS builds there during the run. Verified console
+text goes to stdout. A harness failure returns 125 and writes a diagnostic
+to stderr. A completed guest returns the low eight bits of its signed exit
+code, so a guest can also exit 125. See [ADR 0024](adr/0024-console-vessel.md).
+
+Use `make cc-console` to exercise both languages and rejection cases.
+Set `ANOMALOUS_TEST_GXX=1` for the GNU C++ headers and `HAG_ROOT` for
+the utility below. The tests approve their own locally built fixtures.
+
+### Replay a reviewed console disk
+
+After `vessel-run`, the last test image is in the OS build directory.
+Keep a copy before another build overwrites it. The image builder reports
+its SHA-256 on the `Console vessel disk verified` line when run directly.
+For a disk supplied by someone else, obtain the approved **disk** SHA-256
+from the reviewer. The ELF digest covers a different file.
+
+```sh
+cp "$ANOMALOUS_ROOT/build/console-vessel-test.img" program.img
+sha256sum program.img
+# After approving the disk, set DISK_SHA256 to the retained value.
+./dimension vessel-replay --sha256 "$DISK_SHA256" program.img
+```
+
+Replay runs an entire boot disk. Use only trusted images. It checks the
+digest of a private 16 MiB snapshot, boots it under QEMU and verifies the
+same console transcript as `vessel-run`. The guest reports its executable
+size within the 8 KiB limit. There is no independent ELF comparison during
+replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
+
+## Link a larger program
+
+Use [Anomalous 4dca977](https://github.com/exec-software/exec-anomalous/tree/4dca977e44255f4388779851dfd9d6d2c5a77535)
+with its pinned Ny binding. Run `./dimension vessel-install` again to
+install the updated binding alongside an earlier compact installation.
+Set `ANOMALOUS_ROOT` for installation and disk creation. Once installed,
+the binding also works offline.
+
+| Per task | Default | `--large` |
+| --- | ---: | ---: |
+| Code and constants | 8 KiB | 32 KiB |
+| Writable state including runtime tables | 4 KiB | 8 KiB |
+| Shared Ny, C and C++ arena | 4 KiB | 16 KiB |
+| Stack | 4 KiB | 4 KiB |
+
+Select the layout at the final link. Use `--large` with `vessel-link` or
+`cc --make`, add it to Make's `LDFLAGS`, or use
+`target_link_options(myapp PRIVATE --large)` with the CMake toolchain.
+There is no automatic upgrade when a program is too large.
+
+```sh
+mkdir -p build
+./dimension cc --make --large code/examples/count/main.cpp code/examples/count/counter.c -o build/big.elf
+approved=$(sha256sum < build/big.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/big.img --sha256 "$approved" build/big.elf)
+printf 'one two\nthree\n' > build/message
+./dimension vessel-launch --sha256 "$disk" build/big.img --input build/message build/big.elf
+```
+
+Expect `2 lines, 3 words, 14 bytes`. Use `vessel-loader` and
+`vessel-launch` for a large executable. The embedded `vessel-run` command
+accepts compact programs only.
+
+For a larger example, export `HAG_ROOT` as described in the
+[HAG instructions](#compile-an-existing-c-application) and run
+`make cc-hag-words`. The [C++23 example](../code/tests/hag/words)
+requests 12 KiB through HAG's C arena allocator. It folds ASCII case,
+counts alphanumeric words of up to 43 characters and reports the ten
+most frequent, breaking ties alphabetically. It exits 2 on an overlong
+word or 3 on a 257th distinct word. Each error produces one diagnostic
+without a partial report.
+
+## Sort and look up scores in C
+
+The [score reader](../code/examples/rank.c) reads a query and up to
+1,024 unsigned decimal scores separated by whitespace. It uses
+`qsort` for descending order and `bsearch` to find the query. Ties
+share the first position in their group.
+
+```sh
+mkdir -p build
+./dimension cc --make --large -std=c23 code/examples/rank.c -o build/rank.elf
+approved=$(sha256sum < build/rank.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/rank.img --sha256 "$approved" build/rank.elf)
+printf '80 80 100 55 90 80 43\n' > build/scores
+./dimension vessel-launch --sha256 "$disk" build/rank.img --input build/scores build/rank.elf
+```
+
+Expect `80 ranks 3 of 6`. Invalid input or a missing query exits 1.
+A 1,025th score exits 2. Run `make cc-sort-guest` to compare with the
+host library. See [ADR 0040](adr/0040-sort-and-search.md) for C and
+C++ return types and comparator requirements.
+
+## Parse log records with GNU string views
+
+Use the [large layout](#link-a-larger-program) with
+[GNU 13 or 14](../readme.md#library-coverage). The
+[log reader](../code/examples/log-summary.cpp) takes a snapshot of up
+to 6,144 bytes. It splits lines with `std::string_view` and compares
+each level in place. Empty lines and lines beginning with `#` are ignored.
+
+```sh
+mkdir -p build
+./dimension c++ --libstdc++ -std=c++23 -c code/examples/log-summary.cpp -o build/log.o
+./dimension vessel-link --main-void --large -o build/log.elf build/log.o
+approved=$(sha256sum < build/log.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/log.img --sha256 "$approved" build/log.elf)
+printf '[INFO] Booted\n[WARN] Late\n[ERROR] Offline\n' > build/events
+./dimension vessel-launch --sha256 "$disk" build/log.img --input build/events build/log.elf
+```
+
+Expect `info=1 warnings=1 errors=1`. Oversized or unreadable input
+exits 1. A malformed record, unknown level or embedded NUL exits 2.
+With exceptions disabled, an out-of-range `at()` call terminates the
+task with status 70. Use `make cc-string-view` to check that failure
+and the next seven launches on one disk.
+
+## Calculate percentiles with a GNU vector
+
+The [reader](../code/examples/percentiles.cpp) takes one to 4,096
+unsigned 16-bit readings in little-endian order. It grows a vector,
+sorts it and uses nearest ranks for the median and 95th percentile.
+Use GNU 13 or 14 with the [large layout](#link-a-larger-program).
+
+```sh
+mkdir -p build
+./dimension c++ --libstdc++ -std=c++23 -c code/examples/percentiles.cpp -o build/stats.o
+./dimension vessel-link --main-void --large -o build/stats.elf build/stats.o
+approved=$(sha256sum < build/stats.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/stats.img --sha256 "$approved" build/stats.elf)
+python3 -c 'import struct, sys; sys.stdout.buffer.write(struct.pack("<5H", 80, 12, 5, 30, 60))' > build/readings.bin
+./dimension vessel-launch --sha256 "$disk" build/stats.img --input build/readings.bin build/stats.elf
+```
+
+Expect `samples=5 p50=30 p95=80 max=80`. Empty input exits 1.
+An incomplete sample or a 4,097th sample exits 2. The vector uses the
+same arena as C allocations and Ny objects. Growth may temporarily
+need both the old and new buffers. For known sizes, `reserve` can help.
+See [ADR 0041](adr/0041-gnu-vector.md) for the GNU header requirements,
+failure behavior and limits.
+
+## Launch programs after boot
+
+For multiple applications, use the [loader-enabled OS](https://github.com/exec-software/exec-anomalous/tree/c9654326ae450577ea1ed75cb3e473c71ad7daf0)
+and the prerequisites above. Build `build/vessel.elf` as shown earlier,
+then add a C program. After reviewing both local builds, keep their
+complete ELF digests.
+
+```sh
+./dimension cc -c code/examples/hello.c -o build/hello.o
+./dimension vessel-link --main-void -o build/hello.elf build/hello.o
+hello=$(sha256sum < build/hello.elf | cut -d' ' -f1)
+vessel=$(sha256sum < build/vessel.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/console.img \
+  --sha256 "$hello" build/hello.elf --sha256 "$vessel" build/vessel.elf)
+printf '%s\n' "$disk"
+```
+
+Keep the printed digest alongside the reviewed disk. The catalog records
+one to eight distinct approved ELFs. Each file must be at most 64 KiB,
+including symbols and padding. The default executable segment has an
+8 KiB limit. The [large layout](#link-a-larger-program) permits 32 KiB. A changed file, even with identical instructions, needs a new
+approval and disk. Use a destination outside the OS build directory.
+
+On x86-64 Linux with Bash, Python 3.8 or later and QEMU, run any selection
+of one to eight approved files. Only the disk, its trusted digest, these
+files and the kit are needed. The examples use the value of `disk` above.
+
+```sh
+./dimension vessel-launch --transcript build/boot.jsonl \
+  --sha256 "$disk" build/console.img build/hello.elf build/hello.elf build/vessel.elf
+```
+
+Expect two lines from C followed by `Hello from C++` without a newline.
+The kernel requests each file after boot, releases the source before
+user entry and retires the task before requesting another. Output is
+concatenated without separators after the whole session succeeds. A
+nonzero exit allows later tasks to run. The shell receives the low byte
+of the first nonzero result, or zero if all succeed. The optional JSON
+lines file records every signed exit, file digest and release. Keep it
+private if program output is sensitive.
+
+A failed launch writes a diagnostic, returns 125 and publishes neither
+partial text nor a replacement transcript. The entire boot has a 75-second
+deadline. Run `make cc-loader` to test ordering, repeats and refusals,
+optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
+
+## Supply a file to one launch
+
+Build the disk with [OS revision 2275ce3](https://github.com/exec-software/exec-anomalous/tree/2275ce33a371d57f1571a687285cddcae9f3baa8)
+or a compatible later checkout. Use the compiler and loader prerequisites
+above. Build the [C++ reader](../code/examples/inspect.cpp) with the kit's
+default headers and review it before creating the catalog.
+
+```sh
+mkdir -p build
+./dimension c++ -c code/examples/inspect.cpp -o build/inspect.o
+./dimension vessel-link -o build/inspect.elf build/inspect.o
+reader=$(sha256sum < build/inspect.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/input.img --sha256 "$reader" build/inspect.elf)
+printf 'ABC' > build/letters
+./dimension vessel-launch --sha256 "$disk" build/input.img \
+  --input build/letters build/inspect.elf build/inspect.elf
+```
+
+Expect `Read 3 bytes, sum = 198` followed by `No input`. Each `--input`
+applies only to the next ELF. Select a regular file of 0 through 65,536
+bytes. The launcher takes a copy before boot and sends it after the kernel
+confirms the recipient. Changing the file needs no new program approval.
+The program can print its contents. Keep transcripts private.
+
+| Operation | Guest behavior |
+| --- | --- |
+| `fopen("input", "rb")` or `"r"` | Both preserve bytes. Missing input or another name sets `ENOENT`. An empty file opens normally. Write modes fail with `EROFS`. |
+| `fread`, `fgetc`, `getc`, `fgets` | Each open has its own position. `fread` returns the number of complete elements. |
+| `fseek`, `ftell`, `rewind` | Seek relative to start, current position or end. A successful seek clears EOF. |
+| `feof`, `ferror`, `clearerr`, `fclose` | Each cursor has separate flags. Close frees one of four slots. A fifth simultaneous open sets `EMFILE`. |
+
+Use `<stdio.h>` in C or `<cstdio>` and `std::` names in C++.
+There is no host path lookup, device handle or writeback. See
+[ADR 0029](adr/0029-launch-input.md) for the memory and transfer contract.
+
+### Use standard streams
+
+Read the optional snapshot with `getchar()`, `fread(..., stdin)` or
+`read(STDIN_FILENO, ...)`. They share a position. With no attachment,
+`getchar` returns `EOF` and `fread` and `read` return zero. Open `"input"`
+separately to distinguish a missing file from an empty one.
+
+Both `stdout` and `stderr` write unbuffered records to the same guest
+console. The launcher returns both on its standard output in order.
+Launcher diagnostics still go to the host's standard error. Each
+nonempty operation must fit the 511-byte UTF-8 limit. Both streams
+share the budget of fifteen writes. `fflush(NULL)` and flushing an open
+output stream succeed without making a console call. See
+[ADR 0035](adr/0035-standard-streams.md).
+
+The [line filter](../code/examples/lines.c) numbers up to fifteen lines,
+each containing at most 480 bytes before the newline. It adds a final
+newline when needed. With the loader prerequisites above, run
+
+```sh
+./dimension cc -c code/examples/lines.c -o build/lines.o
+./dimension vessel-link --main-void -o build/lines.elf build/lines.o
+approved=$(sha256sum < build/lines.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/lines.img --sha256 "$approved" build/lines.elf)
+printf 'first\nlast' > build/message
+./dimension vessel-launch --sha256 "$disk" build/lines.img --input build/message build/lines.elf
+```
+
+### Total a document in C++
+
+Build the [integer example](../code/examples/total.cpp) with the same
+prerequisites and review the ELF before adding it to a disk.
+
+```sh
+./dimension c++ -c code/examples/total.cpp -o build/total.o
+./dimension vessel-link -o build/total.elf build/total.o
+total=$(sha256sum < build/total.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/total.img --sha256 "$total" build/total.elf)
+printf '  -12\t23\r\n31' > build/numbers
+./dimension vessel-launch --sha256 "$disk" build/total.img --input build/numbers build/total.elf
+```
+
+Expect `Total = 42`. Supply up to 256 bytes of whitespace-separated
+32-bit decimal integers. The example accepts a leading minus and rejects
+leading pluses, embedded NULs, joined fields and values out of range.
+An empty document sums to zero. Missing input returns 1, an incomplete
+or oversized read returns 2 and invalid text returns 3. The parser works
+directly on the byte range supplied by `std::fread`.
+
+## Compile an existing C application
+
+The [HAG device utility](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info/main.c)
+is an archived Execute C program. Its source stays unchanged. Use a trusted
+HAG Git checkout containing revision `93c464c6`, the [compiler prerequisites](../readme.md#build-c-and-c-for-anomalous)
+and an assembled Anomalous OS checkout.
+
+```sh
+export HAG_ROOT=/path/to/exec-hag
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+make cc-hag
+readelf -lW build/hag-info.elf
+cat build/hag-info.txt
+```
+
+The [build](../code/tests/hag.sh) exports only the program and its two
+headers from that commit. The target uses `vessel-link --main hag-info`.
+The [platform interface](../code/tests/hag/platform.c) reports zero
+Linux DRM nodes because the program has no device namespace in this
+profile. It does not inspect the computer's GPU. The Linux driver advice
+printed by HAG is part of the original application.
+
+The check reuses the two freestanding objects with a Linux test entry
+and a write adapter. It compares all 172 output bytes against a hosted
+build of the same source with the same device policy. The ELF contains
+the OS assembly entry, Ny startup, the unmodified C program, the target
+platform interface, the selected C library functions and the NIL runtime.
+The Linux adapter is absent from that ELF.
+
+### Run the standalone HAG allocator regression
+
+Keep the same `HAG_ROOT` and `ANOMALOUS_ROOT` settings. Use a large-layout
+console loader checkout, GNU patch and QEMU. Run `make cc-hag-standalone`.
+The [test](../code/tests/hag-standalone.sh) compares a successful run,
+a deliberately failed allocation and another successful launch with
+the hosted regression. It leaves the successful guest in
+`build/hag-standalone.elf`.
+
+The allocator and header stay unchanged. The guest test uses integer
+stores with the same size and alignment for two `long double` probes.
+The failure path prints HAG's original source location and calls
+`exit(EXIT_FAILURE)`. See [ADR 0044](adr/0044-hag-standalone-allocator.md).
+
+### Initialize writable state
+
+Use ordinary static initializers, including C++ `constinit` and pointers
+to other objects or functions. The [C source](../code/tests/data/state.c)
+and [C++ entry](../code/tests/data/main.cpp) form one program.
+
+```sh
+mkdir -p build
+./dimension cc --make --main data code/tests/data/state.c code/tests/data/main.cpp -o build/data.elf
+make cc-data-guest
+ANOMALOUS_TEST_GXX=1 make cc-data-guest
+```
+
+Each launch restores the initial bytes from the approved read-only image.
+Their size, including alignment padding, counts against both code and
+writable state. Prefer zero-initialized storage for sparse tables. The
+linker still rejects TLS, dynamic initialization through constructors
+and sections requiring read-only protection after relocation. See
+[ADR 0045](adr/0045-initialized-state.md).
+
+The default test checks 32-bit C atomics. The GNU variant also checks
+`std::atomic<unsigned>` in C++23. Both exercise lock-free operations in
+a single task. There is no thread creation, blocking wait or scheduler
+test. See [ADR 0046](adr/0046-integer-atomics.md).
+
+### Check the CPython built-in table
+
+Use x86-64 Linux with CPython 3 and the matching development headers and
+generated `config.c`. This optional test was exercised with CPython 3.12.3.
+Set `NIL_SDK` and `ANOMALOUS_ROOT` as for a large guest.
+
+```sh
+PYTHON_FOR_BUILD=python3.12 make cc-python-table
+```
+
+The test uses the interpreter's `sysconfig` paths. Set `PYTHON_INCLUDE` to
+the directory containing `Python.h` and `PYTHON_CONFIG_C` to the generated
+source if they live elsewhere. The guest compiles the original table and
+CPython's own import headers. A [test-only prelude](../code/tests/python-table/Python.h)
+supplies static linkage declarations without importing Linux configuration.
+Generated callbacks report which function pointer was invoked.
+
+On the tested installation, the 60 built-ins included 58 callbacks and
+two null entries. Each record occupied 16 bytes with 8-byte alignment
+and offsets 0 and 8. The two guest launches must reproduce the matching
+host's results even after the first launch mutates the table. Counts vary
+by build. This does not run the Python interpreter or load an extension.
+See [ADR 0048](adr/0048-cpython-table.md).
+
+With CPython 3.12, the same command runs a second C program using
+`object.h` and the 3.11 limited API setting. It compares `PyObject` and
+`PyVarObject` layout with the host and exercises 64 allocation, reference
+and release cycles per launch. A test deallocator checks the final count
+and releases raw storage. The program creates no Python types. See
+[ADR 0049](adr/0049-cpython-objects.md).
+
+### Cross-compile the HAG driver registry
+
+Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL
+driver, the snapshot-enabled OS, CMake, Ninja, GNU binutils and QEMU.
+
+```sh
+make cc-hag-registry
+elf=build/hag-registry.elf
+address=$(nm -P "$elf" | awk '$1 == "hagDriverFind" {print $3}')
+./dimension vessel-addr2line "$elf" "$address"
+```
+
+The [original registry](https://github.com/exec-software/exec-hag/blob/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/hag/driver/registry.c)
+selects a driver by probe result and score. The [C++ frontend](../code/tests/hag/registry/main.cpp)
+loads a writable table of test callbacks and checks lock calls on one
+thread. The CMake build
+links the registry as `-lhag-dispatch`. Compare four launches with the
+host and check six input refusals. The selection uses fixture records
+read through `stdin`. No GPU is opened. A private empty include supplies
+an unused header missing in the archived tree. See
+[ADR 0036](adr/0036-hag-driver-registry.md).
+
+### Report a captured render node
+
+Use the snapshot-enabled OS above and set `HAG_ROOT` as shown. The
+following build uses the same archived source with a different platform
+provider. It writes a deterministic Intel fixture, its hosted report
+and a guest ELF. Keep the digest returned by the loader.
+
+```sh
+make cc-hag-snapshot
+hag=$(sha256sum < build/hag-snapshot.elf | cut -d' ' -f1)
+disk=$(./dimension vessel-loader -o build/hag-input.img --sha256 "$hag" build/hag-snapshot.elf)
+./dimension vessel-launch --sha256 "$disk" build/hag-input.img \
+  --input build/hag-snapshot.bin build/hag-snapshot.elf > build/guest.txt
+cmp build/hag-snapshot.txt build/guest.txt
+```
+
+To use a Linux render node present on your machine, capture its metadata
+and run the same disk and ELF again.
+
+```sh
+python3 -B code/tests/hag/capture.py --node renderD128 > build/node.bin
+./dimension vessel-launch --sha256 "$disk" build/hag-input.img \
+  --input build/node.bin build/hag-snapshot.elf
+```
+
+The host reads the PCI vendor and device attributes from sysfs. It
+never opens the GPU. The record holds three little-endian 16-bit values
+for the render minor (128–191), vendor and device. The adapter rejects
+missing, short or extra data, invalid minors and reserved vendors 0 and
+65535 with status 2 before HAG prints anything. The path in the report
+is a label for the source device.
+
+Run `make cc-input` with `HAG_ROOT` set for guest and hosted comparisons.
+Set either `HAG_RENDER_NODE=renderD128` or `HAG_SNAPSHOT=/path/to/node.bin`
+to select your own record. Both variables also work with `make cc-hag-snapshot`.
+
+### Boot the C program under QEMU
+
+Use an OS clone containing commit `21f7364c` and its pinned runtime.
+Set `ANOMALOUS_RUNTIME` if the runtime is installed outside that clone.
+Install the OS Rust build prerequisites, GNU patch and QEMU for x86-64.
+With the same environment as above, run these commands from the kit root.
+
+```sh
+make cc-hag-vessel
+cat build/hag-info.json
+```
+
+The [test](../code/tests/hag/boot.sh) runs in a private OS export.
+The kernel checks each of the four console writes against the original
+HAG text and checks exit status zero. Changing one title byte must cause
+a rejection. The two transcripts are `build/qemu_hag_info.log` and
+`build/qemu_hag_info_rejected.log`. The successful image can be replayed
+without rebuilding it.
+
+```sh
+qemu-system-x86_64 -machine q35 -accel tcg -m 96M \
+    -drive format=raw,file=build/hag-info.img,snapshot=on \
+    -nic none -no-reboot -display none -monitor none -serial stdio \
+    -device isa-debug-exit,iobase=0xf4,iosize=0x04
+```
+
+Expect the final serial event `kernel.hag_info.passed` and QEMU status
+33 from the debug-exit device. The guest program itself exits 0.
+[ADR 0023](adr/0023-hag-info-vessel.md) describes the scope of the
+test profile. It cannot launch an arbitrary ELF.
+
+## Compile the NDK example as native C
+
+Set `ANOMALOUS_ROOT` to an assembled OS checkout with the
+[Android NDK sample](https://github.com/exec-software/exec-anomalous-tools-android-ndk/blob/f57f75f6791d4720cee2d525d8a2fd286aa40307/hello.c)
+in `tools/android-ndk`. To select its repository separately, set
+`NDK_SAMPLE_ROOT`. The test reads only the pinned source file.
+
+```sh
+make cc-ndk
+approved=$(sha256sum < build/ndk-hello.elf | cut -d' ' -f1)
+./dimension vessel-run --sha256 "$approved" build/ndk-hello.elf > build/guest-hello.txt
+cmp build/ndk-hello.txt build/guest-hello.txt
+```
+
+The expected line is `Android on Anomalous`. It comes from the original
+C program. The compiled ELF uses the native Ny entry and the
+[console write adapter](adr/0031-descriptor-output.md). It contains no
+Android binary or Bionic runtime.
+
+## A2E delivery guest
+
+The Linux A2E runtime supports Dimension for the C program that loads an
+ANPG edition. With a compatible clone of
+[the A2E runtime](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/commit/a4724e7b3ca89cedcaf1449dc057b20ddc32a37d),
+use an absolute path to the kit driver. Run from the kit root with the
+SDK installed or `NIL_SDK` set to an absolute path.
+
+```sh
+export A2E_DIMENSION="$PWD/dimension"
+cd /path/to/exec-anomalous-linux-a2eruntime
+python3 -B -m unittest discover -s tests -p test_guest.py -v
+```
+
+This executes the delivery guest through ANPG on Linux. The Linux host
+and the interpreter still use the original toolchain. The delivery test
+covers both server and desktop editions, multiple reads, malformed
+compression and invalid NIL sections.
+
 ## Execute and Djinn
 
 Use the [Djinn package guide](djinn.md) to inspect, check and package the

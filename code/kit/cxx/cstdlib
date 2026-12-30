@@ -1,0 +1,32 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Allocation, termination, integer conversions and array algorithms for a vessel.
+#ifndef ANOMALOUS_FREESTANDING_CSTDLIB
+#define ANOMALOUS_FREESTANDING_CSTDLIB
+
+#include <stdlib.h>
+
+namespace std {
+    using ::size_t;
+    using ::_Exit;
+    using ::abort;
+    using ::aligned_alloc;
+    using ::at_quick_exit;
+    using ::atexit;
+    using ::atoi;
+    using ::atol;
+    using ::atoll;
+    using ::bsearch;
+    using ::calloc;
+    using ::exit;
+    using ::free;
+    using ::malloc;
+    using ::qsort;
+    using ::quick_exit;
+    using ::realloc;
+    using ::strtol;
+    using ::strtoll;
+    using ::strtoul;
+    using ::strtoull;
+}
+#endif

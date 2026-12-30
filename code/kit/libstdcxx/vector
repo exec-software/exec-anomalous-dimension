@@ -1,0 +1,55 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Select GNU's vector implementation for this target. Keep hosted-only
+// resources and the default hosted container entry point out of the build.
+#pragma once
+#include <bits/c++config.h>
+#if (_GLIBCXX_RELEASE == 13 || _GLIBCXX_RELEASE == 14) && __cplusplus >= 201103L && !_GLIBCXX_HOSTED \
+    && defined(__ANOMALOUS__) && !defined(_GLIBCXX_DEBUG)
+#include <bits/stl_algobase.h>
+// The GNU freestanding profile omits the allocator declarations and three
+// failure functions the vector headers require. Match its other checked
+// operations, which use the vessel's non-returning termination hook.
+namespace std {
+    template<class T> class allocator;
+    template<> class allocator<void>;
+    [[noreturn]] inline void __throw_bad_array_new_length() { std::__terminate(); }
+    [[noreturn]] inline void __throw_bad_alloc() { std::__terminate(); }
+    [[noreturn]] inline void __throw_length_error(const char*) { std::__terminate(); }
+}
+#include <bits/allocator.h>
+#include <bits/stl_construct.h>
+#include <bits/stl_uninitialized.h>
+#include <bits/stl_vector.h>
+#include <bits/stl_bvector.h>
+#include <bits/refwrap.h>
+#include <bits/range_access.h>
+#include <bits/vector.tcc>
+
+#if __cplusplus >= 202002L
+// Use the freestanding algorithms, then destroy the removed suffix.
+// Keep the predicate by reference so a move-only callable still works.
+#include <algorithm>
+namespace std {
+#if __cplusplus > 202302L
+    template<class T, class A, class U = T>
+#else
+    template<class T, class A, class U>
+#endif
+    constexpr typename vector<T, A>::size_type erase(vector<T, A> &v, const U &value) {
+        const auto before = v.size();
+        v.erase(std::remove(v.begin(), v.end(), value), v.end());
+        return before - v.size();
+    }
+
+    template<class T, class A, class Predicate>
+    constexpr typename vector<T, A>::size_type erase_if(vector<T, A> &v, Predicate pred) {
+        const auto before = v.size();
+        v.erase(std::remove_if(v.begin(), v.end(), std::ref(pred)), v.end());
+        return before - v.size();
+    }
+}
+#endif
+#else
+#include_next <vector>
+#endif

@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
+# Build a link-time artifact. Admission remains a separate OS operation.
+set -euo pipefail
+fail() { printf 'dimension vessel-link: %s\n' "$*" >&2; exit 1; }
+root=$(cd "$(dirname "$0")/../.." && pwd -P)
+sdk=$1; shift
+entry=()
+cxx_entry=
+layout=()
+# Resolve names ourselves, never passing search paths or library options
+# to the host linker. Each -L applies to the whole link, including earlier
+# -l operands. Preserve directory order and the position of each archive.
+output=
+search=()
+inputs=()
+while (( $# )); do
+    input=$1; shift
+    if [[ $input == -L || $input == -l ]]; then
+        [[ -n ${1:-} && $1 != -* ]] || fail "missing argument for $input"
+        input+=$1; shift
+    fi
+    case $input in
+        --main|--main-void)
+            [[ -z $cxx_entry ]] || fail 'select one entry point'
+            if [[ $input == --main ]]; then
+                [[ ${1:-} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,62}$ ]] ||
+                    fail 'expected --main NAME with a simple program name of up to 63 bytes'
+                entry=("-DANOMALOUS_PROGRAM_NAME=\"$1\"")
+                cxx_entry=_Z4mainiPPc
+                shift
+            else
+                entry=(-DANOMALOUS_MAIN_VOID=1)
+                cxx_entry=_Z4mainv
+            fi ;;
+        --large)
+            (( ! ${#layout[@]} )) || fail 'duplicate --large'
+            layout=(--large) ;;
+        -o)
+            [[ -z $output && -n ${1:-} && $1 != -* ]] || fail 'expected one -o PROGRAM'
+            output=$1; shift
+            # Conventional Make targets may have no suffix. Refuse source
+            # and object filenames as link destinations.
+            [[ $output == *.elf || ${output##*/} != *.* ]] || fail 'expected an extensionless output or .elf'
+            ;;
+        -L*) search+=("${input#-L}") ;;
+        -l*)
+            [[ ${input#-l} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$ ]] || fail "invalid library name: $input"
+            inputs+=("$input") ;;
+        -*) fail "unsupported linker option: $input" ;;
+        *) inputs+=("$input") ;;
+    esac
+done
+[[ -n $output && ${#inputs[@]} -gt 0 ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]'
+[[ ! -L $output && ( ! -e $output || -f $output ) ]] || fail "expected a file: $output"
+objects=()
+direct=()
+archives=()
+for input in "${inputs[@]}"; do
+    if [[ $input == -l* ]]; then
+        name=lib${input#-l}.a
+        input=
+        for directory in "${search[@]}"; do
+            if [[ -f $directory/$name ]]; then
+                input=$directory/$name
+                break
+            fi
+        done
+        [[ -n $input ]] || fail "cannot find $name in explicit -L directories"
+    fi
+    [[ -f $input ]] || fail "missing input: $input"
+    [[ $input == /* ]] || input=$PWD/$input
+    case $input in
+        *.o|*.obj) direct+=("$input") ;;
+        *.a)
+            ar t "$input" >/dev/null || fail "expected a static archive: $input"
+            archives+=("$input") ;;
+        *) fail "expected an object or static library: $input" ;;
+    esac
+    objects+=("$input")
+done
+source "$root/code/kit/vessel-profile.sh"
+if [[ -n ${ANOMALOUS_ROOT:-} ]]; then
+    vessel=$(dimension_vessel_source)
+else
+    vessel=$(dimension_installed_profile "$root")
+    [[ $(dimension_verify_profile "$vessel") == "${vessel##*/}" ]] || fail "installed profile differs"
+fi
+runtime=$sdk/nillib/native/libnilruntime_freestanding.a
+if [[ ! -f $runtime ]]; then runtime=$sdk/libnilruntime_freestanding.a; fi
+[[ -x $sdk/nilcompiler && -x $sdk/nilassembler && -f $runtime ]] || fail 'an LLVM NIL SDK with the freestanding archive is required'
+# A failed compiler, missing import or rejected layout leaves the old ELF intact.
+work=$(mktemp -d -- "$(dirname -- "$output")/.vessel-link.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+"$sdk/nilcompiler" -q --no-bundle --no-stdlib -o "$work/entry.nil" "$root/code/kit/entry.ny"
+"$sdk/nilassembler" --unmanaged --freestanding --no-red-zone --code-model large \
+    -o "$work/ny.o" "$work/entry.nil" >/dev/null
+assembler=()
+if (( ${#layout[@]} )); then assembler=(--defsym anomalous_console_large=1); fi
+as --64 --fatal-warnings "${assembler[@]}" -o "$work/entry.o" "$vessel/entry.S"
+if (( ${#layout[@]} )); then
+    nm -P -g --defined-only "$work/entry.o" > "$work/entry.nm"
+    grep -Eq '^anomalous_ny_vessel_large A 1( |$)' "$work/entry.nm" ||
+        fail 'the large layout requires the Ny binding at 5c64ec0 or later'
+fi
+# Freestanding Clang gives ordinary C++ main the target's Itanium
+# linkage. Match only the requested signature, or the native C entry.
+entry_symbol() {
+    if (( ! $# )); then return 0; fi
+    nm -P -g --defined-only -- "$@" > "$work/defined.nm" || fail 'cannot inspect input symbols'
+    if [[ -z $cxx_entry ]]; then
+        if grep -Eq '^anomalous_main [TW] ' "$work/defined.nm"; then echo anomalous_main; fi
+    elif grep -Eq "^$cxx_entry [TW] " "$work/defined.nm"; then
+        if grep -Eq '^main [TW] ' "$work/defined.nm"; then fail 'ambiguous C and C++ entry points'; fi
+        echo "$cxx_entry"
+    elif grep -Eq '^main [TW] ' "$work/defined.nm"; then
+        echo main
+    fi
+}
+if (( ${#archives[@]} )); then
+    # Startup is linked later. Seed its reference only when no ordinary
+    # object supplies the entry, so an unused archive cannot override it.
+    seed=()
+    symbol=$(entry_symbol "${direct[@]}")
+    if [[ -z $symbol ]]; then
+        symbol=$(entry_symbol "${archives[@]}")
+        if [[ -n $symbol ]]; then seed=("--undefined=$symbol"); fi
+    fi
+    # Keep all sections of selected members for the final layout checks.
+    ld -r --fatal-warnings -nostdlib -o "$work/application.o" "${seed[@]}" --start-group "${objects[@]}" --end-group
+    objects=("$work/application.o")
+fi
+if (( ${#entry[@]} )); then
+    language=cc
+    symbol=$(entry_symbol "${objects[@]}")
+    if [[ $symbol == "$cxx_entry" ]]; then language=c++; fi
+    NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
+    objects+=("$work/main.o")
+fi
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+# Inspect selected archive members only. Preserve the original one-pass
+# link for programs without initialized state, including their exact ELF.
+flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
+       -nostdlib -static -z max-page-size=0x1000 -T "$root/code/kit/vessel-debug.ld"
+       "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime")
+size -A -- "${objects[@]}" > "$work/sizes"
+if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
+    if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then
+        fail 'application defines a reserved data startup symbol'
+    fi
+    if grep -Eq '^[.]l?data[.]rel[.]ro([.]|[[:space:]])' "$work/sizes"; then
+        fail 'read-only after relocation sections are unsupported'
+    fi
+    python3 -B "$root/code/kit/vessel_data.py" "$vessel/vessel.ld" "$work" "${flags[@]}"
+else
+    ld -T "$vessel/vessel.ld" -o "$work/vessel.elf" "${flags[@]}"
+fi
+# This absolute symbol is reserved for the selected assembly binding.
+# An application definition would silently move compact state and arena.
+if (( ! ${#layout[@]} )); then
+    nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
+    if grep -q '^anomalous_ny_vessel_large ' "$work/linked.nm"; then
+        fail 'unexpected large layout marker in compact link'
+    fi
+fi
+# Console admission checks an exact section table. Keep the fully
+# linked DWARF on the host and publish the guest ELF last.
+readelf -SW "$work/vessel.elf" > "$work/sections"
+if grep -Eq '[[:space:]][.]debug_' "$work/sections"; then
+    companion=$output.debug
+    [[ ! -L $companion && ( ! -e $companion || -f $companion ) ]] || fail "expected a regular file: $companion"
+    objcopy --remove-section='.debug_*' "$work/vessel.elf" "$work/guest.elf"
+    mv -fT -- "$work/vessel.elf" "$companion"
+    mv -fT -- "$work/guest.elf" "$output"
+else
+    mv -fT -- "$work/vessel.elf" "$output"
+fi

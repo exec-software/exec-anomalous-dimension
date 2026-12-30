@@ -1,0 +1,38 @@
+nildata 1
+object
+  target is "x86_64-apple-macos11"
+  linkage is "dynamic"
+  minimum_os is "12.0"
+  install_names is an array
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  indirect is an array
+    item is "@rpath/libanomalous_reply.dylib"
+  end array
+  initializer_order is an array
+    item is "@rpath/libanomalous_reply.dylib"
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  threads is 1
+  evidence is an object
+    header_sha256 is "4eef41a9c406656da71d504a502eacfb6cb3f69f46bc07bfb9aec1bf638830fa"
+    source_sha256 is "ad08814beb994e153a120c6332c7b759e232a63fcdf10925f91e031a1bc908f3"
+    object_sha256 is "416c87548fa29bf28ecd8a5b61f882bc3232557b02d52f518af5a7a9cb4c485f"
+    image_sha256 is "66ee05ec0d0721a5598d31c6395e8a7cb069bf58acf6bd4b19e66b51ffecf082"
+    library_sha256 is "288691ab88d038f5ae2f319d445d894874e63e4fe6a91311225bdd07b5c2fe2e"
+    reply_sha256 is "f8534e61563c52db10e1bd27bf3f594cde5484a8021a4ac82f0fe38dca19122c"
+  end object
+  reach is an object
+    comment is "The second C client imports two functions from the bindings library. Only that library names the reply dependency. The guest initialized reply first and ran the client at two nonzero slides."
+    proven is an array
+      item is "write"
+      item is "_exit"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The second client checks both signed write results. It does not call __error."
+      item is "Only the tested single-threaded call sequence and embedded libraries are covered. General library search is outside this proof."
+    end array
+  end object
+end object

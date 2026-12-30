@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+# Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+usage() {
+    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest]' >&2
+    exit 2
+}
+(( $# <= 1 )) || usage
+if (( $# )); then
+    case $1 in
+        --guest) profile=c; record=reach.nildata; previous= ;;
+        --dynamic-guest) profile=dynamic; record=dynamic-reach.nildata; previous=c ;;
+        --startup-guest) profile=startup; record=startup-reach.nildata; previous=dynamic ;;
+        --discovery-guest) profile=discovery; record=startup-reach.nildata ;;
+        *) usage ;;
+    esac
+    : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
+    : "${ANOMALOUS_DARWIN_NILASSEMBLER:?set ANOMALOUS_DARWIN_NILASSEMBLER to the export-capable Mach-O assembler}"
+    host=$(cd -- "$ANOMALOUS_ROOT" && pwd -P)
+    ANOMALOUS_DARWIN_NILASSEMBLER=$(realpath -e -- "$ANOMALOUS_DARWIN_NILASSEMBLER")
+    LLVM_BIN=$(cd -- "${LLVM_BIN:-/usr/lib/llvm-18/bin}" && pwd -P)
+    export ANOMALOUS_DARWIN_NILASSEMBLER LLVM_BIN
+    : "${CLANG:=$LLVM_BIN/clang}"
+    : "${LLVM_NM:=$LLVM_BIN/llvm-nm}"
+fi
+cd "$(dirname "$0")/../.."
+export LC_ALL=C
+mkdir -p build
+work=$(mktemp -d build/darwin.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+
+compiler=${CLANG:-clang}
+reader=${LLVM_NM:-$("$compiler" -print-prog-name=llvm-nm)}
+flags=(-std=c11 -ffreestanding -nostdinc -fno-stack-protector -mno-red-zone -Os -fno-omit-frame-pointer
+       -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra -Werror
+       -pedantic-errors -Icode -c)
+compile_client() {
+    local source=$1 name=$2
+    shift 2
+    "$compiler" -target x86_64-apple-macos11 "${flags[@]}" "$source" -o "$work/$name.o"
+    "$reader" --undefined-only --just-symbol-name "$work/$name.o" | sort > "$work/$name.imports"
+    printf '%s\n' "$@" | diff -u - "$work/$name.imports"
+    "$reader" --defined-only --extern-only --just-symbol-name "$work/$name.o" > "$work/exports"
+    printf '%s\n' _darwin_consumer | diff -u - "$work/exports"
+}
+compile_client code/tests/darwin.c client ___error __exit _write
+if [[ $# == 0 || $profile == discovery ]]; then
+    compile_client code/tests/darwin_discovery.c indirect __exit _write
+    echo 'The second Darwin client imports only __exit and _write.'
+fi
+
+for target in x86_64-unknown-linux-gnu arm64-apple-macos11; do
+    if "$compiler" -target "$target" "${flags[@]}" code/tests/darwin.c -o "$work/wrong.o" 2>"$work/rejection"; then
+        echo "unexpected Darwin header acceptance for $target" >&2
+        exit 1
+    fi
+    grep -Fq 'Anomalous Darwin interop requires the x86-64 Darwin LP64 target' "$work/rejection"
+done
+echo 'Darwin C11 consumer imports exactly ___error, __exit and _write.'
+
+if [[ -n ${DARWIN_CALLER:-} ]]; then
+    "$reader" --undefined-only --just-symbol-name "$DARWIN_CALLER" | sort > "$work/guest"
+    diff -u "$work/guest" "$work/client.imports"
+    echo 'C and guest assembly callers request the same symbols.'
+fi
+
+[[ $# == 1 ]] || exit 0
+# Only the OS builds the disk and judges a boot. Independently compile our
+# public consumer and require the exact object that the OS used to link it.
+export ANOMALOUS_DARWIN_DIMENSION="$PWD"
+"$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
+check_pin() {
+    local key=$1 file=$2 pins=${3:-$work/reach.json} expected
+    expected=$(jq -er --arg key "$key" '.evidence[$key] | select(test("^[0-9a-f]{64}$"))' "$pins")
+    printf '%s  %s\n' "$expected" "$file" | sha256sum --check -
+}
+
+# An unrelated command failure cannot count as a rejected transcript.
+expect_rejection() {
+    local diagnostic=$1 output
+    shift
+    if output=$(./djinn run -- "$@" 2>&1) || ! grep -Fq "$diagnostic" <<<"$output"; then
+        printf 'Expected %s to reject with "%s"\n%s\n' "$*" "$diagnostic" "$output" >&2
+        exit 1
+    fi
+}
+
+check_pin header_sha256 code/interop/darwin/open.h
+check_pin source_sha256 code/tests/darwin.c
+check_pin object_sha256 "$work/client.o"
+if [[ $profile == discovery ]]; then
+    "$host/runtime/nilcompiler" --to-json code/interop/darwin/discovery-reach.nildata > "$work/indirect.json"
+    check_pin header_sha256 code/interop/darwin/open.h "$work/indirect.json"
+    check_pin source_sha256 code/tests/darwin_discovery.c "$work/indirect.json"
+    check_pin object_sha256 "$work/indirect.o" "$work/indirect.json"
+fi
+(
+    cd "$host"
+    ./djinn run -- "darwin-${profile}-smoke"
+    if [[ $profile == discovery ]]; then
+        for route in direct transitive; do
+            image=build/darwin-startup/consumer.macho
+            other=build/darwin-discovery/consumer.macho
+            if [[ $route == transitive ]]; then
+                image=build/darwin-discovery/consumer.macho
+                other=build/darwin-startup/consumer.macho
+            fi
+            for size in 96M 320M; do
+                log="build/qemu_darwin_discovery_${route}_${size}.log"
+                ./djinn run -- verify-darwin-discovery-log "$image" "$log"
+                expect_rejection 'Darwin discovery client digest mismatch' \
+                    verify-darwin-discovery-log "$other" "$log"
+                expect_rejection 'extra or oversized Darwin record' verify-darwin-startup-log "$log"
+            done
+        done
+        exit 0
+    fi
+    for size in 96M 320M; do
+        log="build/qemu_darwin_${profile}_${size}.log"
+        ./djinn run -- "verify-darwin-${profile}-log" "$log"
+        if [[ -n $previous ]]; then
+            expect_rejection 'extra or oversized Darwin record' "verify-darwin-${previous}-log" "$log"
+        fi
+    done
+)
+artifacts="$host/build/darwin-$profile"
+if [[ $profile == discovery ]]; then
+    # The direct client and both libraries are the original startup files.
+    artifacts="$host/build/darwin-startup"
+fi
+cmp "$work/client.o" "$artifacts/consumer.o"
+if [[ $profile == c ]]; then
+    check_pin image_sha256 "$artifacts/fixture.macho"
+    echo 'The kit consumer matched the booted Darwin C fixture at 96 and 320 MiB.'
+    exit 0
+fi
+
+image="$artifacts/consumer.macho"
+library="$artifacts/libanomalous_darwin.dylib"
+check_pin image_sha256 "$image"
+check_pin library_sha256 "$library"
+"$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
+diff -u "$work/client.imports" "$work/image-imports"
+"$reader" --defined-only --extern-only --just-symbol-name "$library" | sort > "$work/library-exports"
+"$reader" --undefined-only --just-symbol-name "$library" > "$work/library-imports"
+if [[ $profile == dynamic ]]; then
+    diff -u "$work/client.imports" "$work/library-exports"
+    test ! -s "$work/library-imports"
+    echo 'The kit consumer matched the dynamically bound Darwin executable and library at 96 and 320 MiB.'
+    exit 0
+fi
+
+reply="$artifacts/libanomalous_reply.dylib"
+check_pin reply_sha256 "$reply"
+result=_anomalous_darwin_system__exec_anomalous_darwin_write_result
+printf '%s\n' __exit _write | diff -u - "$work/library-exports"
+printf '%s\n' "$result" | diff -u - "$work/library-imports"
+"$reader" --defined-only --extern-only --just-symbol-name "$reply" | sort > "$work/reply-exports"
+printf '%s\n' ___error "$result" | diff -u - "$work/reply-exports"
+"$reader" --undefined-only --just-symbol-name "$reply" > "$work/reply-imports"
+test ! -s "$work/reply-imports"
+
+# Inspect the actual chains, including the provider of every import, and
+# the single initializer offset in each library. LLVM lists the install
+# name of a dylib first, then its dependencies in ordinal order.
+inspect_file() {
+    local file=$1
+    echo "${file##*/}"
+    "$LLVM_BIN/llvm-objdump" --macho --dyld-info --chained-fixups --dylibs-used --section-headers "$file" |
+        awk '$2 == "__init_offsets" { print "initializer", $3 }
+             $5 == "bind" { print "bind", $1, $2, $7, $8 }
+             $5 == "rebase" { print "rebase", $1, $2 }
+             $1 == "pointer_format" { print "pointer", $4 }
+             $2 == "(compatibility" { print "install", $1 }'
+}
+for file in "$image" "$library" "$reply"; do
+    inspect_file "$file"
+done > "$work/startup"
+diff -u - "$work/startup" <<EXPECTED
+consumer.macho
+bind __DATA_CONST __got libanomalous_darwin __exit
+bind __DATA_CONST __got libanomalous_reply ___error
+bind __DATA_CONST __got libanomalous_darwin _write
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_darwin.dylib
+install @rpath/libanomalous_reply.dylib
+libanomalous_darwin.dylib
+initializer 00000004
+bind __DATA_CONST __got libanomalous_reply $result
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_darwin.dylib
+install @rpath/libanomalous_reply.dylib
+libanomalous_reply.dylib
+initializer 00000004
+rebase __DATA_CONST __const
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_reply.dylib
+EXPECTED
+if [[ $profile == startup ]]; then
+    echo 'The kit consumer matched both Darwin libraries and the startup run at 96 and 320 MiB.'
+    exit 0
+fi
+
+indirect="$host/build/darwin-discovery"
+cmp "$work/indirect.o" "$indirect/consumer.o"
+check_pin image_sha256 "$indirect/consumer.macho" "$work/indirect.json"
+check_pin library_sha256 "$indirect/libanomalous_darwin.dylib" "$work/indirect.json"
+check_pin reply_sha256 "$indirect/libanomalous_reply.dylib" "$work/indirect.json"
+cmp "$library" "$indirect/libanomalous_darwin.dylib"
+cmp "$reply" "$indirect/libanomalous_reply.dylib"
+"$reader" --undefined-only --just-symbol-name "$indirect/consumer.macho" | sort > "$work/image-imports"
+diff -u "$work/indirect.imports" "$work/image-imports"
+inspect_file "$indirect/consumer.macho" > "$work/transitive"
+diff -u - "$work/transitive" <<'EXPECTED'
+consumer.macho
+bind __DATA_CONST __got libanomalous_darwin __exit
+bind __DATA_CONST __got libanomalous_darwin _write
+pointer (DYLD_CHAINED_PTR_64)
+install @rpath/libanomalous_darwin.dylib
+EXPECTED
+
+# Both programs arrive after the disk build. The catalog carries only
+# the shared libraries. Check entire files, including their link edits.
+python3 - "$host/build/darwin-discovery-test.img" "$image" "$indirect/consumer.macho" "$library" "$reply" <<'PYTHON'
+import sys
+from pathlib import Path
+
+disk = Path(sys.argv[1]).read_bytes()
+for path, expected in zip(sys.argv[2:], (0, 0, 1, 1)):
+    if disk.count(Path(path).read_bytes()) != expected:
+        sys.exit(f"Expected {expected} complete copies of {path} on the discovery disk")
+PYTHON
+
+# Pair the two runs by digest and compare all three placements. The kit
+# knows the requested memory sizes and dependency counts, not the addresses.
+check_runs() {
+    local route=$1 pins=$2 direct=$3 stdout=$4
+    jq -se --slurpfile pins "$pins" --argjson direct "$direct" --arg stdout "$stdout" '
+        def events($suffix):
+            map(select(.event == ("kernel.darwin_application_test." + $suffix)));
+        events("discovered") as $runs |
+        ($runs | map(.seed)) == [96, 320] and
+        ($runs | all(.sha256 == $pins[0].evidence.image_sha256 and
+            .direct == $direct and .imports == $direct + 1 and
+            .client_base != "0x100000000" and
+            ([.client_base, .library_base, .reply_base] | unique | length == 3))) and
+        ($runs | map(.client_base) | unique | length == 2) and
+        ($runs | map(.library_base) | unique | length == 2) and
+        ($runs | map(.reply_base) | unique | length == 2) and
+        (events("write") | map(.stdout_hex)) == [$stdout, $stdout]
+    ' "$host/build/qemu_darwin_discovery_${route}_"{96M,320M}.log >/dev/null
+}
+check_runs direct "$work/reach.json" 2 616e6f6d616c6f75730a
+check_runs transitive "$work/indirect.json" 1 72656c6f63617465640a
+echo 'One Darwin disk matched both external clients at both placements.'

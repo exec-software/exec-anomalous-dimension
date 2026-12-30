@@ -22,7 +22,7 @@ explicit.
 ## Checks
 
 Use x86-64 Linux with Bash 5, GNU Make, coreutils, sed, awk, jq, binutils,
-Python 3, a C11 compiler and the NIL SDK described in [the quick start](readme.md).
+Python 3, C11 and C++23 compilers and the NIL SDK described in [the quick start](readme.md).
 Packaging also needs a kit Git checkout, GNU tar and gzip.
 
 [Build the rite and warrant interfaces](readme.md#build-the-interfaces) with the NIL SDK.
@@ -34,6 +34,16 @@ operations you exercised on Anomalous.
 make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make check
 ANOMALOUS_ROOT=/path/to/exec-anomalous make vessel
+ANOMALOUS_ROOT=/path/to/exec-anomalous make cc cc-gnu cc-vessel
+ANOMALOUS_ROOT=/path/to/console-enabled-os ANOMALOUS_TEST_GXX=1 make cc-console
+ANOMALOUS_ROOT=/path/to/loader-enabled-os make cc-loader
+make cc-file
+ANOMALOUS_ROOT=/path/to/assembled-os make cc-exit-guest
+make cc-charconv
+ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-ports
+ANOMALOUS_ROOT=/path/to/assembled-os make cc-cmake
+ANOMALOUS_ROOT=/path/to/assembled-os HAG_ROOT=/path/to/exec-hag make cc-cmake-guest
+ANOMALOUS_ROOT=/path/to/snapshot-enabled-os HAG_ROOT=/path/to/exec-hag make cc-input
 LAMBDA_ROOT=/path/to/exec-lambda make lambda
 make verify-package
 git diff --check
@@ -42,7 +52,110 @@ git diff --check
 - `make check` runs the manifest and CLI tests, Ny and Matrix consumers,
   freestanding object inspection, document checks, C11 tests, application
   and settings checks, desk restoration in an external NIL project, and examples.
-  Set `CC=clang` to choose another C compiler.
+  Set `CC` and `CXX` to select compilers for the C11 and C++20/23 checks.
+- `make cc` needs `nilcc` with `-ffunction-sections` and Clang 18 or later.
+  It checks hosted code, allocation, resizing, reuse alongside live Ny
+  storage, and failure on exhaustion. It uses `ANOMALOUS_ROOT` for the full
+  ELF link. `make cc-gnu` also checks
+  the optional GNU headers described in [ADR 0026](docs/adr/0026-vessel-standard-library.md).
+  `make cc-vessel` boots the mixed helper in a temporary OS checkout with
+  its pinned runtime. Each successful comparison allocates and releases
+  320 snapshots. See [ADR 0021](docs/adr/0021-vessel-storage-reuse.md).
+  The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
+  populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
+  runtime outside the checkout. See [ADR 0025](docs/adr/0025-clang-vessel-builds.md).
+- `make cc-console` checks the shared console profile and the transcript
+  verifier. Add `HAG_ROOT` for the archived C utility. See
+  [the console instructions](docs/integrations.md#run-a-reviewed-console-elf).
+- `make cc-integer` compares freestanding C23 integer parsing to a Linux
+  libc with binary prefix support. It includes inputs ending at a page
+  boundary. [ADR 0028](docs/adr/0028-integer-conversions.md) explains the
+  target's error state and the repeated launch test.
+- `make cc-loader` builds a catalog and exercises selected and repeated
+  launches, the 64 KiB boundary, failed admissions and offline transcripts.
+  Set `HAG_ROOT` to include the archived utility in the same boot. See
+  [the loader instructions](docs/integrations.md#launch-programs-after-boot).
+- `make cc-data` checks rejection and output preservation for writable
+  initializers. `make cc-data-guest` compares compact and large mixed
+  C and C++ launches with Linux. Set `ANOMALOUS_TEST_GXX=1` to include
+  GNU C++ atomic operations. See [ADR 0045](docs/adr/0045-initialized-state.md)
+  and [ADR 0046](docs/adr/0046-integer-atomics.md).
+- `make cc-large` checks both memory layouts on the same post-boot disk,
+  including full-size allocation, input and state reuse. `make cc-hag-words`
+  also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
+  error handling with a hosted build using the pinned HAG C allocator.
+  See [ADR 0038](docs/adr/0038-large-console-layout.md).
+- `make cc-exit` checks termination headers and repeated entry on Linux.
+  `make cc-exit-guest` adds hosted and booted C and C++ comparisons,
+  including termination inside a nested call, automatic destruction on
+  return and task reuse after abort. See [ADR 0043](docs/adr/0043-program-termination.md).
+- `make cc-assert` verifies C and C++ assertion diagnostics, repeated
+  inclusion, disabled checks and task cleanup. See
+  [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-python-table` needs a matching CPython development installation.
+  It compares the built-in module table and, with CPython 3.12, object
+  layout and inline reference operations with Linux. To include
+  the offline link check in `make verify-package`, set `ANOMALOUS_TEST_PYTHON=1`.
+  See [ADR 0048](docs/adr/0048-cpython-table.md).
+- `make cc-hag-standalone` needs `HAG_ROOT`, `ANOMALOUS_ROOT`, GNU patch
+  and QEMU. It compares HAG's standalone regression and a forced early
+  exit with a Linux reference. See [ADR 0044](docs/adr/0044-hag-standalone-allocator.md).
+- `make cc-sort` compares sorting and binary search with the host library.
+  `make cc-sort-guest` adds a mixed C and C++ launch and the C23
+  [score reader](code/examples/rank.c) using the large layout.
+- `make cc-gnu-projects` combines Dimension streams and integer parsing
+  with GNU containers. It checks mixed Make builds, CMake reconfiguration
+  and direct link equivalence. See [ADR 0042](docs/adr/0042-gnu-project-headers.md).
+- `make cc-vector` tests the [GNU vector profile](docs/adr/0041-gnu-vector.md)
+  with GNU 13 or 14 and the large-layout OS. It compares percentile reports
+  and checks destruction, over-alignment and recovery from failed allocation.
+- `make cc-string-view` uses GNU 13 or 14, the large binding and the
+  post-boot loader. It compares text parsing with the hosted reader
+  and checks task recovery after out-of-range access. See
+  [ADR 0039](docs/adr/0039-gnu-string-view.md).
+- `make cc-make` checks GNU Make compile and link recipes, generated
+  dependencies, debug lookup and failed builds. See [ADR 0037](docs/adr/0037-gnu-make-driver.md).
+- `make cc-cmake` uses CMake, Ninja and Unix Makefiles with an installed
+  profile or `ANOMALOUS_ROOT`. Set `ANOMALOUS_TEST_GXX=1` for GNU header
+  dependency checks. `make cc-cmake-guest` boots the counter, a C++ argument
+  probe and the pinned NDK C example. Set `HAG_ROOT` to add HAG Info and
+  the allocator. See [ADR 0032](docs/adr/0032-cmake-vessel-builds.md).
+- `make cc-charconv` compares the freestanding C++ integer conversions to
+  the hosted C++ library across eleven types and 35 bases. It also checks
+  constant evaluation in C++17, C++20, C++23 and experimental C++26 modes.
+  See [ADR 0030](docs/adr/0030-integer-ranges.md).
+- `make cc-streams` exercises the standard streams and descriptors in
+  both C and C++. `make cc-streams-guest` runs the line filter under
+  QEMU with the snapshot-enabled OS.
+- `make cc-file` exercises the freestanding C and C++ streams on Linux.
+  `make cc-input` also boots the [snapshot-enabled loader](docs/integrations.md#supply-a-file-to-one-launch)
+  and checks that each launch gets only its selected data. Set `HAG_ROOT`
+  for a hosted comparison and guest runs with valid and malformed records.
+  `make cc-hag-snapshot` builds the application and its reference separately.
+- `make cc-debug` checks Debug and RelWithDebInfo builds using the
+  [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
+  CMake, Ninja and GNU binutils.
+- `make cc-hag-registry` compares the pinned C registry's hosted and
+  guest selections. It requires `HAG_ROOT`, `ANOMALOUS_ROOT` and the
+  debug build prerequisites. See [ADR 0036](docs/adr/0036-hag-driver-registry.md).
+- `make cc-hag` requires `HAG_ROOT` and `ANOMALOUS_ROOT`. It compiles
+  HAG Info without changing its source, links an independent vessel
+  and compares the Linux test output with the hosted reference.
+  `make cc-hag-vessel` also needs GNU patch, the pinned OS tools,
+  Python 3 and QEMU with TCG tracing. It boots a changed title as a
+  negative control before booting the original executable. See
+  [the integration guide](docs/integrations.md#compile-an-existing-c-application).
+- `make darwin` uses Clang and LLVM nm to check the freestanding C
+  declarations for both x86-64 Darwin consumers. Set `DARWIN_CALLER`
+  to the assembly caller object to compare its imports with the first client.
+  Run `make darwin-guest` for the static executable and
+  `make darwin-dynamic-guest` for the executable with one dylib.
+  Run `make darwin-startup-guest` for two dylibs with ordered initializers.
+  Run `make darwin-discovery-guest` to verify two external programs,
+  including the second client's indirect dependency. That target also
+  uses Python 3. All four need `ANOMALOUS_ROOT`, the Mach-O export
+  assembler and LLVM 18.
+  See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted
   checkout with a populated `runtime/` and a compatible kit SDK.
 - `make vessel` boots the kit wrappers under QEMU. It needs the OS build
