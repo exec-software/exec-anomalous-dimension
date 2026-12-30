@@ -31,9 +31,9 @@ while (( $# )); do
         -o)
             [[ -z $output ]] || fail 'duplicate -o'
             output=$value ;;
-        --large)
-            (( ! ${#layout[@]} )) || fail "duplicate --large"
-            layout=(--large) ;;
+        --large|--expanded)
+            (( ! ${#layout[@]} )) || fail "select one memory layout"
+            layout=("$arg") ;;
         --main|--main-void|--native)
             (( ! ${#entry[@]} )) || fail 'select one entry point'
             entry=("$arg")

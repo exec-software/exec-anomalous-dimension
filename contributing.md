@@ -64,6 +64,9 @@ git diff --check
   The default revision is `21f7364c`. Use `ANOMALOUS_REVISION=HEAD` with a
   populated split checkout. Set `ANOMALOUS_RUNTIME` to select a matching
   runtime outside the checkout. See [ADR 0025](docs/adr/0025-clang-vessel-builds.md).
+- `make cc-standards` checks C23 `constexpr` and C++23 `if consteval` on
+  Linux and Anomalous. Select a capable Clang through `NIL_CLANG`.
+  See [ADR 0057](docs/adr/0057-mixed-language-features.md).
 - `make cc-console` checks the shared console profile and the transcript
   verifier. Add `HAG_ROOT` for the archived C utility. See
   [the console instructions](docs/integrations.md#run-a-reviewed-console-elf).
@@ -80,7 +83,13 @@ git diff --check
   C and C++ launches with Linux. Set `ANOMALOUS_TEST_GXX=1` to include
   GNU C++ atomic operations. See [ADR 0045](docs/adr/0045-initialized-state.md)
   and [ADR 0046](docs/adr/0046-integer-atomics.md).
-- `make cc-large` checks both memory layouts on the same post-boot disk,
+- `make cc-expanded` checks three memory layouts on one disk. It compares a
+  16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
+  and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).
+- `make cc-expanded-limits` checks the last byte of code, state and input
+  twice in one boot with a 256 KiB ELF. Pass `--stress` to
+  `./code/tests/cc-expanded-limits.sh` for eight maximum-size launches.
+- `make cc-large` checks compact and large programs on the same post-boot disk,
   including full-size allocation, input and state reuse. `make cc-hag-words`
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.

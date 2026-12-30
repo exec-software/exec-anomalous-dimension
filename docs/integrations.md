@@ -63,7 +63,7 @@ For a project-local header choice, first run
 `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
 select the GNU profile for all C++ builds in that environment.
 From the kit root, install the
-[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/5c64ec041aa8e7bae878f9b207f40f59a0f746a3)
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/12a7ab669c9357ac46f907dbdef0cb810af482fe)
 once from an assembled checkout. Skip this step if it is already installed.
 
 ```sh
@@ -244,23 +244,29 @@ replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
 
 ## Link a larger program
 
-Use [Anomalous 4dca977](https://github.com/exec-software/exec-anomalous/tree/4dca977e44255f4388779851dfd9d6d2c5a77535)
-with its pinned Ny binding. Run `./dimension vessel-install` again to
-install the updated binding alongside an earlier compact installation.
-Set `ANOMALOUS_ROOT` for installation and disk creation. Once installed,
-the binding also works offline.
+Use [Anomalous eb16dd4](https://github.com/exec-software/exec-anomalous/tree/eb16dd407033509d17db5471acd778db2eb9043f)
+with its pinned Ny binding for all three layouts. Set `ANOMALOUS_ROOT`
+when installing the binding and creating disks. Run `./dimension vessel-install`
+again to install the new binding alongside earlier offline installations.
+Existing bindings still support their original layouts.
 
-| Per task | Default | `--large` |
-| --- | ---: | ---: |
-| Code and constants | 8 KiB | 32 KiB |
-| Writable state including runtime tables | 4 KiB | 8 KiB |
-| Shared Ny, C and C++ arena | 4 KiB | 16 KiB |
-| Stack | 4 KiB | 4 KiB |
+| Per task | Default | `--large` | `--expanded` |
+| --- | ---: | ---: | ---: |
+| Code and constants | 8 KiB | 32 KiB | 128 KiB |
+| Writable state including runtime tables | 4 KiB | 8 KiB | 640 KiB |
+| Shared Ny, C and C++ arena | 4 KiB | 16 KiB | 256 KiB |
+| Stack | 4 KiB | 4 KiB | 64 KiB |
+| Complete ELF for post-boot delivery | 64 KiB | 64 KiB | 256 KiB |
+| Read-only input | 64 KiB | 64 KiB | 64 KiB |
 
-Select the layout at the final link. Use `--large` with `vessel-link` or
-`cc --make`, add it to Make's `LDFLAGS`, or use
-`target_link_options(myapp PRIVATE --large)` with the CMake toolchain.
-There is no automatic upgrade when a program is too large.
+Select the layout at the final link. Use `--large` or `--expanded` with
+`vessel-link` or `cc --make`, add the option to Make's `LDFLAGS`, or use
+`target_link_options(myapp PRIVATE --expanded)` with the CMake toolchain.
+There is no automatic upgrade when a program is too large. For large and
+expanded programs, the linker checks the complete guest file after
+separating debug information. An oversized symbol table can exceed the
+transfer limit even when both segments fit. A refused link preserves
+the previous ELF and debug companion.
 
 ```sh
 mkdir -p build
@@ -272,8 +278,14 @@ printf 'one two\nthree\n' > build/message
 ```
 
 Expect `2 lines, 3 words, 14 bytes`. Use `vessel-loader` and
-`vessel-launch` for a large executable. The embedded `vessel-run` command
-accepts compact programs only.
+`vessel-launch` for large and expanded executables. The embedded
+`vessel-run` command accepts compact programs only.
+
+Run `make cc-expanded` to build a [16-bit histogram](../code/tests/expanded/histogram.c)
+with a generated calibration curve. The test compares the guest with
+hosted C and an independent Python calculation. It exercises a full
+64 KiB input, a 60 KiB stack buffer, 512 KiB of counters and the entire
+256 KiB arena. Allow 64 KiB of state for the expanded allocator table.
 
 For a larger example, export `HAG_ROOT` as described in the
 [HAG instructions](#compile-an-existing-c-application) and run
@@ -371,9 +383,10 @@ printf '%s\n' "$disk"
 ```
 
 Keep the printed digest alongside the reviewed disk. The catalog records
-one to eight distinct approved ELFs. Each file must be at most 64 KiB,
-including symbols and padding. The default executable segment has an
-8 KiB limit. The [large layout](#link-a-larger-program) permits 32 KiB. A changed file, even with identical instructions, needs a new
+one to eight distinct approved ELFs. The [per-layout file limit](#link-a-larger-program)
+includes symbols and padding. An expanded catalog accepts up to 256 KiB
+for expanded files. Compact and large files still have a 64 KiB limit.
+A changed file, even with identical instructions, needs a new
 approval and disk. Use a destination outside the OS build directory.
 
 On x86-64 Linux with Bash, Python 3.8 or later and QEMU, run any selection
@@ -395,8 +408,11 @@ lines file records every signed exit, file digest and release. Keep it
 private if program output is sensitive.
 
 A failed launch writes a diagnostic, returns 125 and publishes neither
-partial text nor a replacement transcript. The entire boot has a 75-second
-deadline. Run `make cc-loader` to test ordering, repeats and refusals,
+partial text nor a replacement transcript. A single deadline covers the entire
+boot. Allow 75 seconds or 30 seconds plus one second per 8 KiB of selected
+ELFs and snapshots rounded up, whichever is longer. Eight maximal expanded
+launches get 350 seconds. Guest replies cannot extend this budget.
+Run `make cc-loader` to test ordering, repeats and refusals,
 optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
 
 ## Supply a file to one launch

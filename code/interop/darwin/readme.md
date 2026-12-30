@@ -75,7 +75,7 @@ executable, rejects a different client and the startup profile, and
 checks that all three images moved. The OS retains the transcripts
 in `build/qemu_darwin_discovery_external_{96M,320M}.log`.
 
-[ADR 0056](../../../docs/adr/0056-darwin-main-guest.md) explains which
+[ADR 0058](../../../docs/adr/0058-darwin-main-guest.md) explains which
 operations belong to the client and which belong to the entry code.
 
 ## Boot the C consumer

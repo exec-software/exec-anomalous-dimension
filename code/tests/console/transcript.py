@@ -19,6 +19,11 @@ def event(name, **fields):
     return dict(schema=1, event=name, level='info', **fields)
 
 
+def absent_nic():
+    return event('kernel.network_device', opened=False, refusal='absent',
+                 mac='00:00:00:00:00:00', buffers=0, kept=False)
+
+
 def transcript(*writes, code=0):
     rows = [
         event('boot.kernel.enter', arch='x86_64'),
@@ -57,6 +62,16 @@ def encode(rows):
 
 
 class ConsoleTranscript(unittest.TestCase):
+    def test_new_and_legacy_boot_with_maximum_writes(self):
+        rows = transcript(*([b'a'] * 15))
+        for records in ([], [absent_nic()]):
+            self.assertEqual(verify(encode(rows[:5] + records + rows[5:]), rx_size),
+                             (b'a' * 15, 0))
+        for records in ([absent_nic(), absent_nic()], [dict(absent_nic(), opened=0)],
+                        [dict(absent_nic(), kept=True)], [dict(absent_nic(), extra=0)]):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                verify(encode(rows[:5] + records + rows[5:]), rx_size)
+
     @patch('vessel_run.DISK_BYTES', 15)
     def test_build_uses_the_verified_disk(self):
         digest = 'a' * 64

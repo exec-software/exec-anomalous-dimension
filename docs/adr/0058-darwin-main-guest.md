@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0056 · Run a Darwin C program that returns from main
+# 0058 · Run a Darwin C program that returns from main
 
 Accepted for the single-threaded x86-64 guest on 2026-12-29.
 Extends [ADR 0055](0055-darwin-discovery-guest.md).

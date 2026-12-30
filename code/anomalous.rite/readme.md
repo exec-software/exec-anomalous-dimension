@@ -27,6 +27,10 @@ The [QEMU check](../../docs/adr/0003-vessel-links.md) exercises
 these calls inside the OS fixture. Its admitted vessel has a defined message
 sequence, surface, and lifetime. Linking another program does not admit it.
 
+For guest pages, see the [proposed panel and activation contract](../../docs/roadmap.md#guest-page-surface).
+A filled patch has no input identity. Inserted text provides no evidence
+of a click or of which control has keyboard focus.
+
 ## C11 and C++20
 
 [The example](../examples/hello.c) binds a local console. For a complete
