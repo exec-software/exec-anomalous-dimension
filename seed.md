@@ -192,6 +192,8 @@ classifier with GNU owning strings.
 [ADR 0062](docs/adr/0062-utc-calendar.md) covers UTC dates and a fixed
 launch timestamp. [ADR 0063](docs/adr/0063-cxx-lifetimes.md) adds
 C++ static initialization and ordered cleanup.
+[ADR 0064](docs/adr/0064-hag-memory.md) measures the word counter's
+arena and stack writes under memory pressure.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 

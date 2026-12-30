@@ -255,6 +255,8 @@ a six-byte record from standard input and scores test callbacks.
 The [word-frequency tool](code/tests/hag/words/main.cpp) combines
 the original HAG C allocator with a C++23 reader. Run
 `make cc-hag-words` to compare its output with the hosted program.
+Run [`make cc-hag-usage`](docs/adr/0064-hag-memory.md) to measure the
+arena and observe stack writes under pressure.
 Run [the standalone allocator regression](docs/integrations.md#run-the-standalone-hag-allocator-regression)
 to compare successful allocation and a nested error exit with Linux.
 Linux A2E can also select this compiler

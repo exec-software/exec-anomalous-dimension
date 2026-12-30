@@ -296,6 +296,22 @@ most frequent, breaking ties alphabetically. It exits 2 on an overlong
 word or 3 on a 257th distinct word. Each error produces one diagnostic
 without a partial report.
 
+### Measure the word counter under pressure
+
+With the same prerequisites, run `make cc-hag-usage`. It compares the
+hosted word counter with an ordinary guest and two instrumented guests
+across 16 launches. Each instrumented run reports HAG storage in use,
+the NIL reservation and the deepest observed stack write. It then
+allocates the entire 16 KiB arena, checks that a further byte is refused
+and releases the block. The next run checks for a fresh arena.
+
+For example, 64 KiB of one repeated word occupies just 48 bytes of the
+12 KiB HAG reservation. A full set of 256 words occupies all 12 KiB.
+The two probes use different stack fill patterns. The larger observed
+depth includes the wrapper and can miss untouched or restored bytes.
+Treat it as a lower bound for that instrumented run. See
+[ADR 0064](adr/0064-hag-memory.md) for the measurement method.
+
 ## Sort and look up scores in C
 
 The [score reader](../code/examples/rank.c) reads a query and up to
