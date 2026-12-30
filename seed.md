@@ -178,7 +178,11 @@ C++ exits through Ny and provides separate normal and quick handlers.
 [ADR 0047](docs/adr/0047-assertions.md) adds assertion diagnostics.
 [ADR 0048](docs/adr/0048-cpython-table.md) checks CPython's generated
 built-in table. [ADR 0049](docs/adr/0049-cpython-objects.md) compares
-object headers and reference operations. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+object headers and reference operations.
+[ADR 0056](docs/adr/0056-expanded-console.md) adds the expanded console
+layout and a 16-bit histogram comparison.
+[ADR 0057](docs/adr/0057-mixed-language-features.md) checks selected
+C23 and C++23 features across C linkage. The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.

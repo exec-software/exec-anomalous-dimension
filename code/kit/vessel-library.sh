@@ -7,10 +7,10 @@ set -euo pipefail
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 layout=()
-if [[ ${1:-} == --large ]]; then
-    layout=(-DANOMALOUS_CONSOLE_LARGE=1)
-    shift
-fi
+case ${1:-} in
+    --large) layout=(-DANOMALOUS_CONSOLE_LARGE=1); shift ;;
+    --expanded) layout=(-DANOMALOUS_CONSOLE_EXPANDED=1); shift ;;
+esac
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"

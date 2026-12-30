@@ -93,6 +93,12 @@ freestanding build preserves the previous output. Clang 18 also accepts
 `-std=c++26` for experimental language features. Library support depends
 on the selected headers and runtime.
 
+Language features also depend on the selected Clang. For example, Clang
+18.1.3 rejects C23 `constexpr`. With the [expanded OS](docs/integrations.md#link-a-larger-program)
+and `NIL_CLANG` set to a compatible compiler, run `make cc-standards`.
+The [mixed C23 and C++23 test](docs/adr/0057-mixed-language-features.md)
+passed on Clang 21.0.0.
+
 Use `<assert.h>` or `<cassert>` for runtime checks. Failed assertions
 report the source location, function and expression to the console
 before aborting. Define `NDEBUG` to disable evaluation. See
@@ -188,10 +194,11 @@ and change the order without rebuilding the disk. Every task gets a fresh
 address space. The command releases output only after the last task has
 exited and the kernel has accounted for all memory.
 
-For larger ports, pass `--large` at link time. This selects the
-[large console layout](docs/integrations.md#link-a-larger-program)
-with 32 KiB for code and constants, 8 KiB of writable state and a 16 KiB
-arena. Both layouts can run on the same post-boot disk.
+For larger ports, choose [a memory layout](docs/integrations.md#link-a-larger-program)
+at link time. `--large` provides 32 KiB for code and constants, 8 KiB of
+state and a 16 KiB arena. `--expanded` provides 128 KiB for code and
+constants, 640 KiB of state, a 256 KiB arena and a 64 KiB stack.
+Programs using all three layouts can share a post-boot disk.
 
 C globals and C++ `constinit` objects can start with nonzero values,
 including pointers to tables and functions. Each launch restores its own
@@ -280,7 +287,8 @@ with its own zeroed error cell. See [ADR 0028](docs/adr/0028-integer-conversions
 ./dimension vessel-link --main-void -o build/readings.elf build/readings.o
 ```
 
-**Ny, C and C++ share a 4 KiB arena by default or 16 KiB with `--large`.**
+**Ny, C and C++ share one arena.** Its capacity is 4 KiB by default,
+16 KiB with `--large` and 256 KiB with `--expanded`.
 A call to `free` or `delete`
 makes the released slots available to subsequent C and C++ allocations.
 Ny keeps its own live objects until the context ends. Requests use 16-byte

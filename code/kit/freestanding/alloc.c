@@ -14,18 +14,27 @@ extern uint64_t nyrt_heap_used(void);
 extern void __real_nyrt_heap_init(void *base, uint64_t size);
 extern void __real_nyrt_context_end(void);
 
+/* An expanded allocation can exceed UINT16_MAX. Keep the smaller
+ * descriptors on both existing layouts, including their exact budgets. */
+#ifdef ANOMALOUS_CONSOLE_EXPANDED
+typedef uint32_t slot_size;
+enum { capacity = 262144 };
+#else
+typedef uint16_t slot_size;
 #ifdef ANOMALOUS_CONSOLE_LARGE
 enum { capacity = 16384 };
 #else
 enum { capacity = 4096 };
 #endif
-enum { stride = 16, available = UINT16_MAX };
+#endif
+enum { stride = 16 };
+#define available ((slot_size)-1)
 static_assert(capacity < available && capacity % stride == 0);
 static unsigned char *region;
 static size_t limit;
 /* First slot of a live C block holds its exact byte count. A zero below
  * the cursor belongs to Ny or continues a live C block. */
-static uint16_t slots[capacity / stride];
+static slot_size slots[capacity / stride];
 
 void __wrap_nyrt_heap_init(void *base, uint64_t size) {
     __real_nyrt_heap_init(base, size);
@@ -53,7 +62,7 @@ static void *claim(size_t first, size_t size, size_t high) {
         for (; high < first; ++high)
             slots[high] = available;
     }
-    slots[first] = (uint16_t)size;
+    slots[first] = (slot_size)size;
     for (size_t i = first + 1; i < end; ++i)
         slots[i] = 0;
     return region + first * stride;
@@ -101,7 +110,7 @@ static size_t block_size(void *pointer) {
     uintptr_t offset = (uintptr_t)pointer - (uintptr_t)region;
     if (offset % stride || offset / stride >= limit)
         return 0;
-    uint16_t size = slots[offset / stride];
+    slot_size size = slots[offset / stride];
     return size == available ? 0 : size;
 }
 
@@ -139,7 +148,7 @@ void *realloc(void *pointer, size_t size) {
     size_t from = first + units(old);
     size_t end = first + units(size);
     if (end <= from) {
-        slots[first] = (uint16_t)size;
+        slots[first] = (slot_size)size;
         for (size_t i = end; i < from; ++i)
             slots[i] = available;
         return pointer;

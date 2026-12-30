@@ -53,16 +53,23 @@ def verify(raw, rx_size):
     require(len(raw) <= 65536, 'oversized transcript')
     lines = raw.splitlines()
     count = len(lines) - len(BOOT) - 5
-    require(0 <= count <= MAX_WRITES, 'invalid number of console records')
+    require(0 <= count <= MAX_WRITES + 1, 'invalid transcript length')
     rows = [json.loads(line, object_pairs_hook=record) for line in lines]
     require(all(isinstance(row, dict) for row in rows), 'expected serial records')
-    initial = verify_boot(rows[:len(BOOT)])
-    output = verify_task(rows[len(BOOT):-1], rx_size, initial)
+    records = iter(rows[:-1])
+    initial = verify_boot(records.__next__)
+    output = verify_task(list(records), rx_size, initial)
     check(rows[-1], 'kernel.console_vessel.passed', terminal=True)
     return output
 
 
-def verify_boot(rows):
+def verify_boot(read):
+    rows = [read() for _ in BOOT]
+    # Recent kernels report the NIC probe. QEMU always runs with -nic none.
+    if rows[5].get('event') == 'kernel.network_device':
+        check(rows.pop(5), 'kernel.network_device', opened=False, refusal='absent',
+              mac='00:00:00:00:00:00', buffers=0, kept=False)
+        rows.append(read())
     # Keep the same boot prerequisites and frame ledger as the OS Ny proof.
     check(rows[0], BOOT[0], arch='x86_64')
     check(rows[1], BOOT[1], vectors=32, tss=True, double_fault_ist=1, nmi_ist=2, nmi_masked=True)
@@ -77,17 +84,19 @@ def verify_boot(rows):
     return initial
 
 
-def verify_task(rows, rx_size, initial, *, large=False):
+def verify_task(rows, rx_size, initial, *, layout='compact'):
     count = len(rows) - 4
     require(0 <= count <= MAX_WRITES, 'invalid number of console records')
     ready, task, *writes, exited, released = rows
     # During replay the approved artifact is the entire disk. There is no
     # separate ELF receipt, so validate the reported size against the ABI.
-    size = integer(ready, 'image_bytes', 1, 32768 if large else 8192)
+    limits = {'compact': 8192, 'large': 32768, 'expanded': 131072}
+    require(layout in limits, 'invalid console layout')
+    size = integer(ready, 'image_bytes', 1, limits[layout])
     require(rx_size is None or size == rx_size, 'ELF and guest image sizes disagree')
     check(ready, 'kernel.console_vessel.ready', arch='x86_64', vector=243, grant=5,
           image_bytes=size, entry=ENTRY, max_writes=MAX_WRITES, max_bytes=MAX_BYTES,
-          **({'layout': 'large'} if large else {}))
+          **({} if layout == 'compact' else {'layout': layout}))
     check(task, 'kernel.ny_vessel.task.entered', run='console', origin='user', grant=5,
           mappings=3, code_permissions='user_rx', writable_permissions='user_rw_nx',
           stack_permissions='user_rw_nx', guards_absent=True)
