@@ -8,16 +8,18 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from transcript import event, transcript, encode, rx_size
+from transcript import absent_nic, event, transcript, encode, rx_size
 from vessel_loader import exchange, launch, session, snapshot
 
 
-def program(size, marker, *, large=False):
+def program(size, marker, *, layout='compact'):
     data = bytearray(4096 + size + 1)
     data[:4] = b'\x7fELF'
     struct.pack_into('<Q', data, 32, 64)
     struct.pack_into('<Q', data, 96, size)
-    struct.pack_into('<Q', data, 136, 0x600000009000 if large else 0x600000003000)
+    struct.pack_into('<Q', data, 136, {
+        'compact': 0x600000003000, 'large': 0x600000009000, 'expanded': 0x600000021000,
+    }[layout])
     data[-1] = marker  # Outside RX, still covered by the receipt.
     return bytes(data)
 
@@ -61,7 +63,7 @@ class LoaderExchange(unittest.TestCase):
 
     def test_layout_is_independent_of_image_size(self):
         for size in (1, 8192, 8193, 32768, 32769):
-            programs, rows = batch((program(size, 4, large=True), 0, []))
+            programs, rows = batch((program(size, 4, layout='large'), 0, []))
             with self.assertRaises(ValueError):
                 exchange(iter(rows).__next__, lambda _: None, programs)
             rows[10]['layout'] = 'large'
@@ -74,6 +76,51 @@ class LoaderExchange(unittest.TestCase):
         rows[10]['layout'] = 'large'
         with self.assertRaises(ValueError):
             exchange(iter(rows).__next__, lambda _: None, programs)
+
+    def test_catalog_capacity_is_separate_from_each_task_limit(self):
+        for size in (1, 32768, 32769, 131072, 131073):
+            data = program(size, 4, layout='expanded')
+            programs, rows = batch((data, 0, []))
+            with self.assertRaisesRegex(ValueError, 'expanded catalog'):
+                exchange(iter(rows).__next__, self.fail, programs)
+            rows[7]['max_file_bytes'] = 262144
+            for wrong in ({}, {'layout': 'large'}):
+                rows[10].update(wrong)
+                with self.subTest(size=size, wrong=wrong), self.assertRaises(ValueError):
+                    exchange(iter(rows).__next__, lambda _: None, programs)
+            rows[10]['layout'] = 'expanded'
+            if size <= 131072:
+                self.assertEqual(exchange(iter(rows).__next__, lambda _: None, programs), (b'', 0))
+            else:
+                with self.assertRaises(ValueError):
+                    exchange(iter(rows).__next__, lambda _: None, programs)
+
+        programs, rows = batch(first)
+        for limit in (65537, 262143, 262144.0, 262145):
+            rows[7]['max_file_bytes'] = limit
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                exchange(iter(rows).__next__, self.fail, programs)
+        rows[7]['max_file_bytes'] = 262144
+        rows.insert(5, absent_nic())
+        self.assertEqual(exchange(iter(rows).__next__, lambda _: None, programs), (b'first\n', 0))
+        rows[5]['buffers'] = 1
+        with self.assertRaises(ValueError):
+            exchange(iter(rows).__next__, self.fail, programs)
+
+    def test_exact_file_ceiling_per_layout_in_an_expanded_catalog(self):
+        for layout, limit in [('compact', 65536), ('large', 65536), ('expanded', 262144)]:
+            data = program(1, 4, layout=layout).ljust(limit, b'\0')
+            programs, rows = batch((data, 0, []))
+            rows[7]['max_file_bytes'] = 262144
+            if layout != 'compact':
+                rows[10]['layout'] = layout
+            sent = []
+            self.assertEqual(exchange(iter(rows).__next__, sent.append, programs), (b'', 0))
+            self.assertEqual(sent[-1], upload(data))
+            with self.assertRaisesRegex(ValueError, 'regular ELF'):
+                exchange(iter(rows).__next__, self.fail, [data + b'x'])
+            with self.assertRaisesRegex(ValueError, 'invalid task inputs'):
+                exchange(self.fail, self.fail, programs, [bytes(65537)])
 
     def test_count_is_independent_of_catalog_size(self):
         for count in (1, 8):

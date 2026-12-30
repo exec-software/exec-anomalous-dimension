@@ -5,7 +5,7 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-expanded cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network
 check: kit languages document applications admission cleanup covenant network properties wiring reactor inventory portable-settings c
 
 kit:
@@ -101,7 +101,7 @@ cc-python-table:
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files remain an opt-in dependency.
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+cc-ports: cc-large cc-expanded cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
 endif
@@ -119,6 +119,9 @@ cc-data-guest: cc-data
 cc-large:
 	python3 -B code/tests/console/loader.py
 	./code/tests/cc-large.sh
+cc-expanded:
+	python3 -B code/tests/console/loader.py
+	./code/tests/cc-expanded.sh
 cc-string-view:
 	./code/tests/cc-string-view.sh
 cc-vector:

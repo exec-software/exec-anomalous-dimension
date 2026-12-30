@@ -80,7 +80,10 @@ git diff --check
   C and C++ launches with Linux. Set `ANOMALOUS_TEST_GXX=1` to include
   GNU C++ atomic operations. See [ADR 0045](docs/adr/0045-initialized-state.md)
   and [ADR 0046](docs/adr/0046-integer-atomics.md).
-- `make cc-large` checks both memory layouts on the same post-boot disk,
+- `make cc-expanded` checks three memory layouts on one disk. It compares a
+  16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
+  and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).
+- `make cc-large` checks compact and large programs on the same post-boot disk,
   including full-size allocation, input and state reuse. `make cc-hag-words`
   also needs `HAG_ROOT`, CMake and Ninja. It compares word counts and
   error handling with a hosted build using the pinned HAG C allocator.

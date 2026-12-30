@@ -14,11 +14,14 @@ import sys
 import tempfile
 import time
 
-from vessel_run import (BOOT, MAX_WRITES, QEMU, build_disk, check, integer, os_checkout,
+from vessel_run import (MAX_WRITES, QEMU, build_disk, check, integer, os_checkout,
                         record, require, stage_disk, verify_boot, verify_task)
 
 MAX_PROGRAMS = 8
-MAX_FILE = 65536
+MAX_LEGACY_FILE = 65536
+MAX_EXPANDED_FILE = 262144
+MAX_INPUT = 65536
+LAYOUTS = {0x600000003000: 'compact', 0x600000009000: 'large', 0x600000021000: 'expanded'}
 MAX_LINE = 2048
 MAX_LOG = 256 * 1024
 
@@ -63,16 +66,30 @@ def build(args):
     return (sha256(disk).hexdigest() + '\n').encode(), 0
 
 
-def snapshot(path, minimum, kind):
+def snapshot(path, minimum, kind, maximum=MAX_INPUT):
     # Avoid opening devices. Recheck the descriptor in case the path changed.
     require(path.is_file(), f'expected a regular {kind}')
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), 'rb') as source:
         info = os.fstat(source.fileno())
-        require(stat.S_ISREG(info.st_mode) and minimum <= info.st_size <= MAX_FILE,
-                f'expected a regular {kind} of {minimum}..{MAX_FILE} bytes')
-        data = source.read(MAX_FILE + 1)
+        require(stat.S_ISREG(info.st_mode) and minimum <= info.st_size <= maximum,
+                f'expected a regular {kind} of {minimum}..{maximum} bytes')
+        data = source.read(maximum + 1)
     require(len(data) == info.st_size, f'{kind} size changed')
     return data
+
+
+def program_layout(data):
+    # A small image can still need a large arena or the expanded stack.
+    # This preflight only checks transfer bounds. The guest authenticates
+    # the entire file and uses the map in its own catalog.
+    phoff = int.from_bytes(data[32:40], 'little')
+    require(phoff == 64 and len(data) >= 4097, 'expected a regular ELF with two program headers')
+    state = struct.unpack_from('<Q', data, phoff + 56 + 16)[0]
+    require(state in LAYOUTS, 'invalid ELF state address')
+    layout = LAYOUTS[state]
+    limit = MAX_EXPANDED_FILE if layout == 'expanded' else MAX_LEGACY_FILE
+    require(len(data) <= limit, f'expected a regular ELF of 4097..{limit} bytes')
+    return layout
 
 
 def exchange(read, send, programs, inputs=None):
@@ -81,12 +98,18 @@ def exchange(read, send, programs, inputs=None):
     if inputs is None:
         inputs = [None] * len(programs)
     require(len(inputs) == len(programs) and all(
-        blob is None or len(blob) <= MAX_FILE for blob in inputs), 'invalid task inputs')
-    initial = verify_boot([read() for _ in BOOT])
+        blob is None or len(blob) <= MAX_INPUT for blob in inputs), 'invalid task inputs')
+    initial = verify_boot(read)
     ready = read()
+    # An expanded catalog can also be used to launch only older programs.
+    capacity = integer(ready, 'max_file_bytes', MAX_LEGACY_FILE, MAX_EXPANDED_FILE)
+    require(capacity in (MAX_LEGACY_FILE, MAX_EXPANDED_FILE), 'invalid loader file limit')
     check(ready, 'kernel.console_loader.ready', transport='com1',
           approved=integer(ready, 'approved', 1, MAX_PROGRAMS),
-          max_programs=MAX_PROGRAMS, max_file_bytes=MAX_FILE)
+          max_programs=MAX_PROGRAMS, max_file_bytes=capacity)
+    layouts = [program_layout(data) for data in programs]
+    require('expanded' not in layouts or capacity == MAX_EXPANDED_FILE,
+            'expanded programs require an expanded catalog')
     send(b'NYC1' + struct.pack('<I', len(programs)))
 
     output = bytearray()
@@ -101,7 +124,7 @@ def exchange(read, send, programs, inputs=None):
             # A trusted guest must confirm this particular approved ELF
             # before it receives even the first byte of the selected file.
             check(read(), 'kernel.console_loader.input_requested', index=index,
-                  max_bytes=MAX_FILE, recipient=recipient.hex())
+                  max_bytes=MAX_INPUT, recipient=recipient.hex())
             digest = sha256(blob).digest()
             send(b'INP1' + struct.pack('<II', len(blob), index) + recipient + digest + blob + b'END1')
         check(read(), 'kernel.console_loader.accepted', index=index, input_bytes=len(data),
@@ -109,13 +132,7 @@ def exchange(read, send, programs, inputs=None):
         if blob is not None:
             check(read(), 'kernel.console_loader.input_ready', index=index, source_released=True,
                   bytes=len(blob), sha256=digest.hex())
-        # Match the first LOAD's byte count and the second LOAD's state
-        # address independently. Even a tiny program may use a large arena.
-        phoff = int.from_bytes(data[32:40], 'little')
-        require(phoff == 64 and len(data) >= phoff + 112, 'invalid ELF program table')
-        rx_size = struct.unpack_from('<Q', data, phoff + 32)[0]
-        state = struct.unpack_from('<Q', data, phoff + 56 + 16)[0]
-        require(state in (0x600000003000, 0x600000009000), 'invalid ELF state address')
+        rx_size = struct.unpack_from('<Q', data, 64 + 32)[0]
         task = [read(), read()]
         for _ in range(MAX_WRITES + 1):
             row = read()
@@ -125,7 +142,7 @@ def exchange(read, send, programs, inputs=None):
         else:
             raise ValueError('too many console writes')
         task.append(read())
-        text, code = verify_task(task, rx_size, initial, large=state == 0x600000009000)
+        text, code = verify_task(task, rx_size, initial, layout=layouts[index - 1])
         output.extend(text)
         status = status or code
     check(read(), 'kernel.console_loader.passed', terminal=True)
@@ -225,7 +242,9 @@ def launch(args):
     with tempfile.TemporaryDirectory(prefix='dimension-launch-') as directory:
         stage = Path(directory)
         stage_disk(stage, disk, digest)
-        programs = [snapshot(path, 4097, 'ELF') for path in files]
+        programs = [snapshot(path, 4097, 'ELF', MAX_EXPANDED_FILE) for path in files]
+        for program in programs:
+            program_layout(program)
         data = [snapshot(path, 0, 'input file') if path is not None else None for path in inputs]
         result, log = session(stage, programs, data)
     if transcript is not None:

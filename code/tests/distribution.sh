@@ -17,7 +17,7 @@ cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
-    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 ]]
+    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 ]]
     unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
@@ -37,7 +37,10 @@ tar -xzf "$archive" -C "$stage"
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
-            if [[ -d .execute/toolchain/ny-vessel-5c64ec0 ]]; then
+            if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
+                ./code/tests/cc-expanded.sh --link-only
+            fi
+            if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-large.sh --link-only
                 ./code/tests/cc-exit-guest.sh --link-only
                 make cc-data
