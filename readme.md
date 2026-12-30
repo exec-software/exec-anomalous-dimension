@@ -145,8 +145,10 @@ readelf -lW build/vessel.elf
 
 For existing C and C++ programs, select the signature already in the source.
 `--main-void` calls `int main(void)`. For `int main(int, char **)`, use
-`--main NAME`. The program receives one writable name and a terminating
-null pointer. The linker cannot infer a prototype from an object file.
+`--main NAME`. By default the program receives one writable name and
+a terminating null pointer. Add [`--startup`](#pass-arguments-and-named-files)
+to supply additional arguments. The linker cannot infer a prototype
+from an object file.
 
 ```sh
 ./dimension cc -c code/examples/hello.c -o build/hello.o
@@ -223,6 +225,19 @@ from a document of up to 256 bytes. It uses `std::isspace` to separate
 fields and `std::from_chars` to parse them without a trailing NUL. It
 formats the 64-bit sum with `std::to_chars`. Either C++ header profile works.
 
+### Pass arguments and named files
+
+Link with `--startup --main delta` to give a program a writable `argv`,
+an explicit environment and up to eight read-only files per launch. Use
+`--arg`, `--env`, `--file` and `--input` before each executable. Everything
+shares one 64 KiB snapshot, including names and framing. Use the launcher
+from this kit for programs linked with `--startup`.
+
+The [file comparison example](docs/integrations.md#pass-arguments-environment-values-and-named-files)
+uses a C++ entry point, a C routine that reads `TOLERANCE` with `getenv`
+and an exit handler that reports the result. Run `make cc-startup` to
+compare it with Linux.
+
 ### Existing C programs
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
@@ -261,6 +276,7 @@ output. This path compiles its source without an Android runtime.
 | Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
+| [Startup](docs/adr/0059-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 

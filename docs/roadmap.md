@@ -20,7 +20,7 @@ verifies specific features with the chosen Clang. Library coverage is narrower.
 | Area | Working evidence | Next acceptance test |
 | --- | --- | --- |
 | Executable and memory | `cc-expanded` runs a 16-bit histogram alongside compact and large programs. The [expanded map](adr/0056-expanded-console.md) allows 128 KiB of code, 640 KiB of state, a 256 KiB arena and a 64 KiB stack. `cc-data-guest` checks writable initializers and pointers. | Measure peak memory and stack use on an existing application. Test repeatable admission and cleanup under memory pressure. |
-| C runtime | `cc-input`, `cc-exit-guest` and `cc-assert` cover one read-only snapshot, streams, termination and diagnostics. Only the writable program name is supplied as an argument. | Run an application with multiple arguments, environment values and independent files. Verify clock behavior, floating-point arithmetic and math against Linux. |
+| C runtime | [`cc-startup`](adr/0059-console-startup.md) compares a two-file application with Linux using writable arguments and an explicit environment. `cc-input`, `cc-exit-guest` and `cc-assert` cover streams, termination and diagnostics. | Verify clocks, floating-point arithmetic and math against Linux. Define and test a writable file service for ports that need persistent storage. |
 | C++ runtime | `cc-gnu-projects`, `cc-vector` and `cc-data-guest` cover selected GNU containers, integer parsing, ownership and constant initialization. | Port an owning-string workload. Exercise constructor order, static destruction, RTTI and exception unwinding across translation units. |
 | Threads and synchronization | `cc-gnu` and the GNU variant of `cc-data-guest` check lock-free integer operations in one task. TLS sections are rejected. | Start and join two threads. Verify isolated TLS, a contended mutex, wakeups and teardown while preserving register state. |
 | Application qualification | The HAG registry, allocator and word counter compare guest behavior with hosted results. `verify-package` tests a reproducible offline kit. | Build a complete project from a clean checkout using the packaged SDK. Run its upstream suite on Linux and Anomalous, document any port changes and compare output, status and resource use. |
@@ -30,8 +30,9 @@ verifies specific features with the chosen Clang. Library coverage is narrower.
 Set `NIL_SDK`, `ANOMALOUS_ROOT` and `HAG_ROOT` as described in the
 [integration guide](integrations.md#compile-an-existing-c-application).
 With GNU 13 or 14 C++ headers, CMake, Ninja, GNU patch and QEMU installed,
-run `make cc-ports`. This runs all three memory layouts, mixed-language state
-and atomic operations, assertion failures and the three HAG comparisons.
+run `make cc-ports`. This runs all three memory layouts, startup arguments
+and files, mixed-language state and atomic operations, assertion failures
+and the three HAG comparisons.
 Set `ANOMALOUS_TEST_PYTHON=1` to include the
 [optional CPython check](integrations.md#check-the-cpython-built-in-table).
 Run `make verify-package` separately to check the source distribution.

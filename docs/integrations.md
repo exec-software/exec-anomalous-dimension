@@ -415,7 +415,61 @@ launches get 350 seconds. Guest replies cannot extend this budget.
 Run `make cc-loader` to test ordering, repeats and refusals,
 optionally with `HAG_ROOT` set. See [ADR 0027](adr/0027-post-boot-console.md).
 
+## Pass arguments, environment values and named files
+
+Use the compiler and loader prerequisites above. The [C++ entry point](../code/tests/startup/main.cpp)
+opens two files and registers an exit handler. The [C comparison](../code/tests/startup/delta.c)
+counts bytes whose absolute difference exceeds `TOLERANCE`. An unmatched
+tail always counts. Review the executable before approving it for the disk.
+
+```sh
+mkdir -p build
+./dimension c++ --make --startup --large --main delta -Os \
+  code/tests/startup/main.cpp code/tests/startup/delta.c -o build/delta.elf
+approved=$(sha256sum < build/delta.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/delta.img --sha256 "$approved" build/delta.elf)
+printf 'abc' > build/left.bin
+printf 'acc' > build/right.bin
+./dimension vessel-launch --sha256 "$disk" build/delta.img \
+  --arg --label --arg sample --arg before --arg after \
+  --env RUN=trial --env TOLERANCE=1 \
+  --file before build/left.bin --file after build/right.bin build/delta.elf
+```
+
+Expect `Delta [trial] Sample 0 of 3 bytes differ` and exit 0. Repeat the
+launch without `--env TOLERANCE=1` to see `1 of 3 bytes differ` and exit 1.
+You can reuse the disk when only the launch options or input bytes change.
+Each option applies to the next executable, even when it runs several
+times in one boot.
+
+| Option | What the program receives |
+| --- | --- |
+| `--arg VALUE` | Up to 63 extra writable arguments in order. Each option consumes one value, even an empty string or a flag. `argv[0]` is the name from `--main`. |
+| `--env NAME=VALUE` | Up to 32 unique names matching `[A-Za-z_][A-Za-z0-9_]*`. Values may be empty or contain `=`. Unknown names return null from `getenv` and `std::getenv`. |
+| `--file NAME PATH` | A private copy of a regular file. Use `fopen(NAME, "rb")` or mode `"r"`. Names are unique and match exactly, with 1 to 255 bytes each. |
+| `--input PATH` | Standard input and the reserved file `input`. Opening that name gives an independent cursor. This counts toward the eight-file limit. |
+
+The guest can have four files open in addition to standard input. It has
+no access to other host files or environment values. Host tools can show
+command-line arguments, so keep secrets out of the options.
+
+Add `--startup` only at the final link. Use `--main NAME` for an argument
+vector or `--main-void` for a program that needs only environment and
+files. All three memory layouts support this option. Use the matching
+launcher so the program receives the [startup format](adr/0059-console-startup.md).
+Arguments, environment, file names, contents and framing share 65,536
+bytes per launch. A lone `--input` can carry 65,514 bytes.
+
+For a GNU Make project that uses the driver above, set
+`LDFLAGS='--startup --large --main delta'`. With the Dimension CMake
+toolchain, configure with
+`-DCMAKE_EXE_LINKER_FLAGS='--startup --large --main delta'` to replace
+the default `--main-void`. For a no-argument entry, keep the default
+and use `target_link_options(myapp PRIVATE --startup)`.
+
 ## Supply a file to one launch
+
+The default link keeps the full 65,536 bytes for one raw input file.
 
 Build the disk with [OS revision 2275ce3](https://github.com/exec-software/exec-anomalous/tree/2275ce33a371d57f1571a687285cddcae9f3baa8)
 or a compatible later checkout. Use the compiler and loader prerequisites
