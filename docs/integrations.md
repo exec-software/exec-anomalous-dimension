@@ -513,6 +513,20 @@ the OS assembly entry, Ny startup, the unmodified C program, the target
 platform interface, the selected C library functions and the NIL runtime.
 The Linux adapter is absent from that ELF.
 
+### Run the standalone HAG allocator regression
+
+Keep the same `HAG_ROOT` and `ANOMALOUS_ROOT` settings. Use a large-layout
+console loader checkout, GNU patch and QEMU. Run `make cc-hag-standalone`.
+The [test](../code/tests/hag-standalone.sh) compares a successful run,
+a deliberately failed allocation and another successful launch with
+the hosted regression. It leaves the successful guest in
+`build/hag-standalone.elf`.
+
+The allocator and header stay unchanged. The guest test uses integer
+stores with the same size and alignment for two `long double` probes.
+The failure path prints HAG's original source location and calls
+`exit(EXIT_FAILURE)`. See [ADR 0044](adr/0044-hag-standalone-allocator.md).
+
 ### Cross-compile the HAG driver registry
 
 Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL

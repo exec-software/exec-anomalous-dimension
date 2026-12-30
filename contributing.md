@@ -83,6 +83,9 @@ git diff --check
   `make cc-exit-guest` adds hosted and booted C and C++ comparisons,
   including termination inside a nested call, automatic destruction on
   return and task reuse after abort. See [ADR 0043](docs/adr/0043-program-termination.md).
+- `make cc-hag-standalone` needs `HAG_ROOT`, `ANOMALOUS_ROOT`, GNU patch
+  and QEMU. It compares HAG's standalone regression and a forced early
+  exit with a Linux reference. See [ADR 0044](docs/adr/0044-hag-standalone-allocator.md).
 - `make cc-sort` compares sorting and binary search with the host library.
   `make cc-sort-guest` adds a mixed C and C++ launch and the C23
   [score reader](code/examples/rank.c) using the large layout.
