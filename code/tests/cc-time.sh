@@ -77,7 +77,7 @@ run('check', [(value, args, 0, '') for value, args in [
 ]])
 now, fraction = divmod(time.time_ns(), 10**9)
 cases = []
-for seconds, nanos in [(now, fraction), (-1, 0), (0, 0), (951782400, 0),
+for seconds, nanos in [(now, fraction), (-1, 0), (-31557014167219200, 0), (951782400, 0),
                        (1609459200, 123), (2147483648, 0)]:
     utc = time.gmtime(seconds)
     line = time.strftime('%FT%T', utc) + f'.{nanos:09d}Z ' + time.strftime('%G-W%V-%u\n', utc)

@@ -10,7 +10,7 @@ int main() {
         return 1;
     }
     std::tm *utc = std::gmtime(&stamp.tv_sec);
-    char date[32], week[16];
+    char date[32], week[32];
     if (!utc || !std::strftime(date, sizeof date, "%FT%T", utc)
         || !std::strftime(week, sizeof week, "%G-W%V-%u", utc)) {
         std::puts("UTC outside calendar range");
