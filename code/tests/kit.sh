@@ -113,6 +113,22 @@ jq -e --slurpfile original "$work/discovery.json" \
       $other.evidence.image_sha256, .evidence.library_sha256, .evidence.reply_sha256] |
         all(test("^[0-9a-f]{64}$")) and (unique | length == 6))
 ' "$work/main.json" >/dev/null
+# Splitting the greeting changes the client code and its image. The
+# exports, providers, dependency order and public calls stay the same.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/writes-reach.nildata > "$work/writes.json"
+jq -e --slurpfile single "$work/main.json" --slurpfile other "$work/discovery.json" \
+      --arg source "$(sha256sum code/tests/darwin_writes.c | cut -d' ' -f1)" '
+    def contract: [.target, .threads, .client_entry, .linkage, .minimum_os, .install_names,
+                   .indirect, .initializer_order, .reach.proven, .reach.specified,
+                   .evidence.header_sha256, .evidence.library_sha256, .evidence.reply_sha256];
+    .write_counts == [7, 6, 2] and (contract == ($single[0] | contract)) and
+    .evidence.source_sha256 == $source and
+    .evidence.source_sha256 != $single[0].evidence.source_sha256 and
+    ([.evidence.object_sha256, .evidence.image_sha256, $single[0].evidence.object_sha256,
+      $single[0].evidence.image_sha256, $other[0].evidence.object_sha256, $other[0].evidence.image_sha256,
+      .evidence.library_sha256, .evidence.reply_sha256] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 8))
+' "$work/writes.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
