@@ -57,7 +57,7 @@ dimension`, with no category, because the owner named it directly and because
 the kit is not one library among others — it is the public face of all of
 them.
 
-## Working state on 2026-12-28
+## Working state on 2026-12-29
 
 Use [the quick start](readme.md), [the manifest contract](code/readme.md)
 and [the qualification record](docs/adr/0001-verify-dimension-reach.md).
@@ -101,6 +101,9 @@ application host has been qualified.
 - `anomalous.covenant` separates a local package check from an attended
   update or rollback. [ADR 0017](docs/adr/0017-covenant-approval.md)
   covers the environment generation, plan digest and provider obligations.
+- `anomalous.network` decodes one host-supplied device report, address
+  exchange or ordered firewall observation. [ADR 0050](docs/adr/0050-network-observations.md)
+  documents the three read permissions and the missing live channel.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and

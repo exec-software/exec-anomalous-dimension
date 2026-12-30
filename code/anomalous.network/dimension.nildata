@@ -1,0 +1,32 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.network"
+  title is "Read network observations and ordered firewall reports"
+  version is "v1-rc.1"
+  opens is an array
+    item is "network"
+  end array
+  reach is an object
+    comment is "A hosted client can decode one supplied observation. The trusted host can approve one local read for a caller and target generation."
+    proven is an array
+      item is "network_device_read"
+      item is "network_address_read"
+      item is "firewall_policy_read"
+      item is "network_read_issue"
+      item is "network_read_consume"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host supplies provenance, contiguous records, freshness, caller identity and permission."
+      item is "No live query channel, sockets, packet delivery or firewall changes are exposed."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

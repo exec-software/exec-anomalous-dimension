@@ -25,6 +25,9 @@ diff -u "$work/expected" "$work/rite.json"
 [[ $(./dimension reach anomalous.rite session_input_read) == proven ]]
 [[ $(./dimension reach anomalous.desk move_desk) == proven ]]
 [[ $(./dimension reach anomalous.desk remove_desk) == proven ]]
+for name in network_device_read network_address_read firewall_policy_read network_read_issue network_read_consume; do
+    [[ $(./dimension reach anomalous.network "$name") == proven ]]
+done
 for name in port_declare endpoint_send endpoint_receive; do
     [[ $(./dimension reach anomalous.rite "$name") == proven ]]
 done
@@ -110,6 +113,9 @@ expect_error() {
     fi
 }
 expect_error unknown ./dimension reach anomalous.rite console
+expect_error unknown ./dimension reach anomalous.network firewall_write
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/network.o" anomalous.network
+[[ ! -e $work/network.o ]]
 expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$work/rejected.o" --reflect
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent

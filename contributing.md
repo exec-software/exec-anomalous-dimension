@@ -193,6 +193,10 @@ git diff --check
   `COVENANT_ROOT` to check an external declaration. Use
   `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
   the native and VM results.
+- `make network` stages Ny and Matrix clients and checks the captured
+  network and firewall reports. Set `DIMENSION_NETWORK_NATIVE=1` for a
+  native comparison or `DIMENSION_NETWORK_IMAGE` to boot a trusted
+  [ordinary Anomalous image](code/anomalous.network/readme.md#verify).
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make photon-placement`, `make fission-placement` and `make oculus-reactor`.

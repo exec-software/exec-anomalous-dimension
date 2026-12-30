@@ -477,6 +477,11 @@ the reviewed plan digest, the live environment generation and a person
 present. Run `make covenant` to check the decisions without changing an
 installation.
 
+For [network observations](code/anomalous.network/readme.md), approve
+a device report, an IPv4 lease or one ordered firewall report separately.
+Run `make network` to check real boot records offline. The host selects
+the observation. No socket or policy change is available through this API.
+
 The [desk command catalogue](code/anomalous.desk/readme.md#commands-and-shortcuts)
 lets a shell search action titles and keywords, show disabled commands
 and validate shortcut changes together. Resolve the enabled ID on the
@@ -566,6 +571,7 @@ desktop and language checks.
 | [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select, reorder or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
+| [anomalous.network](code/anomalous.network/readme.md) | Read a captured device, address or firewall report under a one-use approval | Ny and Matrix · trusted host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |

@@ -1,0 +1,49 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "org.anomalous.network"
+  title is "Network observations"
+  by is "Execute Software"
+  version is "v1-rc.1"
+  description is "Read one host-selected network observation."
+  modules is an array
+    item is an object
+      id is "org.anomalous.network.observation"
+      discovery is an object
+        title is "Network status"
+        description is "Read a captured device, address or firewall report."
+        keywords is an array
+          item is "network"
+          item is "address"
+          item is "firewall"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "device"
+          description is "Read the selected network device report."
+          requires is an array
+            item is "network.device.read"
+          end array
+          gives is "string"
+        end object
+        item is an object
+          id is "address"
+          description is "Read the selected network address report."
+          requires is an array
+            item is "network.address.read"
+          end array
+          gives is "string"
+        end object
+        item is an object
+          id is "firewall"
+          description is "Read one complete observed firewall policy."
+          requires is an array
+            item is "network.firewall.read"
+          end array
+          gives is "string"
+        end object
+      end array
+    end object
+  end array
+end object
