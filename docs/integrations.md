@@ -456,7 +456,7 @@ command-line arguments, so keep secrets out of the options.
 Add `--startup` only at the final link. Use `--main NAME` for an argument
 vector or `--main-void` for a program that needs only environment and
 files. All three memory layouts support this option. Use the matching
-launcher so the program receives the [startup format](adr/0059-console-startup.md).
+launcher so the program receives the [startup format](adr/0060-console-startup.md).
 Arguments, environment, file names, contents and framing share 65,536
 bytes per launch. A lone `--input` can carry 65,514 bytes.
 

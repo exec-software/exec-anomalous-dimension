@@ -145,7 +145,7 @@ git diff --check
   It checks isolation across eight launches, a full snapshot, raw input
   and recovery after malformed records. With an installed large binding,
   run `./code/tests/cc-startup.sh --link-only` for the offline checks.
-  See [ADR 0059](docs/adr/0059-console-startup.md).
+  See [ADR 0060](docs/adr/0060-console-startup.md).
 - `make cc-debug` checks Debug and RelWithDebInfo builds using the
   [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
   CMake, Ninja and GNU binutils.

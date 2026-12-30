@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0059 · Supply arguments, environment and named files per launch
+# 0060 · Supply arguments, environment and named files per launch
 
 Accepted on 2026-12-30. Extends [launch input](0029-launch-input.md)
 and the [expanded console](0056-expanded-console.md).
