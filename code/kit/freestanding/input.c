@@ -9,7 +9,11 @@ extern int64_t anomalous_vessel_mode(void);
 /* The loader sets the INP1 tag and byte count only after copying the
  * snapshot beyond the mailbox in this task's private, non-executable
  * extent. On an older boot the same address is an unmapped guard. */
+#ifdef ANOMALOUS_STARTUP
+const unsigned char *__dimension_snapshot(size_t *length) {
+#else
 const unsigned char *anomalous_file_input(size_t *length) {
+#endif
     uint64_t count = (uint64_t)anomalous_vessel_mode() - UINT64_C(0x31504e4900000000);
     if (count > 65536)
         return NULL;

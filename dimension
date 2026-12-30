@@ -19,12 +19,12 @@ Usage: dimension list
        dimension cc|c++ [--host|--make] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-link [--main NAME|--main-void] [--startup] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
        dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
        dimension vessel-loader -o DISK.img --sha256 HEX PROGRAM.elf [--sha256 HEX PROGRAM.elf ...]
-       dimension vessel-launch [--transcript LOG.jsonl] --sha256 HEX DISK.img [--input FILE] PROGRAM.elf [...]
+       dimension vessel-launch [--transcript LOG.jsonl] --sha256 HEX DISK.img [OPTIONS] PROGRAM.elf [...]
 
 C and C++ default to freestanding x86-64 objects. Use -c SOURCE -o FILE.o.
 Use --host first for a local Clang build with the host standard libraries.
@@ -36,6 +36,8 @@ vessel-replay boots a reviewed console disk using its own SHA-256 and needs no O
 vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
 vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
 --input FILE supplies only the following program with a read-only snapshot as "input".
+Link with --startup to also accept --arg VALUE, --env NAME=VALUE and --file NAME PATH.
+Options apply once to the following program. The combined startup snapshot is at most 64 KiB.
 vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
 vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.
 --large selects the post-boot layout with 32 KiB RX, 8 KiB state and a 16 KiB arena.

@@ -9,6 +9,7 @@ sdk=$1; shift
 entry=()
 cxx_entry=
 layout=()
+startup=()
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -34,6 +35,9 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
+        --startup)
+            (( ! ${#startup[@]} )) || fail 'duplicate --startup'
+            startup=("$input") ;;
         --large|--expanded)
             (( ! ${#layout[@]} )) || fail 'select one memory layout'
             layout=("$input") ;;
@@ -54,6 +58,10 @@ while (( $# )); do
 done
 [[ -n $output && ${#inputs[@]} -gt 0 ]] || fail 'expected -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]'
 [[ ! -L $output && ( ! -e $output || -f $output ) ]] || fail "expected a file: $output"
+if (( ${#startup[@]} )); then
+    (( ${#entry[@]} )) || fail '--startup requires --main NAME or --main-void'
+    entry+=(-DANOMALOUS_STARTUP=1)
+fi
 objects=()
 direct=()
 archives=()
@@ -135,6 +143,12 @@ if (( ${#archives[@]} )); then
     ld -r --fatal-warnings -nostdlib -o "$work/application.o" "${seed[@]}" --start-group "${objects[@]}" --end-group
     objects=("$work/application.o")
 fi
+# The launcher checks every matching symbol, including local definitions.
+# Inspect only selected members, before adding the kit's own marker.
+nm -P --defined-only -- "${objects[@]}" > "$work/user.nm"
+if grep -q '^__dimension_startup_v1 ' "$work/user.nm"; then
+    fail 'application defines the reserved startup marker'
+fi
 if (( ${#entry[@]} )); then
     language=cc
     symbol=$(entry_symbol "${objects[@]}")
@@ -142,12 +156,20 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Inspect selected archive members only. Preserve the original one-pass
 # link for programs without initialized state, including their exact ELF.
 flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
        -nostdlib -static -z max-page-size=0x1000 -T "$root/code/kit/vessel-debug.ld"
        "$work/entry.o" "$work/ny.o" "${objects[@]}" "$work/libvessel.a" "$runtime")
+# Only the entry adapter may opt into a structured snapshot. Keep raw
+# input byte-for-byte transparent for all previously linked programs.
+if (( ${#startup[@]} )); then
+    if grep -Eq '^(__dimension_(startup|snapshot|file)|anomalous_file_input)$' "$work/defined"; then
+        fail 'application defines a reserved startup function'
+    fi
+    flags+=(--defsym=__dimension_startup_v1=1)
+fi
 size -A -- "${objects[@]}" > "$work/sizes"
 if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
     if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then

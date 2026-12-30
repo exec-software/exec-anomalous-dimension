@@ -11,6 +11,8 @@ case ${1:-} in
     --large) layout=(-DANOMALOUS_CONSOLE_LARGE=1); shift ;;
     --expanded) layout=(-DANOMALOUS_CONSOLE_EXPANDED=1); shift ;;
 esac
+startup=()
+if [[ ${1:-} == --startup ]]; then startup=(-DANOMALOUS_STARTUP=1); shift; fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
@@ -20,15 +22,16 @@ sources=$root/code/kit/freestanding
 "$root/dimension" c++ -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/file.c" -o "$work/file.o"
-"$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/input.c" -o "$work/input.o"
+"$root/dimension" cc -ffunction-sections "${startup[@]}" -c "$sources/file.c" -o "$work/file.o"
+"$root/dimension" cc -ffunction-sections "${layout[@]}" "${startup[@]}" -c "$sources/input.c" -o "$work/input.o"
+"$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" -c "$sources/startup.c" -o "$work/startup.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
 "$root/dimension" cc -ffunction-sections -fdata-sections -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
-         "$work/exit.o" "$work/assert.o")
+         "$work/exit.o" "$work/assert.o" "$work/startup.o")
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"

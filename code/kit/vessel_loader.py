@@ -21,6 +21,7 @@ MAX_PROGRAMS = 8
 MAX_LEGACY_FILE = 65536
 MAX_EXPANDED_FILE = 262144
 MAX_INPUT = 65536
+STARTUP_MARKER = b'__dimension_startup_v1\0'
 LAYOUTS = {0x600000003000: 'compact', 0x600000009000: 'large', 0x600000021000: 'expanded'}
 MAX_LINE = 2048
 MAX_LOG = 256 * 1024
@@ -90,6 +91,103 @@ def program_layout(data):
     limit = MAX_EXPANDED_FILE if layout == 'expanded' else MAX_LEGACY_FILE
     require(len(data) <= limit, f'expected a regular ELF of 4097..{limit} bytes')
     return layout
+
+
+def has_startup(data):
+    """Read the opt-in marker from the same bytes the guest will authenticate."""
+    # Dimension's OS inspector fixes .symtab, .strtab and .shstrtab at
+    # indices 5, 6 and 7. An ELF without a table cannot opt in.
+    require(len(data) >= 64, 'missing ELF header')
+    offset, = struct.unpack_from('<Q', data, 40)
+    width, count, names = struct.unpack_from('<HHH', data, 58)
+    if offset == count == names == 0:
+        return False
+    require(data.startswith(b'\x7fELF\x02\x01\x01') and
+            struct.unpack_from('<HH', data, 16) == (2, 62) and
+            (width, count, names) == (64, 8, 7) and 64 <= offset <= len(data) - 8 * 64,
+            'invalid ELF section table')
+
+    def section(index, kind):
+        name, tag, flags, _, start, size, link, _, _, stride = struct.unpack_from(
+            '<IIQQQQIIQQ', data, offset + index * width)
+        require(tag == kind and flags == 0 and start + size <= len(data),
+                'invalid ELF table section')
+        return data[start:start + size], name, link, stride
+
+    sections, section_name, _, _ = section(names, 3)
+    strings, string_name, _, _ = section(6, 3)
+    symbols, symbol_name, link, stride = section(5, 2)
+    require(sections.startswith(b'.shstrtab\0', section_name) and
+            sections.startswith(b'.strtab\0', string_name) and
+            sections.startswith(b'.symtab\0', symbol_name) and
+            link == 6 and stride == 24 and len(symbols) % stride == 0 and
+            symbols.startswith(bytes(24)) and strings.startswith(b'\0') and strings.endswith(b'\0'),
+            'invalid ELF static symbol table')
+    found = False
+    for name, info, visibility, index, value, size in struct.iter_unpack('<IBBHQQ', symbols):
+        require(name < len(strings), 'invalid ELF symbol name')
+        if strings.startswith(STARTUP_MARKER, name):
+            # STB_GLOBAL, STT_NOTYPE, STV_DEFAULT and SHN_ABS.
+            require(not found and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
+                    'invalid ELF startup marker')
+            found = True
+    return found
+
+
+class LaunchInputs:
+    """Explicit arguments, environment and file snapshots for one occurrence."""
+
+    def __init__(self):
+        self.arguments = []
+        self.environment = {}
+        self.files = {}
+
+    def add(self, option, items):
+        require(option in ('--arg', '--env', '--file', '--input'), 'unknown launch option')
+        value = next(items, None)
+        require(value is not None and '\0' not in value, 'expected a launch option value')
+        if option == '--arg':
+            require(len(self.arguments) < 63, 'expected at most 63 additional arguments')
+            self.arguments.append(os.fsencode(value))
+        elif option == '--env':
+            key, sep, _ = value.partition('=')
+            require(sep and re.fullmatch('[A-Za-z_][A-Za-z0-9_]*', key), 'expected --env NAME=VALUE')
+            require(key not in self.environment, 'duplicate environment name')
+            require(len(self.environment) < 32, 'expected at most 32 environment entries')
+            self.environment[key] = os.fsencode(value)
+        else:
+            name = b'input'
+            if option == '--file':
+                name = os.fsencode(value)
+                require(1 <= len(name) <= 255 and name != b'input', 'invalid or reserved file name')
+                value = next(items, None)
+            require(value and '\0' not in value and not value.startswith('--'), 'expected a file path')
+            require(name not in self.files, 'duplicate file name')
+            require(len(self.files) < 8, 'expected at most 8 files including input')
+            self.files[name] = Path(value)
+
+    def encode(self, program):
+        startup = has_startup(program)
+        if not (self.arguments or self.environment or self.files):
+            return None
+        if not startup:
+            require(not self.arguments and not self.environment and list(self.files) == [b'input'],
+                    'launch options require a program linked with --startup')
+            return snapshot(self.files[b'input'], 0, 'input file')
+
+        # Always frame input for an opted-in program. A binary input that
+        # starts with DMS1 must still be delivered as ordinary file bytes.
+        data = bytearray(struct.pack('<4sHHHH', b'DMS1', len(self.arguments),
+                                     len(self.environment), len(self.files), 0))
+        for value in (*self.arguments, *self.environment.values()):
+            require(len(data) + len(value) + 1 <= MAX_INPUT, 'startup data exceeds 65536 bytes')
+            data.extend(value + b'\0')
+        for name, path in self.files.items():
+            remaining = MAX_INPUT - len(data) - len(name) - 5
+            require(remaining >= 0, 'startup data exceeds 65536 bytes')
+            contents = snapshot(path, 0, 'input file', remaining)
+            data.extend(name + b'\0' + struct.pack('<I', len(contents)) + contents)
+        return bytes(data)
 
 
 def exchange(read, send, programs, inputs=None):
@@ -225,31 +323,29 @@ def launch(args):
         transcript = Path(args[1])
         args = args[2:]
     require(len(args) >= 4 and args[0] == '--sha256',
-            'expected --sha256 HEX DISK.img followed by 1..8 [--input FILE] PROGRAM.elf groups')
+            'expected --sha256 HEX DISK.img followed by 1..8 [OPTIONS] PROGRAM.elf groups')
     digest = digest_arg(args[1])
     disk = Path(args[2])
     files, inputs = [], []
     items = iter(args[3:])
     for item in items:
         require(len(files) < MAX_PROGRAMS, 'expected 1..8 programs')
-        source = None
-        if item == '--input':
-            value = next(items, None)
+        options = LaunchInputs()
+        while item.startswith('--'):
+            options.add(item, items)
             item = next(items, None)
-            require(value and not value.startswith('--') and item, 'expected --input FILE PROGRAM.elf')
-            source = Path(value)
-        require(not item.startswith('--'), 'expected a program path')
+            require(item, 'expected a program path')
         files.append(Path(item))
-        inputs.append(source)
+        inputs.append(options)
     if transcript is not None:
-        destination(transcript, [disk, *files, *(p for p in inputs if p is not None)])
+        destination(transcript, [disk, *files, *(p for group in inputs for p in group.files.values())])
     with tempfile.TemporaryDirectory(prefix='dimension-launch-') as directory:
         stage = Path(directory)
         stage_disk(stage, disk, digest)
         programs = [snapshot(path, 4097, 'ELF', MAX_EXPANDED_FILE) for path in files]
         for program in programs:
             program_layout(program)
-        data = [snapshot(path, 0, 'input file') if path is not None else None for path in inputs]
+        data = [group.encode(program) for group, program in zip(inputs, programs)]
         result, log = session(stage, programs, data)
     if transcript is not None:
         publish(transcript, log)

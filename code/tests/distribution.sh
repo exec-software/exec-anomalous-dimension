@@ -32,6 +32,7 @@ tar -xzf "$archive" -C "$stage"
     make ANOMALOUS_ROOT= check
     python3 -B code/tests/console/transcript.py
     python3 -B code/tests/console/loader.py
+    python3 -B code/tests/console/startup.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
         make cc cc-file cc-exit cc-streams cc-charconv cc-sort
         if [[ -n $checkout ]]; then
@@ -43,6 +44,7 @@ tar -xzf "$archive" -C "$stage"
             fi
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-large.sh --link-only
+                ./code/tests/cc-startup.sh --link-only
                 ./code/tests/cc-exit-guest.sh --link-only
                 make cc-data
                 ./code/tests/cc-data-guest.sh --link-only

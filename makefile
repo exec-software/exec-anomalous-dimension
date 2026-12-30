@@ -101,7 +101,7 @@ cc-python-table:
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files remain an opt-in dependency.
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-expanded cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
+cc-ports: cc-large cc-expanded cc-startup cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
 endif
@@ -112,6 +112,10 @@ cc-streams-guest: cc-streams
 cc-input: cc-file cc-streams
 	python3 -B code/tests/console/loader.py
 	./code/tests/cc-input.sh
+.PHONY: cc-startup
+cc-startup:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-startup.sh
 cc-data:
 	./code/tests/cc-data.sh
 cc-data-guest: cc-data

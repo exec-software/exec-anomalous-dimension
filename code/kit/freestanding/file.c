@@ -7,6 +7,9 @@
 #include <unistd.h>
 
 extern const unsigned char *anomalous_file_input(size_t *length);
+#ifdef ANOMALOUS_STARTUP
+extern const unsigned char *__dimension_file(const char *name, size_t *length);
+#endif
 
 FILE *anomalous_standard_input(void) {
     static FILE input;
@@ -39,10 +42,14 @@ FILE *fopen(const char *name, const char *mode) {
     }
 
     error = ENOENT;
+    size_t length;
+#ifdef ANOMALOUS_STARTUP
+    const unsigned char *data = __dimension_file(name, &length);
+#else
     if (strcmp(name, "input"))
         goto failed;
-    size_t length;
     const unsigned char *data = anomalous_file_input(&length);
+#endif
     if (!data)
         goto failed;
     for (FILE *stream = streams; stream != streams + FOPEN_MAX; ++stream) {
