@@ -552,6 +552,18 @@ With the Dimension CMake toolchain use `-DANOMALOUS_X87_SSE2=ON` and
 compilation put `--libstdc++` before `--x87-sse2`. See
 [ADR 0065](adr/0065-x87-sse2.md) for the ABI and limits.
 
+Include `<math.h>` or `<cmath>` for classification, comparisons and
+[scalar math](adr/0066-scalar-math.md). The three floating types support
+`sqrt`, `fabs`, `copysign`, `floor`, `ceil`, `trunc`, `round`, `fmin` and
+`fmax`. A negative nonzero square root returns a NaN and sets `errno`
+to `EDOM`.
+
+The [printf family](adr/0067-floating-format.md) accepts `%f`, `%e`, `%g`
+and their uppercase forms for a double or promoted float. Literal widths,
+zero padding and decimal precision work, as in `%09.3f`. Rounding uses
+nearest with ties to even. Long double formatting, hexadecimal output,
+dynamic widths and dynamic precision remain unavailable.
+
 ## Format a UTC timestamp
 
 The [UTC example](../code/examples/utc.cpp) reads a fixed launch timestamp

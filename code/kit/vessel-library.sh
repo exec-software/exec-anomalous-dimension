@@ -44,6 +44,10 @@ library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/t
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
          "$work/exit.o" "$work/assert.o" "$work/startup.o"
          "$work/calendar.o" "$work/strftime.o" "$work/time.o")
+if (( ${#cpu[@]} )); then
+    "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/math.c" -o "$work/math.o"
+    library+=("$work/math.o")
+fi
 # Compute roots from unresolved application references, including C++
 # operator names. Never pass user objects to the section-collecting link.
 nm --format=posix -g -- "$@" > "$work/application.nm"

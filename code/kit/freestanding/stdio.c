@@ -8,6 +8,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#ifdef __ANOMALOUS_X87_SSE2__
+#include "float_format.h"
+#endif
+
 enum { console_capacity = 512 };
 
 int fflush(FILE *stream) {
@@ -99,6 +103,20 @@ int vsnprintf(char *out, size_t size, const char *format, va_list args) {
             if (width > INT_MAX)
                 goto overflow;
         }
+#ifdef __ANOMALOUS_X87_SSE2__
+        bool explicit_precision = *format == '.';
+        size_t precision = 6;
+        if (explicit_precision) {
+            ++format;
+            precision = 0;
+            while (*format >= '0' && *format <= '9') {
+                precision = precision * 10 + (*format++ - '0');
+                if (precision > INT_MAX)
+                    goto overflow;
+            }
+        }
+        bool single_l = *format == 'l';
+#endif
         enum { normal, wide, widest } length = normal;
         if (*format == 'l' || *format == 'z') {
             /* On this target size_t is unsigned long. */
@@ -109,6 +127,18 @@ int vsnprintf(char *out, size_t size, const char *format, va_list args) {
             }
         }
         field = *format++;
+#ifdef __ANOMALOUS_X87_SSE2__
+        if (field == 'f' || field == 'F' || field == 'e' || field == 'E' || field == 'g' || field == 'G') {
+            if (length != normal && !(length == wide && single_l))
+                goto invalid;
+            count = fp_format(out, room, count, va_arg(args, double), field, precision, width, zero);
+            if (count > INT_MAX)
+                goto overflow;
+            continue;
+        }
+        if (explicit_precision)
+            goto invalid;
+#endif
         char digits[21];
         const char *text;
         size_t bytes;

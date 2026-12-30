@@ -45,6 +45,8 @@ tar -xzf "$archive" -C "$stage"
                 ./code/tests/cc-expanded-limits.sh --link-only
                 if [[ $driver_help == *--x87-sse2* ]]; then
                     ./code/tests/cc-fp-state.sh --link-only
+                    ./code/tests/cc-math.sh --link-only
+                    ./code/tests/cc-fp-format.sh --link-only
                 fi
             fi
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then

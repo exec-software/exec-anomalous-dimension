@@ -4,8 +4,10 @@
  * A vessel has one text console. Each nonempty write uses one rite and
  * accepts up to 511 NUL-free UTF-8 bytes, including the newline from puts.
  * Formatting supports %% c s d i u x X, decimal field widths, integer
- * zero padding and integer lengths l, ll and z. Formatting errors return
- * EOF. A failed fwrite returns zero elements and sets the stream error.
+ * zero padding and integer lengths l, ll and z. The x87/SSE2 profile
+ * adds f F e E g G for double with decimal widths and precision.
+ * Formatting errors return EOF. A failed fwrite returns zero elements
+ * and sets the stream error.
  */
 #ifndef ANOMALOUS_FREESTANDING_STDIO_H
 #define ANOMALOUS_FREESTANDING_STDIO_H

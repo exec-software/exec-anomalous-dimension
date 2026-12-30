@@ -156,7 +156,9 @@ git diff --check
 - `make cc-fp` needs the x87/SSE2 NIL driver, matching OS, GNU 13 or 14,
   `HAG_ROOT`, CMake, Ninja and QEMU. Set `NIL_COMPILER_ROOT` to include
   the binary32 comparison. Use `ANOMALOUS_TEST_FP=1` for these checks
-  in `make cc-ports`. See [ADR 0065](docs/adr/0065-x87-sse2.md).
+  in `make cc-ports`. Run `make cc-math` or `make cc-fp-format` for
+  the Linux comparisons and guest runs in isolation. Each script accepts
+  `--link-only` for offline verification. See [ADR 0065](docs/adr/0065-x87-sse2.md).
 - `make cc-calendar` compares 400 years of dates with Linux. Run
   `make cc-time` for launch samples, errors and isolation in QEMU or
   `./code/tests/cc-time.sh --link-only` with an installed large binding.

@@ -101,7 +101,11 @@ cc-python-table:
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files and the NIL compiler checkout are optional.
 # The CPU profile needs both a matching NIL driver and a matching OS.
-.PHONY: cc-fp cc-fp-link cc-fp-state cc-hag-fp cc-binary32
+.PHONY: cc-fp cc-fp-link cc-fp-state cc-hag-fp cc-binary32 cc-math cc-fp-format
+cc-math:
+	./code/tests/cc-math.sh
+cc-fp-format:
+	./code/tests/cc-fp-format.sh
 cc-fp-link:
 	./code/tests/cc-fp-link.sh
 cc-fp-state:
@@ -111,7 +115,7 @@ cc-hag-fp:
 	./code/tests/hag-standalone.sh --x87-sse2
 cc-binary32:
 	./code/tests/cc-binary32.sh
-cc-fp: cc-fp-link cc-fp-state cc-hag-fp
+cc-fp: cc-fp-link cc-fp-state cc-hag-fp cc-math cc-fp-format
 ifneq ($(strip $(NIL_COMPILER_ROOT)),)
 cc-fp: cc-binary32
 endif
