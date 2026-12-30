@@ -190,7 +190,9 @@ values and named files per launch.
 [ADR 0061](docs/adr/0061-gnu-strings.md) runs the NIL compiler's binding
 classifier with GNU owning strings.
 [ADR 0062](docs/adr/0062-utc-calendar.md) covers UTC dates and a fixed
-launch timestamp. The [portability roadmap](docs/roadmap.md#production-cross-porting)
+launch timestamp. [ADR 0063](docs/adr/0063-cxx-lifetimes.md) adds
+C++ static initialization and ordered cleanup.
+The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
 A metadata close and C callback release do not unload executable code.

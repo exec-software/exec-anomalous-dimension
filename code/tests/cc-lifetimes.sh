@@ -87,8 +87,27 @@ readelf -SW "$stage/local.o" > "$stage/sections"
 if grep -q '[.]init_array' "$stage/sections"; then exit 1; fi
 nm -u "$stage/local.o" > "$stage/undefined"
 grep -q ' U __cxa_guard_release$' "$stage/undefined"
+# The native entry can initialize a local static without requiring a
+# destructor service or running any application constructors at startup.
+./dimension c++ -std=c++23 "${strict[@]}" -c - -o "$stage/guard.o" <<'CPP'
+#include <cstdio>
+static int count;
+static int cached() {
+    static int value = 40 + ++count;
+    return value;
+}
+extern "C" int anomalous_main() {
+    int first = cached(), second = cached();
+    std::printf("native %d %d %d\n", first, second, count);
+    return first != 41 || second != 41 || count != 1;
+}
+CPP
+./dimension vessel-link --large -o "$stage/guard.elf" "$stage/guard.o"
+nm "$stage/guard.elf" > "$stage/symbols"
+grep -q ' T __cxa_guard_acquire$' "$stage/symbols"
+if grep -Eq ' (__cxa_atexit|__dimension_init_begin)$' "$stage/symbols"; then exit 1; fi
 approvals=()
-for file in "$app" "$stage/only.elf" "$stage/local.elf"; do
+for file in "$app" "$stage/only.elf" "$stage/local.elf" "$stage/guard.elf"; do
     nm -u "$file" > "$stage/undefined"
     test ! -s "$stage/undefined"
     approvals+=(--sha256 "$(sha256sum < "$file" | cut -c1-64)" "$file")
@@ -145,8 +164,10 @@ overflow, recursion = stage / 'overflow', stage / 'recursion'
 overflow.write_bytes(b'd')
 recursion.write_bytes(b'g')
 complete = (0, b'items 32 32\n')
-compare([only, local, '--input', overflow, local, local, '--input', recursion, local, local],
-        [(0, b'constructor 1\nconstructor 2\n'), complete, (70, b'C++ vessel destructor limit'), complete,
-         (70, b'C++ vessel recursive static initialization'), complete])
+guard = stage / 'guard.elf'
+native = (0, b'native 41 41 1\n')
+compare([guard, only, local, '--input', overflow, local, local, '--input', recursion, local, local, guard],
+        [native, (0, b'constructor 1\nconstructor 2\n'), complete, (70, b'C++ vessel destructor limit'), complete,
+         (70, b'C++ vessel recursive static initialization'), complete, native])
 print('Guard recursion and destructor overflow terminated only their own tasks.')
 PY

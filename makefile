@@ -108,6 +108,12 @@ endif
 ifneq ($(strip $(NIL_COMPILER_ROOT)),)
 cc-ports: cc-bindings
 endif
+cc-ports:
+	@help=$$("$${NILCC:-$$NIL_SDK/nilcc}" --help) || exit $$?; \
+	case "$$help" in *--static-lifetimes*) ./code/tests/cc-lifetimes.sh ;; esac
+.PHONY: cc-lifetimes
+cc-lifetimes:
+	./code/tests/cc-lifetimes.sh
 cc-streams:
 	./code/tests/cc-streams.sh
 cc-streams-guest: cc-streams

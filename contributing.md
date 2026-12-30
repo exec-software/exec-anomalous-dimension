@@ -118,6 +118,10 @@ git diff --check
 - `make cc-vector` tests the [GNU vector profile](docs/adr/0041-gnu-vector.md)
   with GNU 13 or 14 and the large-layout OS. It compares percentile reports
   and checks destruction, over-alignment and recovery from failed allocation.
+- `make cc-lifetimes` compares constructor and destructor order across
+  translation units with Linux. Use GNU 13 or 14, a NIL driver with
+  `--static-lifetimes` and the large layout. For offline checks, run
+  `./code/tests/cc-lifetimes.sh --link-only`. See [ADR 0063](docs/adr/0063-cxx-lifetimes.md).
 - `make cc-string` checks owning strings, storage reuse and recovery after
   three failures with GNU 13 or 14. Set `NIL_COMPILER_ROOT` to the
   [pinned compiler checkout](docs/integrations.md#build-the-nil-binding-classifier)
