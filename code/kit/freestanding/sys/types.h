@@ -7,5 +7,8 @@
 #include <stddef.h>
 
 typedef ptrdiff_t ssize_t;
+typedef long time_t;
+typedef long clock_t;
+typedef int clockid_t;
 
 #endif

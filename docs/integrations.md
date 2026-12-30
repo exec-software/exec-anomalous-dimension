@@ -505,6 +505,33 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Format a UTC timestamp
+
+The [UTC example](../code/examples/utc.cpp) reads a fixed launch timestamp
+with `std::timespec_get` and prints its calendar and ISO week dates. Use
+the compiler and loader prerequisites above.
+
+```sh
+mkdir -p build
+./dimension c++ --make --large --startup -Os code/examples/utc.cpp -o build/utc.elf
+digest=$(sha256sum < build/utc.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/utc.img --sha256 "$digest" build/utc.elf)
+./dimension vessel-launch --sha256 "$disk" build/utc.img \
+  --env ANOMALOUS_UTC=1609459200.123 build/utc.elf
+```
+
+Expect `2021-01-01T00:00:00.123000000Z 2020-W53-5`. Omit the environment
+entry to see `UTC unavailable` and status 1. The value is signed Unix
+seconds with up to nine fractional digits. For example, `-0.5` represents
+half a second before 1970. The host clock and environment are never
+inherited. Each read returns the same user-supplied sample for that launch.
+
+Calendar conversion and formatting work without a sample or `--startup`.
+Both `gmtime` and `localtime` use UTC. Without a sample, `time`,
+`timespec_get(TIME_UTC)` and `clock_gettime(CLOCK_REALTIME)` fail with
+`ENOSYS`. Monotonic and CPU clocks and clock resolution are unavailable.
+See [ADR 0062](adr/0062-utc-calendar.md) for the limits and tests.
+
 ## Supply a file to one launch
 
 The default link keeps the full 65,536 bytes for one raw input file.
