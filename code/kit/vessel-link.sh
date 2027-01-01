@@ -14,6 +14,7 @@ startup=()
 writable=()
 pattern=
 arena=()
+heap=()
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -42,6 +43,9 @@ while (( $# )); do
         --compact-headers)
             (( ! ${#headers[@]} )) || fail 'duplicate --compact-headers'
             headers=(--defsym anomalous_ny_compact_headers=1) ;;
+        --heap-usage)
+            (( ! ${#heap[@]} )) || fail 'duplicate --heap-usage'
+            heap=("$input") ;;
         --arena-usage)
             (( ! ${#arena[@]} )) || fail 'duplicate --arena-usage'
             arena=("$input") ;;
@@ -258,7 +262,7 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${arena[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${arena[@]}" "${heap[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # LLVM caches two frame-table pointers in initialized task state.
 # Include only the runtime sections retained by the library link.
 if (( ${#exceptions[@]} )); then
@@ -273,6 +277,9 @@ flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "
 # A loader that knows only version 1 must reject these executables.
 if [[ $version == 2 ]]; then
     flags+=("--defsym=anomalous_ny_vessel_${profile}=2")
+fi
+if (( ${#heap[@]} )) && grep -Eq '^(__wrap_anomalous_main|__dimension_heap_usage)$' "$work/defined"; then
+    fail 'application defines a reserved heap measurement function'
 fi
 if (( ${#arena[@]} )) && grep -Eq '^(__wrap_anomalous_main|nyrt_heap_used)$' "$work/defined"; then
     fail 'application defines a reserved arena measurement function'

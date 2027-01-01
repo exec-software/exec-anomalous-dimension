@@ -103,8 +103,36 @@ int at_quick_exit(void (*handler)(void)) {
     return add(&quick, handler);
 }
 
-#ifdef ANOMALOUS_ARENA_USAGE
+#if defined(ANOMALOUS_HEAP_USAGE) || defined(ANOMALOUS_ARENA_USAGE)
 #include <anomalous.rite/vessel.h>
+#include <stdint.h>
+#endif
+
+#ifdef ANOMALOUS_HEAP_USAGE
+extern void __dimension_heap_usage(uint32_t *live, uint32_t *peak);
+
+static void put_count(char *digits, uint32_t bytes) {
+    for (int i = 5; i >= 0; --i) {
+        digits[i] = (char)('0' + bytes % 10);
+        bytes /= 10;
+    }
+}
+
+static int report_heap(int status) {
+    uint32_t live, peak;
+    __dimension_heap_usage(&live, &peak);
+    char text[] = "heap live = 000000 bytes, peak = 000000 bytes\n";
+    put_count(text + sizeof "heap live = " - 1, live);
+    put_count(text + sizeof "heap live = 000000 bytes, peak = " - 1, peak);
+    if (anomalous_rite_console_write(text) != (int64_t)(sizeof text - 1))
+        return 125;
+    return status;
+}
+#else
+#define report_heap(status) (status)
+#endif
+
+#ifdef ANOMALOUS_ARENA_USAGE
 extern uint64_t nyrt_heap_used(void);
 
 /* Sample before Ny resets its cursor. Freed C blocks remain reserved for
@@ -138,13 +166,13 @@ int __wrap_anomalous_main(void) {
     destructor_count = 0;
 #endif
     if (__builtin_setjmp(entry))
-        return report_arena(result);
+        return report_arena(report_heap(result));
     int status = __real_anomalous_main();
     run_normal();
 #ifdef ANOMALOUS_WRITABLE
     status = __dimension_writeback(status);
 #endif
-    return report_arena(status);
+    return report_arena(report_heap(status));
 }
 
 void _Exit(int status) {
