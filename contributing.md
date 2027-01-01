@@ -85,7 +85,7 @@ git diff --check
   and [ADR 0046](docs/adr/0046-integer-atomics.md).
 - `make cc-arena` checks full arenas, padding reuse and moving resizes
   across live Ny allocations on all three layouts. See
-  [ADR 0077](docs/adr/0077-arena-search.md).
+  [ADR 0079](docs/adr/0079-arena-search.md).
 - `make cc-expanded` checks three memory layouts on one disk. It compares a
   16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
   and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).
@@ -116,7 +116,7 @@ git diff --check
   `make cc-nil-contracts` runs the two [upstream NIL C++ suites](docs/integrations.md#run-the-nil-compiler-contract-tests)
   with the expanded floating-point loader and exception support. Set
   `NIL_FRAMEWORK_ROOT` to the pinned framework checkout. Both checks
-  need GNU 13 or 14 headers. See [ADR 0079](docs/adr/0079-console-streams.md).
+  need GNU 13 or 14 headers. See [ADR 0081](docs/adr/0081-console-streams.md).
 - `make cc-checked` compares a GNU container caller and a bundled-header
   archive with Linux on the expanded x87/SSE2 console. It needs NIL with
   exception support and matching GNU 13 or 14 headers. See
@@ -207,7 +207,7 @@ git diff --check
   See [ADR 0060](docs/adr/0060-console-startup.md).
 - `make cc-writable cc-stdout-file` compares binary files, temporary
   streams and redirected stdout with Linux. Run each script with
-  `--link-only` for offline checks. See [ADR 0078](docs/adr/0078-writable-streams.md).
+  `--link-only` for offline checks. See [ADR 0080](docs/adr/0080-writable-streams.md).
 - `make cc-debug` checks Debug and RelWithDebInfo builds using the
   [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
   CMake, Ninja and GNU binutils.

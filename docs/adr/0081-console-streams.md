@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0079 · Run upstream C++ suites with the console output streams
+# 0081 · Run upstream C++ suites with the console output streams
 
 Accepted on 2027-01-01. Extends [standard streams](0035-standard-streams.md)
 and [GNU strings](0061-gnu-strings.md).
