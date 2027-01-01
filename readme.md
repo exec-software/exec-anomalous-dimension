@@ -492,6 +492,8 @@ normal launch and system-wide settings service remain in development.
 The palette finds `place.example.studio.preview`. The [Reactor host API](code/anomalous.reactor/readme.md)
 checks the current desk before it places cards. The optional Lambda
 adapter can add a whole view while keeping the desk's existing cards.
+The [hosted workbench strip](code/anomalous.reactor/readme.md#select-a-workbench)
+selects a project or a child view with its own UNIBAR context.
 The [native guest check](docs/integrations.md#native-uniscreen-controls)
 covers search and shortcuts for built-in instruments.
 
