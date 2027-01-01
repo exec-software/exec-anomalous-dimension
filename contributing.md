@@ -85,7 +85,7 @@ git diff --check
   and [ADR 0046](docs/adr/0046-integer-atomics.md).
 - `make cc-arena` checks full arenas, padding reuse and moving resizes
   across live Ny allocations on all three layouts. See
-  [ADR 0077](docs/adr/0077-arena-search.md).
+  [ADR 0079](docs/adr/0079-arena-search.md).
 - `make cc-expanded` checks three memory layouts on one disk. It compares a
   16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
   and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).

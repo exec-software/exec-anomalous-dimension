@@ -291,7 +291,7 @@ Run `make cc-arena` to exercise the same C allocator workload with
 4 KiB, 16 KiB and 256 KiB of storage. Each boot starts three tasks on
 one layout. They refill a full arena one slot at a time, reclaim
 alignment padding and move a C allocation across live Ny storage.
-[ADR 0077](adr/0077-arena-search.md) describes the search cost and the
+[ADR 0079](adr/0079-arena-search.md) describes the search cost and the
 limits of the measurement.
 
 For a larger example, export `HAG_ROOT` as described in the
