@@ -96,3 +96,15 @@ Bindings do not launch a module, satisfy its port requirements, grant its
 declared capabilities or spend an unrelated action approval. Host code that
 can access the objects can also modify their fields. Do not load untrusted
 code into the host. See [the decision record](../../docs/adr/0006-application-properties.md).
+
+## Present the current card's settings
+
+Call `resolve_card_settings(binding, generation, source, subject, now)` on
+the trusted host with the same arguments as a read. The returned plan
+identifies the current instance and its declared action. It contains no
+value or handle. Use the existing property binding for reads and writes
+throughout inline, overlay and Uniscreen navigation. Check the active
+surface and obtain independent approval for the verb before dispatch.
+A changed caller or expired binding fails as it would on a read. See the
+[Ny example and tests](../tests/card_settings.ny) and
+[ADR 0095](../../docs/adr/0095-card-settings.md).

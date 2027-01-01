@@ -1,0 +1,48 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "example.keyboard"
+  title is "Keyboard"
+  by is "Example"
+  description is "Manage keyboard shortcuts."
+  version is "1.0.0"
+  modules is an array
+    item is an object
+      id is "example.keyboard.shortcuts"
+      kind is "card"
+      repeatable is false
+      discovery is an object
+        title is "Shortcuts"
+        description is "Browse keyboard shortcuts."
+        keywords is an array
+          item is "bindings"
+        end array
+      end object
+      settings is an object
+        title is "Keyboard preferences"
+        route is "inline"
+        action is "preferences"
+      end object
+      properties is an object
+        layout is an object
+          type is "string"
+          description is "Selected keyboard layout."
+        end object
+      end object
+      requires is an object
+        capabilities is an array
+          item is "keyboard.read"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "preferences"
+          description is "Show layout options."
+          requires is an array
+            item is "layout.read"
+          end array
+        end object
+      end array
+    end object
+  end array
+end object

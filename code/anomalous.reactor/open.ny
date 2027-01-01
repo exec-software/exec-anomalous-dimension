@@ -212,8 +212,10 @@ fn project(app: Value, edition: reactor_package, names: array<text>) -> registra
         if word(block, "kind") == "card" then
             let key = word(block, "id")
             let info = field(block, "discovery")
-            let terms = "add atom " + key + " " + word(info, "category") +
+            let mut terms = "add atom " + key + " " + word(info, "category") +
                 keywords(info, "keywords") + " " + word(info, "description")
+            let panel = field(block, "settings")
+            if kind(panel).unwrap_or("") == "object" then terms = terms + " " + word(panel, "title") end if
             rows.push(choice("place." + key, "Place " + word(info, "title"), title, terms, "", "", [key]))
         end if
     end for

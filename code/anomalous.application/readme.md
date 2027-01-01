@@ -143,3 +143,42 @@ These operations produce data for a host. They do not install an image,
 render a live card, create a bond, prove caller identity or grant permission.
 The [decision record](../../docs/adr/0002-application-packages.md) lists
 the remaining production requirements.
+
+## Card settings and repeated launches
+
+Try `./dimension reactor code/examples/card-settings.nildata "keyboard preferences"`.
+The [Keyboard sample](../examples/card-settings.nildata) declares this
+optional field on a card.
+
+```text
+settings is an object
+  title is "Keyboard preferences"
+  route is "inline"
+  action is "preferences"
+end object
+```
+
+Use `inline` to swap the card's content, `overlay` for a layer above it or
+`uniscreen` for the host's separate settings surface. Retain the live card
+and restore its content and focus on return. The action must be a local
+verb with no required arguments. The [Matrix example](../examples/card-settings.matrix)
+calls `plan_card_settings(application, module_id, context_id, instance_id)`.
+The result carries the title, route, package version and full `action`
+invocation. Check its requirements and authorize it separately. When a
+property is already bound, use [resolve_card_settings](../anomalous.properties/readme.md)
+for a fresh host check.
+
+For an ordinary launch use `plan_card_launch(application, module_id, context_id,
+current_id, fresh_id, alternate)`. Supply the current instance for this
+package edition, module and context, or an empty ID if absent. Supply a fresh
+ID for a start. The result contains an owner and a disposition.
+
+- `focus` selects a live card with explicit `repeatable is false`.
+- `start` proposes the first instance or an ordinary repeatable launch.
+  Omitted repeatability imposes no single-instance preference.
+- `alternate` proposes a separate instance when a live card exists and
+  the host has explicitly authorized an alternate launch.
+
+Only the host may supply the alternate decision or authoritative instance
+IDs. Validate live ownership and reserve IDs under the host's launch lock.
+These plans neither admit nor launch an app. See [ADR 0095](../../docs/adr/0095-card-settings.md).

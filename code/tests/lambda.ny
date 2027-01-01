@@ -118,6 +118,8 @@ fn check_package_drop(source: text)
 end fn
 
 fn main() -> i32
+    let keyboard = open_lambda(read_text("code/examples/card-settings.nildata").unwrap()).unwrap()
+    require(vec_length(search(keyboard.catalogue, keyboard.names, "preferences")) == 1, "settings search")
     if arg_count() == 2 then
         check_consumers(read_text(arg(0)).unwrap(), read_text(arg(1)).unwrap())
     else

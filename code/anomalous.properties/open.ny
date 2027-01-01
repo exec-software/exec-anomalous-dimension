@@ -98,6 +98,20 @@ fn current(binding: property_binding, generation: text, source: text,
     return true
 end fn
 
+# Recheck the existing session and scoped property. No new property access,
+# data, settings handle, or live verb approval is returned by this operation.
+pub fn resolve_card_settings(binding: property_binding, generation: text, source: text,
+                             subject: admission_subject, now: i64) -> Result<card_settings_plan, text>
+    if not current(binding, generation, source, subject, now) then return Result.Error("denied") end if
+    let slot = acquire(binding)
+    let available = settings_current(slot)
+    close_settings(slot)
+    if not available then return Result.Error("denied") end if
+    let app = open_application(binding.source)
+    if app.is_error() then return Result.Error("denied") end if
+    return plan_card_settings(app.unwrap(), binding.scope.module_id, binding.scope.context_id, subject.instance_id)
+end fn
+
 fn withheld(status: text) -> setting_result
     let empty = setting_value { kind: "", content: "", quantity: 0, enabled: false }
     return setting_result { status: status, version: 0, label: "", setting: empty }
