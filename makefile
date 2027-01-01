@@ -11,6 +11,11 @@ check: kit languages document applications admission cleanup covenant network ha
 
 kit:
 	./code/tests/kit.sh
+.PHONY: folder folder-linux
+folder:
+	./code/anomalous.folder/tests/contract.sh
+folder-linux:
+	./code/anomalous.folder/tests/linux.sh
 html-profile-consumer:
 	./code/anomalous.html.profile/tests/consumer.sh
 html-profile: html-profile-consumer

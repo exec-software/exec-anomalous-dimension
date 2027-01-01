@@ -108,6 +108,8 @@ trap 'rm -rf -- "$stage"' EXIT
         docs/adr/0092-atom-presentation.md code/examples/presentation.ny code/tests/presentation.sh \
         code/anomalous.presentation/tests/presentation.{ny,matrix} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
+        docs/adr/0098-window-folder-picker.md code/anomalous.folder/{readme.md,dimension.nildata,open.ny} \
+        code/anomalous.folder/tests/{contract.sh,folder.ny,folder.matrix,linux.ny,linux.sh,linux.py} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
         code/anomalous.html.profile/tests/{consumer.ny,consumer.matrix,consumer.sh,browser.ny,browser.sh,loopback.py} \
         code/anomalous.html/{readme.md,dimension.nildata,open.ny,sources.sh} \

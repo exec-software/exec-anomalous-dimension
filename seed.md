@@ -89,6 +89,10 @@ application host has been qualified.
   `remove_desk`, menu invalidation and free placement on a host field.
   [ADR 0018](docs/adr/0018-desk-reordering.md) defines `move_desk` and
   the final index for a tab drop. The host retains dispatch authority.
+- [`anomalous.folder`](code/anomalous.folder/readme.md) is an optional
+  window-owned folder picker for hosted Ny and Matrix clients.
+  [ADR 0098](docs/adr/0098-window-folder-picker.md) covers the request
+  lifecycle. A selection alone cannot authorize filesystem access.
 - `anomalous.html` is an optional Linux source preview. [ADR 0010](docs/adr/0010-explicit-web-navigation.md)
   covers explicit HTTP and HTTPS navigation for Photon. Embedded applications
   retain the choice to ignore all navigation requests. [ADR 0011](docs/adr/0011-hosted-html-consumers.md)

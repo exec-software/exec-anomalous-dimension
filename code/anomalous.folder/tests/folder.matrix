@@ -1,0 +1,31 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.folder-matrix
+read nil.std.core
+read everything from nil.std.ui
+read nil.std.testing
+read everything from anomalous.folder
+
+main returns number begin paragraph
+    value parent is build nil.std.ui.Window with handle being 11
+    value dialog is build nil.std.ui.Widget with handle being 27
+    value invalid is build nil.std.ui.Window with handle being 0
+    value refused is request-folder with invalid, "Open notebook"
+    expect refused.is-error with nothing
+    value pending is build folder-request with surface being parent, dialog being dialog,
+        pending being yes, cancelling being no
+    value notification is build nil.std.ui.Event with kind being EventKind.DialogFinished,
+        window being parent, target being (Option.Some holding dialog),
+        content being "/notes/Friday ideas", checked being yes, position being 0
+    value reply is require-ok of folder-result, text with
+        (finish-folder with pending, notification), "matching directory"
+    expect reply.status equals "selected"
+    expect reply.path equals "/notes/Friday ideas"
+    value replay is finish-folder with pending, notification
+    expect replay.is-error with nothing
+    value cancelled is cancel-folder with pending
+    expect cancelled.is-error with nothing
+    say "Matrix folder result checks passed"
+    give 0
+end paragraph

@@ -255,6 +255,23 @@ done
 # An explicit request opts into the separate Linux source preview. Keep
 # it out of default list/check and never discover packages by directory.
 extra_includes=()
+if [[ -v direct[anomalous.folder] ]]; then
+    versions[anomalous.folder]=v1-rc.1
+    profiles[anomalous.folder]=hosted
+    if [[ $command == build && $output == *.o ]]; then
+        fail "anomalous.folder requires the hosted NIL runtime"
+    fi
+    # Metadata is available on older SDKs. Check the public UI book only
+    # for an explicit source request. Normal hosted analysis still checks
+    # the signature and all imports before a build or stage can publish.
+    if [[ $command == build || $command == stage ]]; then
+        ui_book=$sdk/nilstd/ui/package.matrix
+        if [[ ! -f $ui_book ]] || ! LC_ALL=C grep -Eq \
+            '^[[:blank:]]*public[[:blank:]]+choose-folder[[:blank:]]+receives([[:space:]]|$)' "$ui_book"; then
+            fail "anomalous.folder requires public nil.std.ui.choose_folder in the hosted NIL SDK"
+        fi
+    fi
+fi
 if [[ -v direct[anomalous.html.profile] ]]; then
     versions[anomalous.html.profile]=v1-rc.1
     profiles[anomalous.html.profile]=hosted
