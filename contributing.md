@@ -107,6 +107,9 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-heap-model` checks [live and peak allocation counts](docs/adr/0091-heap-usage.md)
+  after 49,152 operations on Linux against the actual freestanding allocator.
+  `make cc-heap-usage` adds guest runs with a static-lifetime driver.
 - `make cc-arena-usage` checks the [arena report](docs/integrations.md#measure-arena-reservations)
   across the three layouts, exit paths and the console record limit.
 - `make cc-stack-usage` observes known writes across all three layouts,

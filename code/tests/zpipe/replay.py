@@ -11,7 +11,7 @@ import sys
 import zlib
 
 
-def replay(stage, pin):
+def replay(stage, pin, *, heap_usage=False):
     rng = random.Random(2027)
     # Cross multiple 16 KiB zpipe buffers on both input and output. Leave
     # room for the launch envelope when the uncompressed data goes in.
@@ -52,12 +52,29 @@ def replay(stage, pin):
             raise SystemExit(f'{name} expected {code}, got {proc.returncode} {proc.stderr!r}')
         rows = map(json.loads, trace.read_bytes().splitlines())
         codes = [row['code'] for row in rows if row['event'] == 'kernel.console_vessel.exited']
-        report = re.fullmatch(re.escape(diagnostic) + rb'arena reserved = ([0-9]{6}) bytes\n', proc.stdout)
-        if codes != [code] or not report or not 0 < int(report[1]) <= 262144:
+        pattern = re.escape(diagnostic)
+        if heap_usage:
+            pattern += rb'heap live = 000000 bytes, peak = (?P<peak>[0-9]{6}) bytes\n'
+        pattern += rb'arena reserved = (?P<reserved>[0-9]{6}) bytes\n'
+        report = re.fullmatch(pattern, proc.stdout)
+        if codes != [code] or not report or not 0 < int(report['reserved']) <= 262144:
             raise SystemExit(f'{name} unexpected task status or output {codes} {proc.stdout!r}')
+        reserved = int(report['reserved'])
+        usage = f'{reserved} reserved arena bytes'
+        if heap_usage:
+            # Pinned x86-64 zlib with MAX_MEM_LEVEL=7. Deflate holds state,
+            # window, previous links, hash heads and pending buffer together.
+            # Inflate holds state plus the 32 KiB window on every path here.
+            # Its final eight bytes of slot padding must not count as payload.
+            expected_peak = (5968 + 65536 + 65536 + 32768 + 32768
+                             if name == 'compress' else 7160 + 32768)
+            peak = int(report['peak'])
+            if not 0 < peak <= reserved or peak != expected_peak:
+                raise SystemExit(f'{name} expected peak {expected_peak}, got {proc.stdout!r}')
+            usage = f'0 live, {peak} peak and {usage}'
         if destination.read_bytes() != (previous if code else expected):
             raise SystemExit(f'{name} changed a failed destination or produced different bytes')
-        print(f'{name} passed with status {code} and {int(report[1])} reserved arena bytes.', flush=True)
+        print(f'{name} passed with status {code} and {usage}.', flush=True)
 
     source, result, restored = stage / 'raw', stage / 'compressed', stage / 'restored'
     source.write_bytes(raw)
@@ -74,4 +91,6 @@ def replay(stage, pin):
 
 
 if __name__ == '__main__':
-    replay(Path(sys.argv[1]), sys.argv[2])
+    if len(sys.argv) < 3 or sys.argv[3:] not in ([], ['--heap-usage']):
+        raise SystemExit('Usage: replay.py STAGE PIN [--heap-usage]')
+    replay(Path(sys.argv[1]), sys.argv[2], heap_usage=len(sys.argv) == 4)
