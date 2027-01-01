@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT -->
 # 0086 · Return a 64 KiB file separately from console text
 
 Accepted on 2027-01-01. Extends [writable streams](0080-writable-streams.md)
-and uses [Anomalous ADR 0405](https://github.com/exec-software/exec-anomalous/pull/93).
+and uses [Anomalous ADR 0408](https://github.com/exec-software/exec-anomalous/pull/93).
 
 ## Problem
 
