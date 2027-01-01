@@ -873,6 +873,32 @@ A throw that escapes the program or a `noexcept` function terminates the
 task. See [ADR 0073](adr/0073-cxx-exceptions.md) for propagation boundaries,
 the emergency allocation reserve and verification steps.
 
+### Recover from container errors
+
+With GNU 13 or 14 headers and the [exception profile](#catch-c-exceptions),
+`at()` on an array, vector, string or string view can throw
+`std::out_of_range`. An excessive vector or string reservation can throw
+`std::length_error`. The [inventory caller](../code/tests/checked/main.cpp)
+catches individual errors after a [separate archive](../code/tests/checked/library.cpp)
+records and rethrows them. The archive only needs the bundled headers.
+
+```sh
+mkdir -p build
+./dimension c++ --exceptions --x87-sse2 -Os -c code/tests/checked/library.cpp -o build/stock.o
+ar rcs build/stock.a build/stock.o
+./dimension c++ --make --libstdc++ --exceptions --x87-sse2 --expanded -Os \
+  code/tests/checked/main.cpp build/stock.a -o build/checked.elf
+printf 'q0q9a1a9p2p9c2c9z1z9v-s-d0x1q2' > build/requests.bin
+make cc-checked
+```
+
+Launch the ELF with `--input build/requests.bin`. Each pair selects a
+field and index. For example, `q0` reads the first quantity, `q9` requests
+an invalid element, and `v-` asks the vector to reserve more than its
+maximum size. The final `q2` must still succeed.
+See [ADR 0074](adr/0074-checked-errors.md) for message ownership and
+the behavior of exception-disabled programs.
+
 ### Check the CPython built-in table
 
 Use x86-64 Linux with CPython 3 and the matching development headers and

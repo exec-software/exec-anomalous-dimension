@@ -1,0 +1,51 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_STDEXCEPT
+#define ANOMALOUS_FREESTANDING_STDEXCEPT
+#include <exception>
+
+#ifdef __cpp_exceptions
+namespace std {
+    // The two base classes share the same message implementation without
+    // introducing another catchable base into the standard hierarchy.
+    class __dimension_error_text {
+        struct storage;
+        storage *data;
+        void release() noexcept;
+    public:
+        explicit __dimension_error_text(const char *);
+        __dimension_error_text(const __dimension_error_text &) noexcept;
+        __dimension_error_text &operator=(const __dimension_error_text &) noexcept;
+        ~__dimension_error_text();
+        const char *text() const noexcept;
+    };
+
+    class logic_error : public exception {
+        __dimension_error_text message;
+    public:
+        explicit logic_error(const char *text) : message(text) {}
+        // Accept a GNU string without requiring its definition in the ABI library.
+        template<class S, class = decltype(static_cast<const S *>(nullptr)->c_str())>
+        explicit logic_error(const S &text) : logic_error(text.c_str()) {}
+        const char *what() const noexcept override;
+    };
+
+    class runtime_error : public exception {
+        __dimension_error_text message;
+    public:
+        explicit runtime_error(const char *text) : message(text) {}
+        template<class S, class = decltype(static_cast<const S *>(nullptr)->c_str())>
+        explicit runtime_error(const S &text) : runtime_error(text.c_str()) {}
+        const char *what() const noexcept override;
+    };
+
+    class domain_error : public logic_error { public: using logic_error::logic_error; };
+    class invalid_argument : public logic_error { public: using logic_error::logic_error; };
+    class length_error : public logic_error { public: using logic_error::logic_error; };
+    class out_of_range : public logic_error { public: using logic_error::logic_error; };
+    class range_error : public runtime_error { public: using runtime_error::runtime_error; };
+    class overflow_error : public runtime_error { public: using runtime_error::runtime_error; };
+    class underflow_error : public runtime_error { public: using runtime_error::runtime_error; };
+}
+#endif
+#endif

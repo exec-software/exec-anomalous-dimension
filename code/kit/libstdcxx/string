@@ -5,15 +5,23 @@
 #if (_GLIBCXX_RELEASE == 13 || _GLIBCXX_RELEASE == 14) && __cplusplus >= 201103L && !_GLIBCXX_HOSTED \
     && defined(__ANOMALOUS__) && _GLIBCXX_USE_CXX11_ABI && !defined(_GLIBCXX_DEBUG)
 #include <bits/dimension_allocator.h>
+#ifdef __cpp_exceptions
+#include <bits/cxxabi_forced.h>
+// GNU shrink_to_fit catches this ABI marker even in a single-threaded
+// program. Define its key function here so Clang emits the descriptor.
+inline __cxxabiv1::__forced_unwind::~__forced_unwind() noexcept = default;
+#endif
 #include <bits/stringfwd.h>
 #include <bits/char_traits.h>
 #include <bits/stl_function.h>
 #include <bits/refwrap.h>
 #include <bits/range_access.h>
 
+#ifndef __cpp_exceptions
 namespace std {
     [[noreturn]] inline void __throw_logic_error(const char*) { std::__terminate(); }
 }
+#endif
 // GNU 14 gates these features on the hosted profile. Its search
 // declarations are constexpr in C++20, so the definitions must agree.
 #if _GLIBCXX_RELEASE == 14

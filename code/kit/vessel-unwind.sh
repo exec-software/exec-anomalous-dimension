@@ -26,7 +26,7 @@ done
 "$driver" cc --unwind-tables "${opts[@]}" "${defs[@]}" \
     -c "$src/src/UnwindLevel1.c" -o "$work/UnwindLevel1.o"
 for source in "$abi"/src/{cxa_exception,cxa_exception_storage,cxa_personality,stdlib_exception}.cpp \
-              "$kit/freestanding/exceptions.cpp"; do
+              "$kit"/freestanding/{exceptions,stdexcept}.cpp; do
     name=${source##*/}
     "$driver" c++ --exceptions "${opts[@]}" -DNDEBUG -D_LIBCXXABI_HAS_NO_THREADS \
         -I "$src/include" -I "$abi/include" -I "$abi/src" -c "$source" -o "$work/${name%.cpp}.o"
