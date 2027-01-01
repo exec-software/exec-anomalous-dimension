@@ -108,6 +108,10 @@ application host has been qualified.
 - `anomalous.network` decodes one host-supplied device report, address
   exchange or ordered firewall observation. [ADR 0050](docs/adr/0050-network-observations.md)
   documents the three read permissions and the missing live channel.
+- [`anomalous.presentation`](code/anomalous.presentation/readme.md)
+  separates placement, paint and input for Atom controls. Run
+  `./dimension presentation` for a hosted example.
+  [ADR 0092](docs/adr/0092-atom-presentation.md) covers its limits.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and

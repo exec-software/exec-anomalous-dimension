@@ -87,6 +87,10 @@ text. Neither operation identifies a focused control. Physical input,
 display updates and semantic surfaces are still listed as specified.
 The [hosted desk](../code/anomalous.desk/readme.md) can inspect shape
 metadata and look up shortcuts. It cannot authenticate an input event.
+The [hosted Atom contract](../code/anomalous.presentation/readme.md)
+can check hit regions, order focusable controls and resolve a control
+against a supplied mount generation and revision. The presenter still
+needs to bind those values to live input and a visible frame.
 
 Uniscreen already [draws clipped rows](https://github.com/exec-software/exec-anomalous/blob/e3b0e64b6f4c682c688a007e9667862237d03198/docs/adr/0245-render-lambda-in-bounded-rows.md)
 and [tracks enabled controls during paint](https://github.com/exec-software/exec-anomalous/blob/e3b0e64b6f4c682c688a007e9667862237d03198/docs/adr/0249-explore-the-painted-unibar.md).

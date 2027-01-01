@@ -103,6 +103,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         docs/adr/0094-hardware-observations.md code/examples/hardware.nildata code/anomalous.hardware/tests/{hardware.ny,hardware.matrix,installed.ny,hardware.jsonl,contract.sh} \
         code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
+        docs/adr/0092-atom-presentation.md code/examples/presentation.ny code/tests/presentation.sh \
+        code/anomalous.presentation/tests/presentation.{ny,matrix} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
         code/anomalous.html.profile/tests/{consumer.ny,consumer.matrix,consumer.sh,browser.ny,browser.sh,loopback.py} \

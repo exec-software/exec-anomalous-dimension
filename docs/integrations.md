@@ -1474,6 +1474,28 @@ make cleanup
 See [the host sequence](../code/anomalous.cleanup/readme.md) for the
 approval boundary and the provider's responsibilities.
 
+## Atom presentation
+
+Run the [hosted example](../code/examples/presentation.ny) or stage the
+[contract](../code/anomalous.presentation/readme.md) for a Ny or Matrix
+client. Choose an unused path for the include directory.
+
+```sh
+./dimension presentation
+./dimension show anomalous.presentation
+./dimension reach anomalous.presentation resolve_control
+./dimension stage build/atom-include anomalous.presentation
+make presentation
+DIMENSION_PRESENTATION_NATIVE=1 make presentation
+```
+
+The example prints `Atom presentation ready.` after checking the sample
+controls. The last command requires a Linux LLVM SDK with `nilassembler`
+and `nillinker`. It compares the two staged clients with the strict VM.
+The [presentation decision](adr/0092-atom-presentation.md) describes
+the host's role. This API does not grant input, draw a surface or execute
+the selected command.
+
 ## Lambda, desk and profiles
 
 - `make lambda` checks the projected manifest and Reactor search against

@@ -317,6 +317,11 @@ git diff --check
   network and firewall reports. Set `DIMENSION_NETWORK_NATIVE=1` for a
   native comparison or `DIMENSION_NETWORK_IMAGE` to boot a trusted
   [ordinary Anomalous image](code/anomalous.network/readme.md#verify).
+- `make presentation` runs the [Atom example](code/examples/presentation.ny)
+  and checks staged Ny and Matrix consumers in the strict VM. Set
+  `DIMENSION_PRESENTATION_NATIVE=1` with a Linux LLVM SDK to compare
+  native output. `make verify-package` compares the shipped presentation
+  sources with the checkout and repeats the checks in the extracted kit.
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make photon-placement`, `make fission-placement` and `make oculus-reactor`.

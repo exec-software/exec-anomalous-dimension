@@ -34,6 +34,12 @@ diff -u "$work/expected" "$work/rite.json"
 for name in hardware_read_issue hardware_read_consume; do
     [[ $(./dimension reach anomalous.hardware "$name") == proven ]]
 done
+[[ $(./dimension reach anomalous.presentation resolve_control) == proven ]]
+./dimension json anomalous.presentation | jq -e '
+    .opens == ["presentation"] and (.languages | sort) == ["matrix", "ny"] and
+    .interop == [] and .reach.specified == [] and
+    (.reach.proven | sort) == ["focus_order", "hit_test", "inspect_surface", "resolve_control", "shape_span"]
+' >/dev/null
 for name in network_device_read network_address_read firewall_policy_read network_read_issue network_read_consume; do
     [[ $(./dimension reach anomalous.network "$name") == proven ]]
 done
@@ -184,6 +190,10 @@ expect_error unknown ./dimension reach anomalous.editor write_file
 expect_error 'requires the hosted' ./dimension build code/examples/editor.matrix "$work/editor.o" anomalous.editor
 [[ ! -e $work/editor.o ]]
 expect_error unknown ./dimension reach anomalous.network firewall_write
+expect_error unknown ./dimension reach anomalous.presentation program_display
+expect_error 'requires the hosted' ./dimension build code/examples/presentation.ny "$work/presentation.o" anomalous.presentation
+expect_error 'Usage: dimension' ./dimension presentation unexpected
+[[ ! -e $work/presentation.o ]]
 expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/network.o" anomalous.network
 [[ ! -e $work/network.o ]]
 expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$work/rejected.o" --reflect

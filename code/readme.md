@@ -25,6 +25,10 @@ the manifest. On that SDK, `check` reports that it skips editor reflection,
 and `stage` and `build` refuse the editor because verified rooted I/O is
 unavailable. See [ADR 0093](../docs/adr/0093-hosted-editor-documents.md).
 
+[Atom presentation](anomalous.presentation/readme.md) stages independently.
+It needs only the hosted NIL standard library. Run `./dimension presentation`
+to check the [example](examples/presentation.ny) without a display.
+
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's
 source path must match the requested unit. NIL still checks imports.
