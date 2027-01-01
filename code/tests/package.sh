@@ -40,6 +40,12 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0073-cxx-exceptions.md code/tests/cc-exceptions{,-link}.sh code/tests/exceptions/{bridge.c,library.cpp,main.cpp,probe.h} \
+        code/kit/{vessel-unwind.sh,freestanding/exceptions.cpp,unwind/{__thread/support.h,include/atomic_support.h,inttypes.h}} \
+        code/kit/llvm/libcxxabi/src/{cxa_exception.cpp,cxa_exception.h,cxa_exception_storage.cpp,cxa_personality.cpp,cxa_handlers.h,fallback_malloc.h,stdlib_exception.cpp} \
+        code/kit/llvm/libunwind/include/{__libunwind_config.h,libunwind.h,mach-o/compact_unwind_encoding.h,unwind.h,unwind_itanium.h} \
+        code/kit/llvm/libunwind/src/{AddressSpace.hpp,CompactUnwinder.hpp,DwarfInstructions.hpp,DwarfParser.hpp,EHHeaderParser.hpp,RWMutex.hpp,Registers.hpp,Unwind-EHABI.h,UnwindCursor.hpp} \
+        code/kit/llvm/libunwind/src/{UnwindLevel1.c,UnwindRegistersRestore.S,UnwindRegistersSave.S,assembly.h,config.h,dwarf2.h,libunwind.cpp,libunwind_ext.h,shadow_stack_unwind.h} \
         docs/adr/0072-cxx-rtti.md code/kit/{rtti.h,cxx/exception,cxx/typeinfo,libstdcxx/typeinfo,freestanding/rtti.cpp} \
         code/kit/llvm/SHA256SUMS code/kit/llvm/libcxxabi/{include/{cxxabi.h,__cxxabi_config.h},src/{private_typeinfo.cpp,private_typeinfo.h,stdlib_typeinfo.cpp,abort_message.h}} \
         code/tests/cc-rtti.sh code/tests/rtti/{types.hpp,main.cpp,library.cpp} \

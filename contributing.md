@@ -104,6 +104,12 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-exceptions-link` checks Make and CMake with and without unwind
+  support, including invalid links and preservation of earlier executables.
+  `make cc-exceptions` adds a C bridge, static archive, catches, rethrows,
+  cleanup and task failure on the expanded x87/SSE2 console.
+  Set `ANOMALOUS_TEST_EXCEPTIONS=1` for the same checks in `make cc-ports`.
+  See [ADR 0073](docs/adr/0073-cxx-exceptions.md).
 - `make cc-rtti` compares C++ runtime type checks with Linux and runs two
   failure cases on the expanded console. It needs NIL with `--rtti`, CMake
   and Ninja. Set `ANOMALOUS_TEST_GXX=1` to compare GNU and bundled headers

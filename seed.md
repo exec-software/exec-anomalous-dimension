@@ -209,6 +209,8 @@ numeric objects to a target-compiled C reader on Linux and compares raw
 records in the guest.
 [ADR 0072](docs/adr/0072-cxx-rtti.md) uses LLVM libc++abi for C++ type
 information and dynamic casts across archives.
+[ADR 0073](docs/adr/0073-cxx-exceptions.md) uses LLVM libunwind and
+libc++abi to unwind through C and C++ frames and run destructors.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
