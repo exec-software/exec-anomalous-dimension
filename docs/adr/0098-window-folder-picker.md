@@ -42,7 +42,7 @@ compilation refuses the missing dependency.
 
 ## NIL dependency
 
-The [tested NIL revision](https://github.com/exec-software/exec-nilf/commit/49ee95ae68fd5e7e479a6d8ea8c45f6b24185c2e)
+The [initial NIL revision](https://github.com/exec-software/exec-nilf/commit/49ee95ae68fd5e7e479a6d8ea8c45f6b24185c2e)
 pairs compiler and runtime `c3e2742d` with standard library `12a88837`.
 An earlier UI build could report a selected path with its acceptance flag
 clear, and an immediate dismissal after two earlier file choosers could
@@ -51,6 +51,13 @@ captures acceptance before moving the path and schedules presentation on
 the next GTK dispatch. Dismissal cancels any queued presentation. The
 Linux fixture keeps the immediate dismissal case with no delay.
 
+The [paired editor SDK](https://github.com/exec-software/exec-nilf/commit/3fed55949064c092379cf12772c86057e7795b4c)
+pairs compiler `698a169a` and standard library `4423763a` on the editor's
+`49977115` base. The initial revision lacked native compilation of rooted
+directory checks. The paired SDK passed both routes with a mounted HTML
+view, directory selection, exclusive creation and reopening of UTF-8 text
+with CRLF. The picker remains independent of the editor.
+
 ## Verification
 
 Run `DIMENSION_FOLDER_NATIVE=1 make folder` for target and window mismatch,
@@ -58,6 +65,7 @@ missing target, non-dialog input, single consumption across aliases, invalid
 paths, Unicode, empty replies and cancellation races. Run `make folder-linux`
 for the real native chooser attached to the host of a mounted HTML control,
 with separate strict VM and native runs on an isolated virtual display.
-Verify the exact selected absolute directory, dismissal and continued
-usability of the mounted control. Repeat the ordinary kit checks with an
+Check the X11 transient parent, the exact absolute path with spaces and
+Unicode, immediate dismissal and withdrawal after native acceptance.
+Verify that the mounted control remains usable. Repeat the ordinary kit checks with an
 older SDK to confirm that unrelated consumers remain usable.

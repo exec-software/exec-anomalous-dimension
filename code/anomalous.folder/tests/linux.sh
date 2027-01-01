@@ -10,7 +10,7 @@ sdk=$(cd "${NIL_SDK:?Set NIL_SDK to a folder-capable Linux SDK with LLVM}" && pw
 export NIL_SDK=$sdk
 provider=${NILWEBVIEW_PROVIDER:?Set NILWEBVIEW_PROVIDER to the trusted GTK WebView provider}
 [[ $provider == /* && -f $provider ]] || { echo 'Expected an absolute provider path' >&2; exit 2; }
-for tool in Xvfb xvfb-run xauth xdotool xsel dbus-run-session python3; do
+for tool in Xvfb xvfb-run xauth xdotool xprop xsel dbus-run-session python3; do
     command -v "$tool" >/dev/null || { echo "Missing $tool for the Linux folder test" >&2; exit 2; }
 done
 # WebKit creates Unix sockets below XDG_RUNTIME_DIR, so keep this path short.

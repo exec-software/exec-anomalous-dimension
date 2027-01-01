@@ -51,14 +51,16 @@ filesystem probe. A path is a name that can change after selection.
 Run `./dimension reach anomalous.folder request_folder` to inspect the
 contract. Explicit staging or a hosted build needs a matching NIL SDK
 with the public `nil.std.ui.choose_folder` routine and a supporting runtime.
-The [Linux development pair](https://github.com/exec-software/exec-nilf/commit/49ee95ae68fd5e7e479a6d8ea8c45f6b24185c2e)
-includes the standard library and the GTK dialog lifetime fix.
+The [Linux development pair](https://github.com/exec-software/exec-nilf/commit/3fed55949064c092379cf12772c86057e7795b4c)
+includes the standard library, GTK dialog lifetime fix and native rooted
+directory operations used by the hosted editor. The earlier comparison
+build `49ee95ae` supports the picker and lacks the native editor operation.
 An older SDK can still build other dimensions. Rebuild the consumer with
 the matched runtime before using the new operation.
 
 Run `DIMENSION_FOLDER_NATIVE=1 make folder` for the staged Ny and Matrix
 event fixtures. Run `make folder-linux` for an isolated GTK and WebView
-exercise with Xvfb, xauth, xdotool, xsel, dbus-run-session and Python 3.
+exercise with Xvfb, xauth, xdotool, xprop, xsel, dbus-run-session and Python 3.
 Set `NIL_SDK`, `NILWEBVIEW_PROVIDER`, `NILWEBVIEW_SRC` and `NILWEB_SRC`
 as in the [HTML tests](../anomalous.html/readme.md). The latter test runs
 both the strict VM and native LLVM. See [ADR 0098](../../docs/adr/0098-window-folder-picker.md).

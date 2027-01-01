@@ -96,7 +96,18 @@ fn main() -> i32
     check(not dismissed.checked and dismissed.content == "", "GTK dismissal flag")
     let result = finish_folder(third, dismissed).unwrap()
     check(result.status == "cancelled" and result.path == "", "host dismissal event")
-    # The same WebKit child must still be usable after all three dialogs.
+    # GTK has closed this dialog. Withdraw interest before dispatching its
+    # already delivered reply. The failed dismissal must not reveal a path.
+    let late = request_folder(surface, "Dimension late folder").unwrap()
+    let pending = dialog_event(surface, view)
+    check(pending.checked and pending.content == expected and event_for(pending, late.dialog), "late reply")
+    let alias = late
+    check(cancel_folder(alias).is_error() and late.cancelling, "withdrawal after native completion")
+    check(cancel_folder(late).is_error(), "withdrawal replay")
+    let withheld = finish_folder(late, pending).unwrap()
+    check(withheld.status == "cancelled" and withheld.path == "", "disclosed withdrawn selection")
+    check(finish_folder(alias, pending).is_error(), "withdrawn result replay")
+    # The same WebKit child must still be usable after all four dialogs.
     load_note(view)
     check(close_html(view).unwrap() and nil.std.ui::close_window(surface).unwrap(), "release window")
     println("Mounted WebView and GTK folder checks passed")

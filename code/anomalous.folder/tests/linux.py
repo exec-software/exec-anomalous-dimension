@@ -1,6 +1,6 @@
 # Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Drive only the two named GTK dialogs on the server created by linux.sh."""
+"""Drive only the named GTK dialogs on the server created by linux.sh."""
 import os
 from pathlib import Path
 import re
@@ -41,6 +41,13 @@ def focus(app, title):
             continue
         if not found.isdecimal():
             raise RuntimeError(f"Expected one {title} dialog")
+        parent = xdo("search", "--onlyvisible", "--all", "--pid", str(app.pid),
+                     "--name", "^Dimension folder test$")
+        transient = subprocess.check_output(
+            ["xprop", "-id", found, "WM_TRANSIENT_FOR"], text=True, timeout=5)
+        target = re.search(r"0x[0-9a-fA-F]+", transient)
+        if not parent.isdecimal() or not target or int(target.group(), 16) != int(parent):
+            raise RuntimeError("Folder picker is not attached to the host window")
         xdo("windowfocus", "--sync", found)
         return found
     raise TimeoutError(f"No {title} dialog")
@@ -54,20 +61,21 @@ def send(window, *keys):
 
 def run():
     require_disposable_display()
-    folder = Path.home() / "Notes with spaces"
+    folder = Path.home() / "Notes with spaces — café"
     folder.mkdir(mode=0o700)
     app = subprocess.Popen([*sys.argv[1:], str(folder)], stdout=subprocess.PIPE, text=True)
     try:
         cancel = focus(app, "Dimension cancel folder")
         send(cancel, "key", "--clearmodifiers", "Escape")
-        select = focus(app, "Dimension select folder")
-        # Paste the whole absolute path on this private display. Typing
-        # slowly races GTK's automatic expansion of matching filenames.
-        subprocess.run(["xsel", "--clipboard", "--input"], input=str(folder), text=True, check=True, timeout=5)
-        send(select, "key", "--clearmodifiers", "--delay", "100", "ctrl+l", "ctrl+a", "ctrl+v")
-        # Let the GTK chooser finish matching the entered location.
-        time.sleep(0.5)
-        send(select, "key", "--clearmodifiers", "Return")
+        for title in ("Dimension select folder", "Dimension late folder"):
+            select = focus(app, title)
+            # Paste the whole absolute path on this private display. Typing
+            # slowly races GTK's automatic expansion of matching filenames.
+            subprocess.run(["xsel", "--clipboard", "--input"], input=str(folder), text=True, check=True, timeout=5)
+            send(select, "key", "--clearmodifiers", "--delay", "100", "ctrl+l", "ctrl+a", "ctrl+v")
+            # Let the GTK chooser finish matching the entered location.
+            time.sleep(0.5)
+            send(select, "key", "--clearmodifiers", "Return")
         output, _ = app.communicate(timeout=30)
         if app.returncode or output != "Mounted WebView and GTK folder checks passed\n":
             raise RuntimeError(f"Folder client exited with {app.returncode}, output {output!r}")
