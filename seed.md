@@ -135,6 +135,8 @@ application host has been qualified.
   `make darwin-main-guest` runs [a C program that returns from main](docs/adr/0058-darwin-main-guest.md)
   after a single successful write. `make darwin-writes-guest` checks
   [the same greeting in three calls](docs/adr/0059-darwin-writes-guest.md).
+  `make darwin-process-guest` checks [arguments and environment entries](docs/adr/0071-darwin-process-guest.md)
+  with two launch files and a single executable.
   Each guest test runs at 96 and 320 MiB with one thread per client.
 - `./dimension check` verifies manifests against compiler reflection.
   `make check` runs consumers. `make vessel` exercises the Ny wrappers

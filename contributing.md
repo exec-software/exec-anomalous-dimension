@@ -191,7 +191,7 @@ git diff --check
   negative control before booting the original executable. See
   [the integration guide](docs/integrations.md#compile-an-existing-c-application).
 - `make darwin` uses Clang and LLVM nm to check the freestanding C
-  declarations for all four x86-64 Darwin programs. Set `DARWIN_CALLER`
+  declarations for all five x86-64 Darwin programs. Set `DARWIN_CALLER`
   to the assembly caller object to compare its imports with the first client.
   Run `make darwin-guest` for the static executable and
   `make darwin-dynamic-guest` for the executable with one dylib.
@@ -201,8 +201,11 @@ git diff --check
   uses Python 3. Use `make darwin-main` to check the C entry and its
   single import, then `make darwin-main-guest` to verify a normal return
   from `main`. Use `make darwin-writes` and `make darwin-writes-guest`
-  for the variant that sends the same line in three calls. Run the guest
-  targets one at a time. All six need `ANOMALOUS_ROOT`, the Mach-O export
+  for the variant that sends the same line in three calls.
+  Use `make darwin-process` to inspect the argument and environment
+  example. Run `make darwin-process-guest` to launch that executable with
+  two input files and cross-check the logs. Run the guest targets one
+  at a time. All seven need `ANOMALOUS_ROOT`, the Mach-O export
   assembler and LLVM 18.
   See the [interop guide](code/interop/darwin/readme.md).
 - Setting `ANOMALOUS_ROOT` adds real host assembly linkage. Use a trusted

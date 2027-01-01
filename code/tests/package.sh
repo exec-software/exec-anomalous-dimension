@@ -77,6 +77,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/anomalous.html/tests/{browser.ny,browser.sh,consumer.ny,consumer.matrix,consumer.sh,contract.sh,loopback.py} \
         code/tests/hivemind.sh code/tests/hivemind/{main.ny,author.py,review.hvb} \
         code/interop/darwin/{open.h,reach.nildata,dynamic-reach.nildata,startup-reach.nildata,discovery-reach.nildata,main-reach.nildata,writes-reach.nildata,readme.md} code/tests/darwin.{c,sh} code/tests/darwin_{discovery,main,writes}.c \
+        docs/adr/0071-darwin-process-guest.md code/interop/darwin/process-reach.nildata \
+        code/tests/darwin_process{.c,.txt,_short.txt} \
         code/anomalous.rite/vessel.h
     while read -r unit pin profile extra || [[ -n $unit ]]; do
         [[ $unit =~ ^anomalous\.[a-z][a-z0-9_]*$ && -n $pin && ( -z $profile || $profile == hosted ) && -z $extra ]] || fail "invalid catalog"

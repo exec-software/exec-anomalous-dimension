@@ -10,7 +10,7 @@ names. Use the spelling in the first column in a C program.
 
 | C declaration | External symbol | Contract in the single guest thread |
 | --- | --- | --- |
-| `long write(int, const void *, unsigned long)` | `_write` | The original clients get −1 for descriptor −1, then write ten bytes to descriptor 1. The two `main` programs write 15 bytes to descriptor 1 in one call or three. Counts exclude the terminator. |
+| `long write(int, const void *, unsigned long)` | `_write` | The original clients get −1 for descriptor −1, then write ten bytes to descriptor 1. The three `main` programs write 15 bytes to descriptor 1 in one call or three. Counts exclude the terminator. |
 | `int *__error(void)` | `___error` | Each call returns the same pointer to a 32-bit integer. Its initial value is 0. The failed write sets it to 9 (`EBADF`). The successful retry leaves it at 9. |
 | `_Noreturn void _exit(int)` | `__exit` | The client or its entry code calls `_exit(0)` once. It never resumes. |
 
@@ -23,6 +23,9 @@ imports only `write` and returns to the runtime. Its
 [reach record](main-reach.nildata) covers that single call. The
 [three-write client](../../tests/darwin_writes.c) sends the same bytes
 in three calls and has [its own record](writes-reach.nildata).
+The [process example](../../tests/darwin_process.c) selects the write
+pattern from `argc`, `argv` and `envp`. Its [record](process-reach.nildata)
+pins both launch files to the same image.
 The evidence covers one thread and the tested buffers, descriptors and
 call order. The header grants no additional native
 [rite](../../anomalous.rite/readme.md) authority. General file descriptors,
@@ -31,10 +34,10 @@ library search and multithreaded errno storage remain open.
 ## Check the declarations
 
 Run `make darwin` from the kit root with Clang and LLVM nm. The test
-compiles four objects without system headers or an Apple SDK. It checks
+compiles five objects without system headers or an Apple SDK. It checks
 the `_darwin_consumer` entry and all imports of the
 [original](../../tests/darwin.c) and [second](../../tests/darwin_discovery.c)
-clients. Both returning programs must define `_main` and import only
+clients. All three returning programs must define `_main` and import only
 `_write`. The header rejects Linux x86-64 and Darwin arm64 targets. Use `CLANG` or `LLVM_NM` to select tools.
 To compare the import names with the older assembly caller, run
 
@@ -114,6 +117,52 @@ completed message may start again at offset zero. The program must end
 on a complete message and write at most 256 bytes in total.
 [ADR 0059](../../../docs/adr/0059-darwin-writes-guest.md) explains what
 the three-call example verifies.
+
+## Read arguments and environment entries
+
+The [process example](../../tests/darwin_process.c) defines
+`int main(int argc, char **argv, char **envp)`. It checks every string
+and the null pointers at the ends of both vectors. An unexpected value
+makes it return one before writing anything.
+
+| Launch file | Arguments, including `argv[0]` | Environment, in order | Bytes per write |
+| --- | --- | --- | --- |
+| [Full](../../tests/darwin_process.txt) | `"Hello"`, `"Hello, Darwin!"`, `""` | `NAME=Darwin`, `EMPTY=` | 7, 6, 2 |
+| [Short](../../tests/darwin_process_short.txt) | `"Darwin"` | None | 15 |
+
+Both paths write `Hello, Darwin!` and a newline from the same constant
+array. The calls distinguish the launch inputs even though the final
+line is the same. The full file includes an argument with a space,
+an empty argument and a variable with an empty value. The short file
+checks that `envp` points to an empty vector.
+
+Run `make darwin-process` to check the object. To exercise both paths,
+use the [guest environment](#boot-the-c-consumer) with an Anomalous
+checkout that supports `darwin-process-run`. From the kit root, run
+
+```sh
+make darwin-process-guest
+```
+
+The kit links the executable once. For each input it runs
+`./djinn run -- darwin-process-run PROGRAM INPUT` at 96 and 320 MiB
+and replays both logs with
+`./djinn run -- verify-darwin-process-log PROGRAM INPUT LOG`. The test
+checks the input digest, counts and length, each write and the final
+return through the runtime. It also requires replay to reject a swapped
+file and a same-size change to an environment value. The short run
+reuses the two external-client log paths after the full run finishes.
+
+Each file ends every line with LF. Use one to eight `arg=VALUE` lines
+followed by up to eight `env=NAME=VALUE` lines. The first argument must
+be nonempty. Names must be unique and start with a letter or underscore,
+followed by letters, digits or underscores. The 512-byte limit includes
+line endings. Use printable ASCII with literal spaces and omit shell
+quotes. The guest receives only the supplied entries. This example
+accepts exactly the two sets of values above.
+
+[ADR 0071](../../../docs/adr/0071-darwin-process-guest.md) records the
+scope of these checks.
 
 ## Boot the C consumer
 
