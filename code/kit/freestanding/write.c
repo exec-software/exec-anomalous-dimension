@@ -26,6 +26,10 @@ ssize_t write(int descriptor, const void *buffer, size_t count) {
         goto failed;
     if (!count)
         return 0;
+#ifdef ANOMALOUS_WRITABLE
+    if (descriptor == STDOUT_FILENO && stdout->storage)
+        return __dimension_store(stdout, buffer, count);
+#endif
     error = EMSGSIZE;
     if (count >= sizeof text)
         goto failed;

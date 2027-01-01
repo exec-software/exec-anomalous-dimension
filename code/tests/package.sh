@@ -40,8 +40,17 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0078-reactor-tree.md \
+        docs/adr/0077-reactor-toolbox.md \
         docs/adr/0076-incomplete-type-identity.md \
         docs/adr/0075-stack-usage.md code/kit/vessel-stack.S code/tests/cc-stack-usage.sh code/tests/stack-usage/probe.cpp \
+        docs/adr/0080-writable-streams.md code/kit/freestanding/writable.c \
+        code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
+        docs/adr/0079-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
+        docs/adr/0083-a2e-pattern.md code/tests/cc-a2e-pattern.sh code/tests/pattern/replay.py \
+        docs/adr/0082-gnu-deque.md code/kit/libstdcxx/deque code/tests/cc-deque.sh code/tests/collections/deque.cpp \
+        docs/adr/0081-console-streams.md code/kit/{cxx,libstdcxx}/{iosfwd,ostream,iostream} \
+        code/tests/cc-{ostream,nil-contracts}.sh code/tests/ostream/{main.cpp,helper.cpp,windows-return.patch} \
         docs/adr/0074-checked-errors.md code/kit/{cxx/stdexcept,libstdcxx/stdexcept,libstdcxx/bits/functexcept.h,freestanding/stdexcept.cpp} \
         code/tests/cc-checked.sh code/tests/checked/{requests.hpp,main.cpp,library.cpp} \
         docs/adr/0073-cxx-exceptions.md code/tests/cc-exceptions{,-link}.sh code/tests/exceptions/{bridge.c,library.cpp,main.cpp,probe.h} \
@@ -81,7 +90,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/hag/{standalone/alignment.patch,boot.sh,linux.S,platform.c,snapshot.c,capture.py,verify.py,vessel.patch} code/tests/{hag,hag-snapshot,hag-allocator,hag-standalone,hag-registry,hag-words}.sh \
         code/tests/console/{limits.c,transcript.py,loader.py,startup.py,input_rejections.py} code/tests/{backend,bootstrap,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-exit,cc-exit-headers,cc-exit-guest,cc-data,cc-data-guest,cc-assert,cc-python-table,cc-streams,cc-streams-guest,cc-input,cc-startup,cc-ndk,cc-make,cc-large,cc-expanded,cc-expanded-limits,cc-standards,cc-string-view,cc-vector,cc-gnu-projects,cc-sort,cc-sort-guest,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
-        docs/adr/0083-hardware-observations.md code/examples/hardware.nildata code/anomalous.hardware/tests/{hardware.ny,hardware.matrix,installed.ny,hardware.jsonl,contract.sh} \
+        docs/adr/0085-hardware-observations.md code/examples/hardware.nildata code/anomalous.hardware/tests/{hardware.ny,hardware.matrix,installed.ny,hardware.jsonl,contract.sh} \
         code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \

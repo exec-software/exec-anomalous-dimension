@@ -17,6 +17,7 @@ namespace std {
     using ::fgetc;
     using ::fgets;
     using ::fopen;
+    using ::tmpfile;
     using ::fprintf;
     using ::fputc;
     using ::fputs;

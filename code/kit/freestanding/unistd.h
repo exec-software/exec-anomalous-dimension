@@ -1,8 +1,9 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * A nonempty stdout or stderr write is one complete NUL-free UTF-8 console
- * record of at most 511 bytes. The input needs no terminator.
+ * Console writes are individual NUL-free UTF-8 records of at most 511
+ * bytes. With --stdout-file, descriptor 1 writes arbitrary bytes to the
+ * same bounded file as stdout. Neither path requires a terminator.
  */
 #ifndef ANOMALOUS_FREESTANDING_UNISTD_H
 #define ANOMALOUS_FREESTANDING_UNISTD_H

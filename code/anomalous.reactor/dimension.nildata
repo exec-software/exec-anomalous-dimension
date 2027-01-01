@@ -16,6 +16,9 @@ object
       item is "remove_application"
       item is "open_palette"
       item is "palette_commands"
+      item is "palette_toolbox"
+      item is "palette_tree"
+      item is "resolve_default"
       item is "resolve_placement"
       item is "close_palette"
     end array

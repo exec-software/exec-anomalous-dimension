@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0083 · Disclose one checked hardware observation at a time
+# 0085 · Disclose one checked hardware observation at a time
 
 Proposed for the hosted preview on 2027-01-01.
 

@@ -31,7 +31,11 @@ enum { stride = 16 };
 #define available ((slot_size)-1)
 static_assert(capacity < available && capacity % stride == 0);
 static unsigned char *region;
-static size_t limit;
+/* Both indices fit in the former 64-bit limit field on every layout. */
+static uint32_t limit;
+/* Every earlier slot is occupied. This bound can lag behind Ny's cursor,
+ * but must never skip a hole, even one too small for the last request. */
+static uint32_t first_candidate;
 /* First slot of a live C block holds its exact byte count. A zero below
  * the cursor belongs to Ny or continues a live C block. */
 static slot_size slots[capacity / stride];
@@ -40,12 +44,14 @@ void __wrap_nyrt_heap_init(void *base, uint64_t size) {
     __real_nyrt_heap_init(base, size);
     memset(slots, 0, sizeof slots);
     region = base;
+    first_candidate = 0;
     limit = base && (uintptr_t)base % stride == 0 && size <= capacity ? size / stride : 0;
 }
 
 void __wrap_nyrt_context_end(void) {
     __real_nyrt_context_end();
     memset(slots, 0, sizeof slots);
+    first_candidate = 0;
 }
 
 static size_t units(size_t bytes) {
@@ -65,6 +71,8 @@ static void *claim(size_t first, size_t size, size_t high) {
     slots[first] = (slot_size)size;
     for (size_t i = first + 1; i < end; ++i)
         slots[i] = 0;
+    if (first == first_candidate)
+        first_candidate = end;
     return region + first * stride;
 }
 
@@ -75,8 +83,10 @@ static void *reserve(size_t alignment, size_t size) {
         size = 1;
     const size_t high = units(nyrt_heap_used());
     size_t run = 0;
-    for (size_t i = 0; i < limit; ++i) {
+    for (size_t i = first_candidate; i < limit; ++i) {
         if (i < high && slots[i] != available) {
+            if (i == first_candidate)
+                ++first_candidate;
             run = 0;
             continue;
         }
@@ -114,13 +124,19 @@ static size_t block_size(void *pointer) {
     return size == available ? 0 : size;
 }
 
+static void release(size_t first, size_t end) {
+    if (first < end && first < first_candidate)
+        first_candidate = first;
+    for (size_t i = first; i < end; ++i)
+        slots[i] = available;
+}
+
 void free(void *pointer) {
     size_t bytes = block_size(pointer);
     if (!bytes)
         return;
     size_t first = ((uintptr_t)pointer - (uintptr_t)region) / stride;
-    for (size_t i = first; i < first + units(bytes); ++i)
-        slots[i] = available;
+    release(first, first + units(bytes));
 }
 
 void free_sized(void *pointer, size_t size) {
@@ -149,8 +165,7 @@ void *realloc(void *pointer, size_t size) {
     size_t end = first + units(size);
     if (end <= from) {
         slots[first] = (slot_size)size;
-        for (size_t i = end; i < from; ++i)
-            slots[i] = available;
+        release(end, from);
         return pointer;
     }
 

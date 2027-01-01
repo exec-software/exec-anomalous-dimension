@@ -252,6 +252,11 @@ uses a C++ entry point, a C routine that reads `TOLERANCE` with `getenv`
 and an exit handler that reports the result. Run `make cc-startup` to
 compare it with Linux.
 
+With `--expanded --startup --writable`, use `tmpfile()` for scratch space.
+[Save a binary result](docs/integrations.md#save-a-binary-result) of up to
+4,096 bytes using `--output NAME PATH` or `--stdout-file PATH`. A failed
+session leaves the previous result in place.
+
 The [UTC example](docs/integrations.md#format-a-utc-timestamp) uses the
 same startup environment to format a timestamp. Pass a fixed Unix time
 with `--env ANOMALOUS_UTC=1609459200.123`. The console has no live clock.
@@ -302,7 +307,8 @@ output. This path compiles its source without an Android runtime.
 | [C++ static lifetimes](docs/integrations.md#initialize-c-objects-before-main) | With a compatible NIL driver, globals run before `main`, local statics initialize on first use and up to 32 static destructors interleave with C exit handlers. Guards assume one thread. |
 | [Floating-point ABI](docs/adr/0065-x87-sse2.md) | Opt in to scalar float, double and extended-precision long double arithmetic, including `difftime`, square roots, rounding, classification, signs and extrema. [Numeric input](docs/adr/0068-floating-input.md) supports `strtod`, `strtof` and `atof`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
-| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
+| [C++ console output](docs/integrations.md#write-to-the-console-in-c) | C++17 and later support narrow text, decimal integers and flushing with `std::cout`, `std::cerr` and `std::clog`. The GNU profile also accepts strings and string views. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, [`std::deque`](docs/adr/0082-gnu-deque.md), `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 
 One console call can send up to 511 bytes of NUL-free UTF-8 to a
 host that has granted the console right. On failure, character, string
@@ -361,7 +367,9 @@ make cc-gnu
 
 The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-views)
 uses the same profile and the large layout. Run `make cc-string-view`
-with the matching OS checkout to test it. The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
+with the matching OS checkout to test it. The [A2E pattern adapter](docs/integrations.md#run-the-a2e-pattern-adapter)
+runs the original C++ application with GNU deque support and binary output.
+The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
 sorts up to 4,096 readings in a vector. Run `make cc-vector` to test it.
 
 For text that must survive a change to its input, use `<string>` with

@@ -287,6 +287,13 @@ hosted C and an independent Python calculation. It exercises a full
 64 KiB input, a 60 KiB stack buffer, 512 KiB of counters and the entire
 256 KiB arena. Allow 64 KiB of state for the expanded allocator table.
 
+Run `make cc-arena` to exercise the same C allocator workload with
+4 KiB, 16 KiB and 256 KiB of storage. Each boot starts three tasks on
+one layout. They refill a full arena one slot at a time, reclaim
+alignment padding and move a C allocation across live Ny storage.
+[ADR 0079](adr/0079-arena-search.md) describes the search cost and the
+limits of the measurement.
+
 For a larger example, export `HAG_ROOT` as described in the
 [HAG instructions](#compile-an-existing-c-application) and run
 `make cc-hag-words`. The [C++23 example](../code/tests/hag/words)
@@ -356,6 +363,78 @@ exits 1. A malformed record, unknown level or embedded NUL exits 2.
 With exceptions disabled, an out-of-range `at()` call terminates the
 task with status 70. Use `make cc-string-view` to check that failure
 and the next seven launches on one disk.
+
+## Write to the console in C++
+
+Include `<iostream>` in C++17 or later. Each nonempty insertion writes
+one console record. Use at most 15 records per task and at most 511
+bytes of NUL-free UTF-8 per record. An insertion can contain newlines.
+
+```cpp
+#include <iostream>
+
+int main() {
+    std::cout << "Complete rows " << 42 << std::endl;
+    return std::cout ? 0 : 1;
+}
+```
+
+This example uses three records. Use `std::cout` for output and
+`std::cerr` or `std::clog` for diagnostics. They share one unbuffered
+console. Check the stream after a write. A refused record sets the
+stream's failure state and suppresses later writes until `clear()`.
+The C stream has its own error indicator. Closing it also closes the
+underlying destination for C++.
+
+The default headers support characters, C strings, booleans, decimal
+integers, `put`, `write`, `flush`, `std::flush` and `std::endl`.
+With GNU 13 or 14, insert `std::string` and `std::string_view` directly.
+Use `<cstdio>` for input or floating-point formatting. Wide streams,
+locales, stream buffers and formatting flags are outside this profile.
+Run `make cc-ostream` to compare the two header sets across an archive.
+
+## Run the NIL compiler contract tests
+
+Use the [expanded floating-point console](#use-floating-point-arithmetic)
+with GNU 13 or 14 headers and a NIL SDK supporting `--exceptions`.
+Set `NIL_FRAMEWORK_ROOT` to the [NIL Framework checkout](https://github.com/exec-software/exec-nilf/tree/a44efb21a6e9c4ed119b4926e8534075062733cc)
+including its [nilcompiler source](https://github.com/exec-software/exec-nilf-compiler/tree/9f2fba732e5bf364f7e0d55122b07fcc47b58174).
+Then run `make cc-nil-contracts`.
+
+The [runner](../code/tests/cc-nil-contracts.sh) checks five source
+digests, builds both original tests on Linux and compares the reports
+and exit codes with six guest launches. The inline assembly parser
+runs all 351 checks unchanged. The Windows target test verifies ordinary
+COFF and bigobj headers. Its [only guest edit](../code/tests/ostream/windows-return.patch)
+adds the successful return that a hosted compiler supplies for `main`.
+Each suite runs once uninstrumented and twice with different stack
+fill bytes. The greater depth is a lower bound for those runs.
+See [ADR 0081](adr/0081-console-streams.md) for the scope of the comparison.
+
+## Run the A2E pattern adapter
+
+The [Linux A2E adapter](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/blob/a899f1f0e4ea65fed5324fd650f2f28a3923b63f/native/probe_pattern.cpp)
+accepts a single binary request. Four signed little-endian 64-bit words
+give the pattern length, input length, byte offset and full-match flag.
+The pattern and input follow and together occupy up to 1,024 bytes.
+A successful process writes a status word and any capture offset/length
+pairs. The longest reply in the test is 1,016 bytes.
+
+Set `A2E_ROOT` to the [A2E checkout](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/tree/a899f1f0e4ea65fed5324fd650f2f28a3923b63f)
+and `NIL_COMPILER_ROOT` to the [NIL compiler checkout](https://github.com/exec-software/exec-nilf-compiler/tree/2c30cc51d24512f23c487a613764e8f16df15182)
+with the single-use pattern engine and instruction preflight. Use the
+[expanded floating-point loader](#use-floating-point-arithmetic), a NIL
+SDK supporting `--exceptions`, GNU 13 or 14 headers and Linux `cc` and
+`c++` for the reference build.
+
+Run `make cc-a2e-pattern`. The [test](../code/tests/cc-a2e-pattern.sh)
+checks all nine source digests before invoking A2E's own search suite.
+It cross-compiles the original adapter and matcher with C++23. Only
+the guest matcher gets `-DNIL_PATTERN_NO_CACHE=1`. The Linux run checks
+the SDK API and the adapter's wire format. The guest must reproduce
+all 30 replies and the exit codes of nine rejected requests. Six more
+launches measure stack writes. See [ADR 0083](adr/0083-a2e-pattern.md)
+for the limits of this comparison.
 
 ## Build the NIL binding classifier
 
@@ -521,6 +600,55 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Save a binary result
+
+Use `--startup --expanded --writable` at the final link. A program can
+open four files at a time in addition to its standard streams. This
+includes private `tmpfile()` streams, each with up to 64 KiB of storage.
+A temporary file starts empty and disappears on close or task exit.
+
+The following example builds the [mixed C and C++ report](../code/tests/writable/main.c)
+and saves a binary file. The second boot receives a snapshot of that
+file, updates it and writes the new result to a different destination.
+
+```sh
+mkdir -p build
+./dimension cc --make --expanded --startup --writable --main report -Os \
+    code/tests/writable/main.c code/tests/writable/scratch.cpp -o build/report.elf
+approved=$(sha256sum < build/report.elf | cut -c1-64)
+pin=$(./dimension vessel-loader -o build/report.img --sha256 "$approved" build/report.elf)
+./dimension vessel-launch --sha256 "$pin" build/report.img \
+    --arg create --output report.bin build/first.bin build/report.elf
+./dimension vessel-launch --sha256 "$pin" build/report.img \
+    --arg update --file report.bin build/first.bin \
+    --output report.bin build/second.bin build/report.elf
+wc -c build/first.bin build/second.bin
+```
+
+Expect 372 and 4,096 bytes. The first `fopen` can create the granted
+name with `w` or `a`, including binary, update and exclusive-create
+modes where applicable. A matching `--file` provides an existing file.
+Other names remain read-only. The guest sees only the exact logical name.
+Host paths, including the destination, stay with the launcher.
+
+For a filter that already writes binary data to `stdout`, pass
+`--stdout-file PATH` in place of `--output NAME PATH`. This captures
+standard output including descriptor 1. Standard error stays on the
+text console. Each invocation accepts at most one output option, scoped
+to the following executable. The destination must be a regular file or
+a new name in an existing directory, separate from the inputs, disk,
+executables and transcript. Do not use symlinks.
+
+Both options can save up to 4,096 bytes. Check every write for failure.
+An oversized write fails with `ENOSPC` and leaves the file unchanged.
+A full result leaves two of the task's 15 records for other console
+writes, including any stack report. Avoid console records starting with
+`DMO1+` or `DMO1=` in the selected program. A saved transcript includes
+the encoded bytes. The host replaces the destination only after a
+verified session with all tasks exiting zero. Return from main or call
+`exit` to include normal shutdown callbacks. See
+[ADR 0080](adr/0080-writable-streams.md) for the protocol and failure cases.
+
 ## Use floating-point arithmetic
 
 Use a [NIL driver with floating-point support](https://github.com/exec-software/exec-nilf/pull/147)
@@ -662,7 +790,7 @@ Read the optional snapshot with `getchar()`, `fread(..., stdin)` or
 `getchar` returns `EOF` and `fread` and `read` return zero. Open `"input"`
 separately to distinguish a missing file from an empty one.
 
-Both `stdout` and `stderr` write unbuffered records to the same guest
+By default `stdout` and `stderr` write unbuffered records to the same guest
 console. The launcher returns both on its standard output in order.
 Launcher diagnostics still go to the host's standard error. Each
 nonempty operation must fit the 511-byte UTF-8 limit. Both streams
@@ -878,7 +1006,7 @@ the emergency allocation reserve and verification steps.
 ### Recover from container errors
 
 With GNU 13 or 14 headers and the [exception profile](#catch-c-exceptions),
-`at()` on an array, vector, string or string view can throw
+`at()` on an array, deque, vector, string or string view can throw
 `std::out_of_range`. An excessive vector or string reservation can throw
 `std::length_error`. The [inventory caller](../code/tests/checked/main.cpp)
 catches individual errors after a [separate archive](../code/tests/checked/library.cpp)
@@ -1235,6 +1363,7 @@ LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next m
 export LAMBDA_ROOT=/path/to/exec-lambda
 export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
 export ANOMALOUS_ROOT=/path/to/exec-anomalous
+export OCULUS_ROOT="$ANOMALOUS_ROOT/oculus"
 ./dimension palette "$FISSION_ROOT/code/fission.nildata"
 make reactor fission-placement
 # With a compatible Linux LLVM SDK in NIL_SDK
@@ -1256,9 +1385,19 @@ status and lifecycle cards. Its headless host stays out of the placement
 list. The Lambda adapter appends both cards to an existing Studio desk
 or leaves the page and names unchanged. No VM is started by this check.
 
-The Oculus check exports Anomalous `519a097` and Lambda `0285106` from
-local Git history. Override `OCULUS_REVISION` and `LAMBDA_REVISION` to
-test another pair. It compares the IDs, order and availability of six
+Run `DIMENSION_LAMBDA_NATIVE=1 make lambda` with only `LAMBDA_ROOT` and
+the SDK to test the package header drop. The bridge appends the default
+view to a matching tile, preserves a one-card stack and rejects a field
+or mismatched arrangement. The host owns replacement and undo.
+
+With `OCULUS_ROOT` set, the Oculus check exports the Anomalous and Lambda
+heads from local Git history. It reads the Oculus and Cleanup revisions
+from the OS gitlinks and the desk source list from the OS Djinn driver.
+Supply a separate Oculus checkout if it contains the pinned commit.
+Initialize `vessels/cleanup` in the OS checkout. Leave `OCULUS_ROOT` unset
+to use the legacy monorepo pins Anomalous `519a097` and Lambda `0285106`.
+Override `OCULUS_REVISION` (the OS commit) and `LAMBDA_REVISION` to test
+another pair. The check compares the IDs, order and availability of six
 commands, creates a profile and places Monitor on Signal's desk. Undo
 and redo must each cover the entire change. The test runs in memory
 with a temporary home and no connection to the running desktop.

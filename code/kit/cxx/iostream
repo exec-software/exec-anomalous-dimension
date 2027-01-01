@@ -1,0 +1,16 @@
+// Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <ostream>
+
+namespace std {
+    struct __dimension_console {
+        static constexpr ostream make(bool error) noexcept { return ostream(error); }
+    };
+
+    // One constant-initialized object per stream across all translation units.
+    inline ostream cout = __dimension_console::make(false);
+    inline ostream cerr = __dimension_console::make(true);
+    inline ostream clog = __dimension_console::make(true);
+}

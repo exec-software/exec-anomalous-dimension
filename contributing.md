@@ -83,6 +83,9 @@ git diff --check
   C and C++ launches with Linux. Set `ANOMALOUS_TEST_GXX=1` to include
   GNU C++ atomic operations. See [ADR 0045](docs/adr/0045-initialized-state.md)
   and [ADR 0046](docs/adr/0046-integer-atomics.md).
+- `make cc-arena` checks full arenas, padding reuse and moving resizes
+  across live Ny allocations on all three layouts. See
+  [ADR 0079](docs/adr/0079-arena-search.md).
 - `make cc-expanded` checks three memory layouts on one disk. It compares a
   16-bit histogram with Linux and Python, exercises a 60 KiB stack buffer
   and fills and reuses a 256 KiB arena. See [ADR 0056](docs/adr/0056-expanded-console.md).
@@ -108,6 +111,18 @@ git diff --check
   from initialization through destruction. `make cc-checked-usage` adds
   a GNU container application with exception handling on the expanded
   x87/SSE2 loader. See [ADR 0075](docs/adr/0075-stack-usage.md).
+- `make cc-a2e-pattern` compares the [A2E adapter](docs/integrations.md#run-the-a2e-pattern-adapter)
+  with the upstream SDK and Linux on 39 requests. Set `A2E_ROOT` and
+  `NIL_COMPILER_ROOT` to the pinned source trees. Include it in `cc-ports`
+  with `ANOMALOUS_TEST_A2E_PATTERN=1`.
+- `make cc-deque` checks GNU deque block reuse, insertions and erasure
+  on the plain and exception profiles. See [ADR 0082](docs/adr/0082-gnu-deque.md).
+- `make cc-ostream` compares an application and archive built with
+  different C++ header profiles and checks failures on the console.
+  `make cc-nil-contracts` runs the two [upstream NIL C++ suites](docs/integrations.md#run-the-nil-compiler-contract-tests)
+  with the expanded floating-point loader and exception support. Set
+  `NIL_FRAMEWORK_ROOT` to the pinned framework checkout. Both checks
+  need GNU 13 or 14 headers. See [ADR 0081](docs/adr/0081-console-streams.md).
 - `make cc-checked` compares a GNU container caller and a bundled-header
   archive with Linux on the expanded x87/SSE2 console. It needs NIL with
   exception support and matching GNU 13 or 14 headers. See
@@ -196,6 +211,9 @@ git diff --check
   and recovery after malformed records. With an installed large binding,
   run `./code/tests/cc-startup.sh --link-only` for the offline checks.
   See [ADR 0060](docs/adr/0060-console-startup.md).
+- `make cc-writable cc-stdout-file` compares binary files, temporary
+  streams and redirected stdout with Linux. Run each script with
+  `--link-only` for offline checks. See [ADR 0080](docs/adr/0080-writable-streams.md).
 - `make cc-debug` checks Debug and RelWithDebInfo builds using the
   [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
   CMake, Ninja and GNU binutils.

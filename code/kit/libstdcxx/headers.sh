@@ -102,7 +102,8 @@ dimension_gnu_headers() {
             END { if (step != 7 || integers != 6) exit 1 }
         ' "$include/bits/basic_string.h" > "$target/bits/basic_string.h" ||
             fail 'unexpected GNU basic_string declarations for this target'
-        # No iostream implementation or host extern templates.
+        # Omit hosted stream definitions and host extern templates.
+        # The kit supplies its narrow string inserter in <ostream>.
         awk '
             BEGIN { print "// Adapted for Anomalous strings, 2026-12-30"; print "#line 1 \"bits/basic_string.tcc\"" }
             $0 == "#include <bits/cxxabi_forced.h>" { print "#line " (NR + 1); abi++; next }

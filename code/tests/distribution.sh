@@ -8,7 +8,9 @@ sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
 checkout=
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
 if [[ -n ${HAG_ROOT:-} ]]; then HAG_ROOT=$(realpath -e "$HAG_ROOT"); fi
+if [[ -n ${A2E_ROOT:-} ]]; then A2E_ROOT=$(realpath -e "$A2E_ROOT"); fi
 if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then NIL_COMPILER_ROOT=$(realpath -e "$NIL_COMPILER_ROOT"); fi
+if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then NIL_FRAMEWORK_ROOT=$(realpath -e "$NIL_FRAMEWORK_ROOT"); fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/distribution.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -49,12 +51,22 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-exceptions-link.sh
                     ./code/tests/cc-exceptions.sh --link-only
                     if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                        if [[ ${ANOMALOUS_TEST_A2E_PATTERN:-} == 1 ]]; then
+                            ./code/tests/cc-a2e-pattern.sh --link-only
+                        fi
+                        ./code/tests/cc-deque.sh --link-only
                         ./code/tests/cc-checked.sh --link-only
+                        if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then
+                            ./code/tests/cc-nil-contracts.sh --link-only
+                        fi
                     fi
                 fi
                 if [[ $driver_help == *--rtti* ]]; then
                     ./code/tests/cc-rtti.sh --link-only
                 fi
+                ./code/tests/cc-writable.sh --link-only
+                ./code/tests/cc-stdout-file.sh --link-only
+                ./code/tests/cc-arena.sh --link-only
                 ./code/tests/cc-expanded.sh --link-only
                 ./code/tests/cc-expanded-limits.sh --link-only
                 if [[ $driver_help == *--x87-sse2* ]]; then
@@ -87,6 +99,7 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-string-view.sh --link-only
                     ./code/tests/cc-vector.sh --link-only
                     ./code/tests/cc-string.sh --link-only
+                    ./code/tests/cc-ostream.sh --link-only
                     if [[ $driver_help == *--static-lifetimes* ]]; then
                         ./code/tests/cc-lifetimes.sh --link-only
                     fi

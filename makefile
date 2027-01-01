@@ -98,11 +98,31 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
-.PHONY: cc-stack-usage cc-checked-usage
+.PHONY: cc-arena cc-stack-usage cc-checked-usage
+cc-arena:
+	./code/tests/cc-arena.sh
 cc-stack-usage:
 	./code/tests/cc-stack-usage.sh
 cc-checked-usage:
 	./code/tests/cc-checked.sh --stack-usage
+
+.PHONY: cc-ostream cc-nil-contracts
+cc-ostream:
+	./code/tests/cc-ostream.sh
+cc-nil-contracts:
+	./code/tests/cc-nil-contracts.sh
+cc-ports: cc-ostream
+
+.PHONY: cc-a2e-pattern
+cc-a2e-pattern:
+	./code/tests/cc-a2e-pattern.sh
+ifeq ($(ANOMALOUS_TEST_A2E_PATTERN),1)
+cc-ports: cc-a2e-pattern
+endif
+
+.PHONY: cc-deque
+cc-deque:
+	./code/tests/cc-deque.sh
 
 .PHONY: cc-checked
 cc-checked:
@@ -114,7 +134,11 @@ cc-exceptions-link:
 cc-exceptions: cc-exceptions-link
 	./code/tests/cc-exceptions.sh
 ifeq ($(ANOMALOUS_TEST_EXCEPTIONS),1)
+cc-ports: cc-deque
 cc-ports: cc-exceptions cc-checked
+ifneq ($(strip $(NIL_FRAMEWORK_ROOT)),)
+cc-ports: cc-nil-contracts
+endif
 endif
 
 .PHONY: cc-rtti
@@ -164,7 +188,7 @@ ifeq ($(ANOMALOUS_TEST_FP),1)
 cc-ports: cc-fp
 endif
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-expanded cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
+cc-ports: cc-large cc-expanded cc-arena cc-startup cc-writable cc-stdout-file cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
 endif
@@ -192,6 +216,12 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-writable cc-stdout-file
+cc-writable:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-writable.sh
+cc-stdout-file:
+	./code/tests/cc-stdout-file.sh
 .PHONY: cc-startup
 cc-startup:
 	python3 -B code/tests/console/startup.py

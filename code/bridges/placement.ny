@@ -40,7 +40,21 @@ end fn
 pub fn place_lambda(palette: reactor_palette, id: text, current: reactor_package,
                     target: reactor_target, layout: lambda_layout, prefix: text)
                     -> Result<lambda_layout, text>
-    let resolved = resolve_placement(palette, id, current, target)
+    return apply_placement(resolve_placement(palette, id, current, target), current, target, layout, prefix, false)
+end fn
+
+# A package drop requires a tile with the declared arrangement, even for
+# a single card. The host owns any removal, publication and undo.
+pub fn place_lambda_default(palette: reactor_palette, current: reactor_package,
+                            target: reactor_target, layout: lambda_layout, prefix: text)
+                            -> Result<lambda_layout, text>
+    return apply_placement(resolve_default(palette, current, target), current, target, layout, prefix, true)
+end fn
+
+# Keep this private. Both public paths consume a fresh host palette and
+# validate the edition before the first change to the candidate page.
+fn apply_placement(resolved: Result<placement_plan, text>, current: reactor_package, target: reactor_target,
+                   layout: lambda_layout, prefix: text, require_tile: bool) -> Result<lambda_layout, text>
     if resolved.is_error() then return Result.Error(resolved.unwrap_error()) end if
     let plan = resolved.unwrap()
     if plan.new_profile then return Result.Error("A new profile needs its own desk.") end if
@@ -52,7 +66,7 @@ pub fn place_lambda(palette: reactor_palette, id: text, current: reactor_package
     end if
     let cell = cell_named(layout.page, layout.names, plan.cell_id)
     if cell == none_index then return Result.Error("The destination cell is unavailable.") end if
-    if plan.modules.len() > 1 and (value_at(layout.page.cell_kind, cell) != kind_tile or
+    if (require_tile or plan.modules.len() > 1) and (value_at(layout.page.cell_kind, cell) != kind_tile or
        not fits_tile(plan.arrangement, value_at(layout.page.cell_arrangement, cell))) then
         return Result.Error("Choose a tile with the same arrangement as this view.")
     end if
