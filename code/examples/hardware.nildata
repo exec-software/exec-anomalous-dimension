@@ -1,0 +1,77 @@
+nildata 1
+object
+  schema is "anomalous.application.preview1"
+  id is "org.anomalous.hardware"
+  title is "Hardware observations"
+  by is "Execute Software"
+  version is "v1-rc.1"
+  description is "Read one host-selected observation of the display, chipset or storage controller."
+  modules is an array
+    item is an object
+      id is "org.anomalous.hardware.observation"
+      discovery is an object
+        title is "Hardware status"
+        description is "Inspect an existing report without touching a device."
+        keywords is an array
+          item is "display"
+          item is "Radeon"
+          item is "Resizable BAR"
+          item is "clock"
+          item is "PCIe"
+          item is "AHCI"
+          item is "DMA"
+        end array
+      end object
+      verbs is an array
+        item is an object
+          id is "display"
+          description is "Read the boot display geometry or text fallback."
+          requires is an array
+            item is "hardware.display.read"
+          end array
+          gives is "hardware_observation"
+        end object
+        item is an object
+          id is "aperture"
+          description is "Read Radeon BAR0 capacity and visible memory."
+          requires is an array
+            item is "hardware.aperture.read"
+          end array
+          gives is "hardware_observation"
+        end object
+        item is an object
+          id is "clock"
+          description is "Read the measured counter frequency and tick source."
+          requires is an array
+            item is "hardware.clock.read"
+          end array
+          gives is "hardware_observation"
+        end object
+        item is an object
+          id is "pcie"
+          description is "Read Resizable BAR counts and MSI-X state for one function."
+          requires is an array
+            item is "hardware.pcie.read"
+          end array
+          gives is "hardware_observation"
+        end object
+        item is an object
+          id is "ports"
+          description is "Read AHCI link counts."
+          requires is an array
+            item is "hardware.ports.read"
+          end array
+          gives is "hardware_observation"
+        end object
+        item is an object
+          id is "dma"
+          description is "Read the outcome of an isolated controller check."
+          requires is an array
+            item is "hardware.dma.read"
+          end array
+          gives is "hardware_observation"
+        end object
+      end array
+    end object
+  end array
+end object

@@ -9,10 +9,12 @@ sdk=$1; shift
 entry=()
 cxx_entry=
 layout=()
+headers=()
 startup=()
 writable=()
 pattern=
 arena=()
+heap=()
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -38,6 +40,12 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
+        --compact-headers)
+            (( ! ${#headers[@]} )) || fail 'duplicate --compact-headers'
+            headers=(--defsym anomalous_ny_compact_headers=1) ;;
+        --heap-usage)
+            (( ! ${#heap[@]} )) || fail 'duplicate --heap-usage'
+            heap=("$input") ;;
         --arena-usage)
             (( ! ${#arena[@]} )) || fail 'duplicate --arena-usage'
             arena=("$input") ;;
@@ -45,7 +53,7 @@ while (( $# )); do
             [[ -z $pattern && ( ${1:-} == 0xa5 || ${1:-} == 0x5a ) ]] ||
                 fail 'expected one --stack-usage 0xa5 or --stack-usage 0x5a'
             pattern=$1; shift ;;
-        --writable)
+        --writable|--writable-64k)
             (( ! ${#writable[@]} )) || fail 'duplicate --writable'
             writable=("$input") ;;
         --startup)
@@ -77,7 +85,7 @@ if (( ${#startup[@]} )); then
 fi
 if (( ${#writable[@]} )); then
     [[ ${startup[0]:-} == --startup && ${layout[0]:-} == --expanded ]] ||
-        fail '--writable requires --startup and --expanded'
+        fail "${writable[0]} requires --startup and --expanded"
 fi
 objects=()
 direct=()
@@ -127,7 +135,13 @@ if (( ${#layout[@]} )); then
     profile=${layout[0]#--}
     assembler=(--defsym "anomalous_console_${profile}=1")
 fi
-as --64 --fatal-warnings "${assembler[@]}" -o "$work/entry.o" "$vessel/entry.S"
+as --64 --fatal-warnings "${assembler[@]}" "${headers[@]}" -o "$work/entry.o" "$vessel/entry.S"
+if (( ${#headers[@]} )); then
+    # GNU as accepts --defsym even when an older binding ignores it.
+    size -A "$work/entry.o" > "$work/entry.size"
+    awk '$1 == ".text.ny_vessel_header" && $2 > 0 { found = 1 } END { exit !found }' "$work/entry.size" ||
+        fail 'the installed Ny binding does not support --compact-headers'
+fi
 if (( ${#layout[@]} )); then
     nm -P -g --defined-only "$work/entry.o" > "$work/entry.nm"
     grep -Eq "^anomalous_ny_vessel_${profile} A 1( |$)" "$work/entry.nm" ||
@@ -210,7 +224,10 @@ fi
 if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved startup marker'
 fi
-if grep -Eq '^__dimension_writable_v1 [^Uwv]' "$work/user.nm"; then
+if grep -Eq '^__dimension_file_slot [^Uwv]' "$work/user.nm"; then
+    fail 'application defines the reserved descriptor lookup'
+fi
+if grep -Eq '^__dimension_writable_v[12] [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved writable marker'
 fi
 size -A -- "${objects[@]}" > "$work/sizes"
@@ -245,7 +262,7 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${arena[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${arena[@]}" "${heap[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # LLVM caches two frame-table pointers in initialized task state.
 # Include only the runtime sections retained by the library link.
 if (( ${#exceptions[@]} )); then
@@ -260,6 +277,9 @@ flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "
 # A loader that knows only version 1 must reject these executables.
 if [[ $version == 2 ]]; then
     flags+=("--defsym=anomalous_ny_vessel_${profile}=2")
+fi
+if (( ${#heap[@]} )) && grep -Eq '^(__wrap_anomalous_main|__dimension_heap_usage)$' "$work/defined"; then
+    fail 'application defines a reserved heap measurement function'
 fi
 if (( ${#arena[@]} )) && grep -Eq '^(__wrap_anomalous_main|nyrt_heap_used)$' "$work/defined"; then
     fail 'application defines a reserved arena measurement function'
@@ -276,7 +296,11 @@ if (( ${#writable[@]} )); then
     if grep -Eq '^(__dimension_(grant|writeback|store|output)|__wrap_anomalous_main)$' "$work/defined"; then
         fail 'application defines a reserved writable file function'
     fi
-    flags+=(--defsym=__dimension_writable_v1=1)
+    if [[ ${writable[0]} == --writable-64k ]]; then
+        flags+=(--defsym=__dimension_writable_v2=1)
+    else
+        flags+=(--defsym=__dimension_writable_v1=1)
+    fi
 fi
 if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
     if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then

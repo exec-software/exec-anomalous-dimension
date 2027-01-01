@@ -23,8 +23,17 @@ diff -u "$work/expected-catalog" "$work/catalog"
 "$NIL_SDK/nilcompiler" --to-json code/anomalous.rite/dimension.nildata > "$work/expected"
 diff -u "$work/expected" "$work/rite.json"
 [[ $(./dimension reach anomalous.rite session_input_read) == proven ]]
+[[ $(./dimension reach anomalous.editor save_editor_document) == proven ]]
+./dimension json anomalous.editor | jq -e '
+    (.languages | sort) == ["matrix", "ny"] and
+    (.reach.proven | sort) == ["edit_document", "editor_dirty", "editor_disk_state",
+        "new_editor_document", "open_editor_document", "save_editor_document"]
+' >/dev/null
 [[ $(./dimension reach anomalous.desk move_desk) == proven ]]
 [[ $(./dimension reach anomalous.desk remove_desk) == proven ]]
+for name in hardware_read_issue hardware_read_consume; do
+    [[ $(./dimension reach anomalous.hardware "$name") == proven ]]
+done
 [[ $(./dimension reach anomalous.presentation resolve_control) == proven ]]
 ./dimension json anomalous.presentation | jq -e '
     .opens == ["presentation"] and (.languages | sort) == ["matrix", "ny"] and
@@ -174,6 +183,12 @@ expect_error() {
     fi
 }
 expect_error unknown ./dimension reach anomalous.rite console
+expect_error unknown ./dimension reach anomalous.hardware resize_bar
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/hardware.o" anomalous.hardware
+[[ ! -e $work/hardware.o ]]
+expect_error unknown ./dimension reach anomalous.editor write_file
+expect_error 'requires the hosted' ./dimension build code/examples/editor.matrix "$work/editor.o" anomalous.editor
+[[ ! -e $work/editor.o ]]
 expect_error unknown ./dimension reach anomalous.network firewall_write
 expect_error unknown ./dimension reach anomalous.presentation program_display
 expect_error 'requires the hosted' ./dimension build code/examples/presentation.ny "$work/presentation.o" anomalous.presentation

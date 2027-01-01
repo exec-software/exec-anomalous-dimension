@@ -20,7 +20,7 @@ Usage: dimension list
        dimension cc|c++ [--host|--make] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] [--startup [--writable]] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-link [--main NAME|--main-void] [--startup [--writable|--writable-64k]] [--compact-headers] [--heap-usage] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
        dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
@@ -37,6 +37,8 @@ for C++ throws and catches on --expanded. Pass --unwind-tables to C
 when a C++ exception can cross its frames.
 Compile with --x87-sse2 for floating-point arithmetic. Link such objects
 with --large or --expanded and use a matching post-boot console loader.
+Use --compact-headers at link time to share Ny request code on any layout.
+Use --heap-usage at link time to report live and peak C/C++ allocation bytes.
 Use --arena-usage at link time to report the shared Ny arena cursor before teardown.
 Use --stack-usage at link time to append the observed stack write depth
 to the console on normal Ny return. Compare both fill patterns.
@@ -46,9 +48,10 @@ vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
 vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
 --input FILE supplies only the following program with a read-only snapshot as "input".
 Link with --startup to also accept --arg VALUE, --env NAME=VALUE and --file NAME PATH.
-Add --expanded --writable to that link to enable tmpfile and --output NAME PATH.
-Use --stdout-file PATH instead to capture binary standard output. One output per
-session can save up to 4096 bytes after successful completion.
+Add --expanded --writable to that link for tmpfile and a 4 KiB output.
+Use --writable-64k instead of --writable for a 64 KiB output with an ELF3 loader.
+Use --output NAME PATH for a named file or --stdout-file PATH for binary stdout.
+One output per session is saved after successful completion.
 Options apply once to the following program. The combined startup snapshot is at most 64 KiB.
 vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
 vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.
@@ -221,6 +224,7 @@ sdk=$(cd "$sdk" && pwd -P)
 cd "$root"
 # Pin the release set explicitly. A new directory in the working tree
 # must not silently become a distributed interface.
+. "$root/code/kit/editor.sh"
 declare -A versions=() profiles=()
 catalog=()
 while read -r name version profile extra || [[ -n $name ]]; do
@@ -229,6 +233,10 @@ while read -r name version profile extra || [[ -n $name ]]; do
     [[ -z $profile || $profile == hosted ]] || fail "unknown build profile: $profile"
     profiles[$name]=$profile
     versions[$name]=$version
+    if [[ $command == check && $name == anomalous.editor ]] && dimension_legacy_editor_sdk "$sdk"; then
+        echo "Skipped anomalous.editor reflection on NIL 167ae3a (no verified rooted I/O)" >&2
+        continue
+    fi
     catalog+=("$name")
 done <code/kit/catalog
 (( ${#catalog[@]} )) || fail "empty catalog"
@@ -279,12 +287,12 @@ if [[ $command == check || $command == build || $command == stage ||
     inspect=yes
     # Resolve composites from the outside in. Explicit imports always win
     # their original position and each dependency is included exactly once.
-    for composite in anomalous.inventory anomalous.reactor anomalous.cleanup anomalous.covenant anomalous.network anomalous.wiring anomalous.properties anomalous.admission; do
+    for composite in anomalous.inventory anomalous.reactor anomalous.cleanup anomalous.covenant anomalous.network anomalous.hardware anomalous.wiring anomalous.properties anomalous.admission; do
         [[ -v direct[$composite] ]] || continue
         case "$composite" in
             anomalous.inventory) dependencies=(anomalous.reactor anomalous.admission) ;;
             anomalous.reactor) dependencies=(anomalous.application anomalous.desk) ;;
-            anomalous.cleanup|anomalous.covenant|anomalous.network) dependencies=(anomalous.admission) ;;
+            anomalous.cleanup|anomalous.covenant|anomalous.network|anomalous.hardware) dependencies=(anomalous.admission) ;;
             anomalous.wiring) dependencies=(anomalous.admission anomalous.desk) ;;
             anomalous.properties) dependencies=(anomalous.admission anomalous.settings) ;;
             anomalous.admission) dependencies=(anomalous.application anomalous.warrant) ;;
@@ -367,6 +375,9 @@ if [[ $inspect == yes ]]; then
         relative=${name//./\/}.ny
         api_source=$imports/$relative
         if [[ ${profiles[$name]} == hosted ]]; then
+            if [[ $name == anomalous.editor ]] && dimension_legacy_editor_sdk "$sdk"; then
+                fail "anomalous.editor requires verified rooted I/O, unavailable on NIL 167ae3a"
+            fi
             # Older compilers may truncate a full report on long paths.
             # Retry those only with byte-identical copies under a short root.
             command -v jq >/dev/null || fail "hosted API checks require jq"

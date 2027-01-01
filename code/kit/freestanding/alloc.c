@@ -40,8 +40,33 @@ static uint32_t first_candidate;
  * the cursor belongs to Ny or continues a live C block. */
 static slot_size slots[capacity / stride];
 
+#ifdef ANOMALOUS_HEAP_USAGE
+/* Track requested payload, excluding padding and direct Ny reservations.
+ * At most one allocation per slot is live, bounded by the arena capacity. */
+static uint32_t live_bytes, peak_bytes;
+
+static void account(size_t before, size_t after) {
+    live_bytes = live_bytes - before + after;
+    if (live_bytes > peak_bytes)
+        peak_bytes = live_bytes;
+}
+
+static void reset_usage(void) {
+    live_bytes = peak_bytes = 0;
+}
+
+void __dimension_heap_usage(uint32_t *live, uint32_t *peak) {
+    *live = live_bytes;
+    *peak = peak_bytes;
+}
+#else
+#define account(before, after) ((void)0)
+#define reset_usage() ((void)0)
+#endif
+
 void __wrap_nyrt_heap_init(void *base, uint64_t size) {
     __real_nyrt_heap_init(base, size);
+    reset_usage();
     memset(slots, 0, sizeof slots);
     region = base;
     first_candidate = 0;
@@ -50,6 +75,7 @@ void __wrap_nyrt_heap_init(void *base, uint64_t size) {
 
 void __wrap_nyrt_context_end(void) {
     __real_nyrt_context_end();
+    reset_usage();
     memset(slots, 0, sizeof slots);
     first_candidate = 0;
 }
@@ -68,6 +94,10 @@ static void *claim(size_t first, size_t size, size_t high) {
         for (; high < first; ++high)
             slots[high] = available;
     }
+    /* On in-place growth the old head is still live. A fresh slot holds
+     * zero, and a released slot has the available sentinel. A moving
+     * realloc owns both blocks until its copy succeeds and frees the old. */
+    account(slots[first] == available ? 0 : slots[first], size);
     slots[first] = (slot_size)size;
     for (size_t i = first + 1; i < end; ++i)
         slots[i] = 0;
@@ -136,6 +166,7 @@ void free(void *pointer) {
     if (!bytes)
         return;
     size_t first = ((uintptr_t)pointer - (uintptr_t)region) / stride;
+    account(bytes, 0);
     release(first, first + units(bytes));
 }
 
@@ -164,6 +195,7 @@ void *realloc(void *pointer, size_t size) {
     size_t from = first + units(old);
     size_t end = first + units(size);
     if (end <= from) {
+        account(old, size);
         slots[first] = (slot_size)size;
         release(end, from);
         return pointer;

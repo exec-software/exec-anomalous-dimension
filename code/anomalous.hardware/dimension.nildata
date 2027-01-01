@@ -1,0 +1,29 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.hardware"
+  title is "Read a host-selected hardware observation"
+  version is "v1-rc.1"
+  opens is an array
+    item is "hardware"
+  end array
+  reach is an object
+    comment is "A trusted host can approve one local reading and return a checked, detached view of one supplied report."
+    proven is an array
+      item is "hardware_read_issue"
+      item is "hardware_read_consume"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host verifies provenance, target generation and current permission. No live device channel is provided."
+      item is "A qualified diagnostic is evidence for one QEMU fixture only. No device access, BAR control or storage service is granted."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

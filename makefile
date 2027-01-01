@@ -5,9 +5,9 @@ NIL_SDK ?= $(CURDIR)/.execute/toolchain/nil-sdk/bin
 export NIL_SDK
 export NIL_STRICT_BOUNDS := 1
 
-.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-expanded cc-expanded-limits cc-standards cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network darwin-main darwin-main-guest darwin-writes darwin-writes-guest darwin-process darwin-process-guest
+.PHONY: html-profile html-profile-consumer html html-consumer html-contract html-https portable-settings check kit languages document applications lambda c cc cc-gnu cc-gnu-projects cc-integer cc-charconv cc-file cc-exit cc-exit-guest cc-assert cc-python-table cc-ports cc-streams cc-streams-guest cc-input cc-data cc-data-guest cc-large cc-expanded cc-expanded-limits cc-standards cc-string-view cc-vector cc-sort cc-sort-guest cc-ndk cc-make cc-cmake cc-debug cc-library-search cc-cmake-guest cc-hag-words cc-hag-registry cc-hag-allocator cc-hag-standalone cc-hag-snapshot cc-vessel cc-console cc-loader cc-hag cc-hag-vessel vessel package verify-package hivemind consumers admission cleanup covenant properties wiring reactor inventory fission-inventory program-inventory oculus-wiring oculus-reactor uniscreen photon-placement fission-placement fission fission-live fission-anomalous a2e darwin darwin-guest darwin-dynamic-guest darwin-startup-guest darwin-discovery-guest network hardware darwin-main darwin-main-guest darwin-writes darwin-writes-guest darwin-process darwin-process-guest
 .PHONY: presentation
-check: kit languages document applications admission cleanup covenant network presentation properties wiring reactor inventory portable-settings c
+check: kit languages document applications admission cleanup covenant network hardware presentation properties wiring reactor inventory portable-settings c
 
 kit:
 	./code/tests/kit.sh
@@ -27,12 +27,20 @@ languages:
 	./code/tests/languages.sh
 document:
 	./code/tests/backend.sh
+.PHONY: editor editor-check
+check: editor-check
+editor-check:
+	./code/tests/editor.sh --if-supported
+editor:
+	./code/tests/editor.sh
 applications:
 	./code/tests/applications.sh
 admission:
 	./code/tests/admission.sh
 cleanup:
 	./code/tests/cleanup.sh
+hardware:
+	./code/anomalous.hardware/tests/contract.sh
 network:
 	./code/anomalous.network/tests/contract.sh
 presentation:
@@ -99,6 +107,13 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-heap-model cc-heap-usage
+cc-heap-model:
+	./code/tests/cc-heap-model.sh
+cc-heap-usage: cc-heap-model
+	./code/tests/cc-heap-usage.sh
+cc-ports: cc-heap-model
+
 .PHONY: cc-arena-usage
 cc-arena-usage:
 	./code/tests/cc-arena-usage.sh
@@ -206,7 +221,10 @@ cc-ports: cc-bindings
 endif
 cc-ports:
 	@help=$$("$${NILCC:-$$NIL_SDK/nilcc}" --help) || exit $$?; \
-	case "$$help" in *--static-lifetimes*) ./code/tests/cc-lifetimes.sh ;; esac
+	case "$$help" in *--static-lifetimes*) \
+		./code/tests/cc-lifetimes.sh || exit $$?; \
+		case "$$help" in *-gline-tables-only*) ./code/tests/cc-heap-usage.sh ;; esac ;; \
+	esac
 .PHONY: cc-lifetimes
 cc-lifetimes:
 	./code/tests/cc-lifetimes.sh
@@ -222,6 +240,36 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-compact-headers
+cc-compact-headers:
+	./code/tests/cc-compact-headers.sh
+ifneq ($(strip $(HAG_ROOT)),)
+	./code/tests/cc-input.sh --compact-headers
+endif
+ifeq ($(ANOMALOUS_TEST_COMPACT_HEADERS),1)
+cc-ports: cc-compact-headers
+endif
+
+.PHONY: cc-zpipe
+cc-zpipe:
+	./code/tests/cc-zpipe.sh
+ifeq ($(ANOMALOUS_TEST_ZPIPE),1)
+cc-ports: cc-zpipe
+endif
+
+.PHONY: cc-result
+cc-result:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-result.sh
+ifeq ($(ANOMALOUS_TEST_RESULT),1)
+cc-ports: cc-result
+endif
+
+.PHONY: cc-descriptors
+cc-descriptors:
+	./code/tests/cc-descriptors.sh
+cc-ports: cc-descriptors
+
 .PHONY: cc-writable cc-stdout-file
 cc-writable:
 	python3 -B code/tests/console/startup.py

@@ -1,4 +1,4 @@
-/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+/* Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
 #ifndef ANOMALOUS_FILE_INTERNAL_H
@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 #ifdef ANOMALOUS_WRITABLE
-enum { temporary_capacity = 65536, output_capacity = 4096 };
+enum { temporary_capacity = 65536, output_capacity = ANOMALOUS_WRITABLE == 2 ? 65536 : 4096 };
 struct storage {
     unsigned char *bytes;
     size_t length;
@@ -25,7 +25,8 @@ int __dimension_store(FILE *stream, const void *data, size_t size);
 #endif
 
 /* Open files have a non-null data pointer even at length zero.
- * Only the two console streams have nonzero descriptors. */
+ * The descriptor field routes stdout and stderr. Other open descriptors
+ * are derived from the shared stream slots. */
 struct anomalous_file {
     const unsigned char *data;
     size_t length;
@@ -41,6 +42,9 @@ struct anomalous_file {
     bool append;
 #endif
 };
+
+/* Descriptors beyond stderr share the pool used by fopen and tmpfile. */
+FILE *__dimension_file_slot(int descriptor);
 
 /* The caller must supply a terminator at text[count]. */
 int anomalous_console_record(const char *text, size_t count);
