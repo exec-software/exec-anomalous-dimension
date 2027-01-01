@@ -291,7 +291,7 @@ Run `make cc-arena` to exercise the same C allocator workload with
 4 KiB, 16 KiB and 256 KiB of storage. Each boot starts three tasks on
 one layout. They refill a full arena one slot at a time, reclaim
 alignment padding and move a C allocation across live Ny storage.
-[ADR 0077](adr/0077-arena-search.md) describes the search cost and the
+[ADR 0079](adr/0079-arena-search.md) describes the search cost and the
 limits of the measurement.
 
 For a larger example, export `HAG_ROOT` as described in the
@@ -409,7 +409,7 @@ COFF and bigobj headers. Its [only guest edit](../code/tests/ostream/windows-ret
 adds the successful return that a hosted compiler supplies for `main`.
 Each suite runs once uninstrumented and twice with different stack
 fill bytes. The greater depth is a lower bound for those runs.
-See [ADR 0079](adr/0079-console-streams.md) for the scope of the comparison.
+See [ADR 0081](adr/0081-console-streams.md) for the scope of the comparison.
 
 ## Run the A2E pattern adapter
 
@@ -433,7 +433,7 @@ It cross-compiles the original adapter and matcher with C++23. Only
 the guest matcher gets `-DNIL_PATTERN_NO_CACHE=1`. The Linux run checks
 the SDK API and the adapter's wire format. The guest must reproduce
 all 30 replies and the exit codes of nine rejected requests. Six more
-launches measure stack writes. See [ADR 0081](adr/0081-a2e-pattern.md)
+launches measure stack writes. See [ADR 0083](adr/0083-a2e-pattern.md)
 for the limits of this comparison.
 
 ## Build the NIL binding classifier
@@ -647,7 +647,7 @@ writes, including any stack report. Avoid console records starting with
 the encoded bytes. The host replaces the destination only after a
 verified session with all tasks exiting zero. Return from main or call
 `exit` to include normal shutdown callbacks. See
-[ADR 0078](adr/0078-writable-streams.md) for the protocol and failure cases.
+[ADR 0080](adr/0080-writable-streams.md) for the protocol and failure cases.
 
 ## Use floating-point arithmetic
 

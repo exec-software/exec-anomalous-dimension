@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0080 · Use the GNU double-ended queue on the expanded console
+# 0082 · Use the GNU double-ended queue on the expanded console
 
 Accepted on 2027-01-01. Extends [GNU vectors](0041-gnu-vector.md)
 and [checked access](0074-checked-errors.md).
