@@ -1,0 +1,31 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.permissions"
+  title is "Inspect known requests and current grants"
+  version is "v1-rc.1"
+  opens is an array
+    item is "permissions"
+  end array
+  reach is an object
+    comment is "A trusted host projects display metadata for one audience. Links select a separate review or revocation surface. Neither operation changes authority."
+    proven is an array
+      item is "project_permissions"
+      item is "permission_rows"
+      item is "resolve_permission_link"
+      item is "retire_permissions"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host filters the authoritative ledger and supplies authenticated stamps, monotonic time and safe labels."
+      item is "Human review, policy, revocation, input authentication and execution remain with their existing owners."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

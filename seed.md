@@ -95,6 +95,10 @@ application host has been qualified.
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
   Linux process checks and the remaining authentication boundary.
+- [`anomalous.permissions`](code/anomalous.permissions/readme.md) shows
+  known requests and current grants and resolves separate review and
+  revocation destinations. [ADR 0097](docs/adr/0097-permissions-hub.md)
+  covers the host boundary. Run `make permissions` for both languages.
 - `anomalous.cleanup` checks explicit preview and attended apply
   approvals. [ADR 0013](docs/adr/0013-cleanup-approval.md) describes
   the provider's ticket ownership and the limits of the hosted checks.

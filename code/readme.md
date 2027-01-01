@@ -54,6 +54,11 @@ Use `./dimension reactor PACKAGE.nildata` to inspect that declaration.
 Use `./dimension palette PACKAGE.nildata [SEARCH]` to preview the
 [placement commands](anomalous.reactor/readme.md) an empty desk would offer.
 
+The [permission hub](anomalous.permissions/readme.md) uses the NIL
+standard library. Stage `anomalous.permissions` for Ny or Matrix to
+inspect host-provided requests and grants. The review and revocation
+links carry no authority. See [ADR 0097](../docs/adr/0097-permissions-hub.md).
+
 ## Manifest v1
 
 [The document manifest](anomalous.document/dimension.nildata) is a complete

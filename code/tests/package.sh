@@ -34,6 +34,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/uniscreen.{ny,py,sh} code/tests/{reactor.ny,reactor.sh,oculus_reactor.ny,oculus_reactor.sh,photon_placement.ny,photon_placement.sh,fission_placement.ny,fission_placement.sh} \
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{cleanup.ny,cleanup.nildata,cleanup.sh} code/tests/covenant.{ny,matrix,nildata,sh} \
+        docs/adr/0097-permissions-hub.md code/anomalous.permissions/tests/{contract.sh,permissions.ny,permissions.matrix} code/examples/permissions.ny \
         code/tests/{properties.ny,properties.sh,property_host.py} code/examples/property_host.ny \
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \

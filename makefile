@@ -38,6 +38,10 @@ covenant:
 	./code/tests/covenant.sh
 portable-settings:
 	./code/tests/portable_settings.sh
+.PHONY: permissions
+check: permissions
+permissions:
+	./code/anomalous.permissions/tests/contract.sh
 properties:
 	./code/tests/properties.sh
 wiring:
