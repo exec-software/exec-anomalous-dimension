@@ -502,6 +502,20 @@ memory. A trusted Linux host can also opt into
 [durable settings](code/anomalous.settings/readme.md). For native workers
 and shared stores, use `open_portable_settings` and run `make portable-settings`.
 
+## Edit a local text file
+
+A trusted Linux host chooses the directory and authorizes access to the
+file. Use [anomalous.editor](code/anomalous.editor/readme.md) to edit up
+to 1 MiB of UTF-8 text, check for external changes and inspect the save
+result. The [Matrix example](code/examples/editor.matrix) takes an
+absolute directory as its only argument. Run it in a fresh directory
+alongside the Ny checks with `make editor`. Use a Linux NIL SDK with
+verified rooted I/O, such as `7666887` or `49977115`.
+
+For a client that already talks to a document service,
+[anomalous.document](code/anomalous.document/readme.md) can match a
+save reply to the pending revision without opening a file.
+
 ## Keep applications available across restarts
 
 Use the [inventory API](code/anomalous.inventory/readme.md) inside a trusted
@@ -642,6 +656,7 @@ desktop and language checks.
 | [anomalous.cleanup](code/anomalous.cleanup/readme.md) | Approve a storage preview or one attended cleanup | Ny · trusted host |
 | [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select, reorder or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.editor](code/anomalous.editor/readme.md) | Open, edit and save bounded UTF-8 files in a host-selected directory | Ny and Matrix · trusted Linux host |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.network](code/anomalous.network/readme.md) | Read a captured device, address or firewall report under a one-use approval | Ny and Matrix · trusted host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |

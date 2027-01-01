@@ -17,6 +17,14 @@ dependencies in all five cases.
 brings in Reactor and admission with their dependencies, six modules in
 all. The compiler resolves these checked sources ahead of project imports.
 
+The [hosted editor](anomalous.editor/readme.md) uses the NIL standard
+library directly. Staging `anomalous.editor` supplies the same Ny source
+to Ny and Matrix consumers. The host must authorize the directory and
+file before use. The original clean NIL `167ae3a` SDK can list and inspect
+the manifest. On that SDK, `check` reports that it skips editor reflection,
+and `stage` and `build` refuse the editor because verified rooted I/O is
+unavailable. See [ADR 0093](../docs/adr/0093-hosted-editor-documents.md).
+
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's
 source path must match the requested unit. NIL still checks imports.

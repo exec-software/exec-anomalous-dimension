@@ -90,6 +90,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/hag/{words/CMakeLists.txt,words/main.cpp,allocator/CMakeLists.txt,allocator/main.c,info/CMakeLists.txt} \
         code/tests/hag/{standalone/alignment.patch,boot.sh,linux.S,platform.c,snapshot.c,capture.py,verify.py,vessel.patch} code/tests/{hag,hag-snapshot,hag-allocator,hag-standalone,hag-registry,hag-words}.sh \
         code/tests/console/{limits.c,transcript.py,loader.py,startup.py,input_rejections.py} code/tests/{backend,bootstrap,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-exit,cc-exit-headers,cc-exit-guest,cc-data,cc-data-guest,cc-assert,cc-python-table,cc-streams,cc-streams-guest,cc-input,cc-startup,cc-ndk,cc-make,cc-large,cc-expanded,cc-expanded-limits,cc-standards,cc-string-view,cc-vector,cc-gnu-projects,cc-sort,cc-sort-guest,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
+        docs/adr/0093-hosted-editor-documents.md code/kit/editor.sh code/tests/editor.sh code/anomalous.editor/tests/editor.ny code/examples/editor.matrix \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \

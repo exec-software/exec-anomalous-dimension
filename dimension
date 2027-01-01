@@ -215,6 +215,7 @@ sdk=$(cd "$sdk" && pwd -P)
 cd "$root"
 # Pin the release set explicitly. A new directory in the working tree
 # must not silently become a distributed interface.
+. "$root/code/kit/editor.sh"
 declare -A versions=() profiles=()
 catalog=()
 while read -r name version profile extra || [[ -n $name ]]; do
@@ -223,6 +224,10 @@ while read -r name version profile extra || [[ -n $name ]]; do
     [[ -z $profile || $profile == hosted ]] || fail "unknown build profile: $profile"
     profiles[$name]=$profile
     versions[$name]=$version
+    if [[ $command == check && $name == anomalous.editor ]] && dimension_legacy_editor_sdk "$sdk"; then
+        echo "Skipped anomalous.editor reflection on NIL 167ae3a (no verified rooted I/O)" >&2
+        continue
+    fi
     catalog+=("$name")
 done <code/kit/catalog
 (( ${#catalog[@]} )) || fail "empty catalog"
@@ -360,6 +365,9 @@ if [[ $inspect == yes ]]; then
         relative=${name//./\/}.ny
         api_source=$imports/$relative
         if [[ ${profiles[$name]} == hosted ]]; then
+            if [[ $name == anomalous.editor ]] && dimension_legacy_editor_sdk "$sdk"; then
+                fail "anomalous.editor requires verified rooted I/O, unavailable on NIL 167ae3a"
+            fi
             # Older compilers may truncate a full report on long paths.
             # Retry those only with byte-identical copies under a short root.
             command -v jq >/dev/null || fail "hosted API checks require jq"

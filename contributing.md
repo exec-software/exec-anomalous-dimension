@@ -284,6 +284,14 @@ git diff --check
   `COVENANT_ROOT` to check an external declaration. Use
   `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
   the native and VM results.
+- `make editor` runs as part of `make check`. It tests a staged Ny client
+  and the [Matrix editor](code/examples/editor.matrix) in fresh Linux
+  directories. The Ny checks include an oversized file and links to
+  files outside the directory. Use `DIMENSION_EDITOR_NATIVE=1 make editor`
+  with an LLVM SDK that supports verified rooted snapshots natively.
+  The original clean NIL `167ae3a` SDK lacks verified rooted I/O. On this
+  revision `make check` reports the skipped editor checks. An explicit
+  `make editor` still fails and explains the missing capability.
 - `make network` stages Ny and Matrix clients and checks the captured
   network and firewall reports. Set `DIMENSION_NETWORK_NATIVE=1` for a
   native comparison or `DIMENSION_NETWORK_IMAGE` to boot a trusted

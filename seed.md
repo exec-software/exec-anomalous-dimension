@@ -76,6 +76,10 @@ application host has been qualified.
 - `anomalous.document` validates bounded text and checks the identity and
   version of an acknowledged save. The service connection belongs to the
   caller.
+- [`anomalous.editor`](code/anomalous.editor/readme.md) checks local UTF-8
+  edits and saves against a snapshot in a host-selected Linux directory.
+  [ADR 0093](docs/adr/0093-hosted-editor-documents.md) covers the hosted
+  scope. Run `make editor` for the Ny and Matrix checks.
 - `anomalous.application` previews composable packages and their context.
   The [Lambda adapter](code/bridges/lambda.ny) constructs a real host
   catalogue and layout. It does not install an image or run a desktop.
@@ -145,7 +149,9 @@ application host has been qualified.
 
 ## Remaining work
 
-The kit passes against a clean SDK at NIL Framework revision `167ae3a`.
+The original checks run on a clean SDK at NIL Framework revision `167ae3a`.
+That SDK skips editor reflection and consumers because it predates verified
+rooted I/O. Use `7666887` or a compatible SDK to include the editor checks.
 The OS pins a different runtime, built with uncommitted inputs. Replacing
 and qualifying that pin is separate work in the OS repository.
 

@@ -26,6 +26,12 @@ languages:
 	./code/tests/languages.sh
 document:
 	./code/tests/backend.sh
+.PHONY: editor editor-check
+check: editor-check
+editor-check:
+	./code/tests/editor.sh --if-supported
+editor:
+	./code/tests/editor.sh
 applications:
 	./code/tests/applications.sh
 admission:
