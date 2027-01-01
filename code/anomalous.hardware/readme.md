@@ -119,5 +119,5 @@ gives no usable observation.
 consumers against [selected reports](tests/hardware.jsonl). Set
 `DIMENSION_HARDWARE_NATIVE=1 make hardware` to compare strict VM and native
 execution, including the byte-for-byte inventory after replacement.
-[ADR 0085](../../docs/adr/0085-hardware-observations.md) records sources,
+[ADR 0094](../../docs/adr/0094-hardware-observations.md) records sources,
 coverage and the limits of the evidence.

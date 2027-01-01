@@ -90,7 +90,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/hag/{standalone/alignment.patch,boot.sh,linux.S,platform.c,snapshot.c,capture.py,verify.py,vessel.patch} code/tests/{hag,hag-snapshot,hag-allocator,hag-standalone,hag-registry,hag-words}.sh \
         code/tests/console/{limits.c,transcript.py,loader.py,startup.py,input_rejections.py} code/tests/{backend,bootstrap,c,cc,cc-console,cc-loader,cc-integer,cc-charconv,cc-file,cc-exit,cc-exit-headers,cc-exit-guest,cc-data,cc-data-guest,cc-assert,cc-python-table,cc-streams,cc-streams-guest,cc-input,cc-startup,cc-ndk,cc-make,cc-large,cc-expanded,cc-expanded-limits,cc-standards,cc-string-view,cc-vector,cc-gnu-projects,cc-sort,cc-sort-guest,cc-debug,cc-library-search,cc-cmake,cc-cmake-guest,cc_vessel,kit,languages,package,vessel,distribution}.sh code/tests/{interop.c,manifest.ny} \
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
-        docs/adr/0085-hardware-observations.md code/examples/hardware.nildata code/anomalous.hardware/tests/{hardware.ny,hardware.matrix,installed.ny,hardware.jsonl,contract.sh} \
+        docs/adr/0094-hardware-observations.md code/examples/hardware.nildata code/anomalous.hardware/tests/{hardware.ny,hardware.matrix,installed.ny,hardware.jsonl,contract.sh} \
         code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
