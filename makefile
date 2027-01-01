@@ -98,6 +98,12 @@ cc-assert:
 	./code/tests/cc-assert.sh
 cc-python-table:
 	./code/tests/cc-python-table.sh
+.PHONY: cc-setjmp cc-hag-slab
+cc-setjmp:
+	./code/tests/cc-setjmp.sh
+cc-hag-slab:
+	./code/tests/hag-slab.sh
+cc-ports: cc-setjmp cc-hag-slab
 # Repeat the port comparisons with the GNU C++ atomic tests enabled.
 # CPython development files and the NIL compiler checkout are optional.
 # The CPU profile needs both a matching NIL driver and a matching OS.

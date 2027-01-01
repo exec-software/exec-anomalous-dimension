@@ -40,10 +40,11 @@ for name in calendar strftime; do
     "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
 done
 "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/time.c" -o "$work/time.o"
+as --64 --fatal-warnings -o "$work/setjmp.o" "$sources/setjmp.S"
 library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/terminate.o"
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
          "$work/exit.o" "$work/assert.o" "$work/startup.o"
-         "$work/calendar.o" "$work/strftime.o" "$work/time.o")
+         "$work/calendar.o" "$work/strftime.o" "$work/time.o" "$work/setjmp.o")
 if (( ${#cpu[@]} )); then
     for name in math float_parse; do
         "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"

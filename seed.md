@@ -202,6 +202,8 @@ loader for reviewed C and C++ programs.
 and nearest-even rounding for binary64.
 [ADR 0068](docs/adr/0068-floating-input.md) covers direct conversion
 of decimal and hexadecimal input to float and double.
+[ADR 0069](docs/adr/0069-nonlocal-jumps.md) adds C and C++ nonlocal
+jumps for HAG's archived allocator tests.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 

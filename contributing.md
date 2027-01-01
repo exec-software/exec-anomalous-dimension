@@ -109,6 +109,10 @@ git diff --check
   layout and inline reference operations with Linux. To include
   the offline link check in `make verify-package`, set `ANOMALOUS_TEST_PYTHON=1`.
   See [ADR 0048](docs/adr/0048-cpython-table.md).
+- `make cc-setjmp` compares nested C and C++ jumps at three optimization
+  levels. `make cc-hag-slab` also needs `HAG_ROOT`. Both tests use the
+  large console loader and QEMU. Their scripts accept `--link-only`
+  for offline verification. See [ADR 0069](docs/adr/0069-nonlocal-jumps.md).
 - `make cc-hag-standalone` needs `HAG_ROOT`, `ANOMALOUS_ROOT`, GNU patch
   and QEMU. It compares HAG's standalone regression and a forced early
   exit with a Linux reference. See [ADR 0044](docs/adr/0044-hag-standalone-allocator.md).

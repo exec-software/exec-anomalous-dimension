@@ -7,6 +7,7 @@ cd "$(dirname "$0")/../.."
 sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
 checkout=
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
+if [[ -n ${HAG_ROOT:-} ]]; then HAG_ROOT=$(realpath -e "$HAG_ROOT"); fi
 if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then NIL_COMPILER_ROOT=$(realpath -e "$NIL_COMPILER_ROOT"); fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/distribution.XXXXXXXX")
@@ -56,6 +57,10 @@ tar -xzf "$archive" -C "$stage"
                 ./code/tests/cc-startup.sh --link-only
                 ./code/tests/cc-time.sh --link-only
                 ./code/tests/cc-exit-guest.sh --link-only
+                ./code/tests/cc-setjmp.sh --link-only
+                if [[ -n ${HAG_ROOT:-} ]]; then
+                    ./code/tests/hag-slab.sh --link-only
+                fi
                 make cc-data
                 ./code/tests/cc-data-guest.sh --link-only
                 ./code/tests/cc-assert.sh --link-only

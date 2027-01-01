@@ -747,6 +747,22 @@ stores with the same size and alignment for two `long double` probes.
 The failure path prints HAG's original source location and calls
 `exit(EXIT_FAILURE)`. See [ADR 0044](adr/0044-hag-standalone-allocator.md).
 
+With the [floating-point loader](#use-floating-point-arithmetic), run
+`make cc-hag-fp` to use the original long double probes unchanged.
+
+### Recover from a failed HAG allocator test
+
+Run `make cc-hag-slab` with the same checkouts to compile HAG's three
+slab and arena tests and its bundled Unity stub. The [runner](../code/tests/hag/slab/main.c)
+selects those tests from the archived suite. A second build redirects
+allocation to a function that always returns null. The first assertion
+fails and the harness uses `longjmp` to return to the runner. Both
+remaining tests must pass, followed by a fresh successful launch.
+
+Use `<setjmp.h>` in C or `<csetjmp>` in C++. A jump can only resume a
+live caller in the same task. It cannot unwind C++ destructors. See
+[ADR 0069](adr/0069-nonlocal-jumps.md) for the register contract.
+
 ### Initialize writable state
 
 Use ordinary static initializers, including C++ `constinit` and pointers
