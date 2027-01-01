@@ -666,15 +666,27 @@ to the following executable. The destination must be a regular file or
 a new name in an existing directory, separate from the inputs, disk,
 executables and transcript. Do not use symlinks.
 
-Both options can save up to 4,096 bytes. Check every write for failure.
-An oversized write fails with `ENOSPC` and leaves the file unchanged.
-A full result leaves two of the task's 15 records for other console
-writes, including any stack report. Avoid console records starting with
-`DMO1+` or `DMO1=` in the selected program. A saved transcript includes
-the encoded bytes. The host replaces the destination only after a
-verified session with all tasks exiting zero. Return from main or call
-`exit` to include normal shutdown callbacks. See
-[ADR 0080](adr/0080-writable-streams.md) for the protocol and failure cases.
+Select the result size when linking the executable. Both launch options
+support either size.
+
+| Final link with `--expanded --startup` | Maximum result | Console capacity |
+| --- | ---: | --- |
+| [`--writable`](adr/0080-writable-streams.md) | 4,096 bytes | A full result leaves two writes. Reserve the prefixes `DMO1+` and `DMO1=` for the runtime. |
+| [`--writable-64k`](adr/0086-console-result.md) | 65,536 bytes | All 15 writes remain available. Requires the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93). |
+
+For the larger result, change the link option above and rebuild the
+approved disk with the matching OS. Use the same launch commands.
+The larger buffer costs 60 KiB more task state. Input still shares
+a separate 65,536-byte limit with the startup header, arguments,
+environment and file names. A single `--input` with `--stdout-file`
+and no other options can supply 65,514 bytes.
+
+Check every write. An oversized write fails with `ENOSPC` and leaves
+the file unchanged. Return a nonzero status to discard a partial result.
+Return from main or use `exit` to include normal shutdown callbacks.
+The host replaces the destination only after a verified session with
+all tasks exiting zero. A saved transcript includes the encoded bytes.
+Run `make cc-result` to compare a sparse update and binary stdout with Linux.
 
 ## Use floating-point arithmetic
 

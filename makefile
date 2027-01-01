@@ -219,6 +219,14 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-result
+cc-result:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-result.sh
+ifeq ($(ANOMALOUS_TEST_RESULT),1)
+cc-ports: cc-result
+endif
+
 .PHONY: cc-descriptors
 cc-descriptors:
 	./code/tests/cc-descriptors.sh

@@ -66,6 +66,7 @@ tar -xzf "$archive" -C "$stage"
                 fi
                 ./code/tests/cc-descriptors.sh --link-only
                 ./code/tests/cc-writable.sh --link-only
+                ./code/tests/cc-result.sh --link-only
                 ./code/tests/cc-stdout-file.sh --link-only
                 ./code/tests/cc-arena-usage.sh --link-only
                 ./code/tests/cc-arena.sh --link-only

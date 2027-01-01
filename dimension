@@ -19,7 +19,7 @@ Usage: dimension list
        dimension cc|c++ [--host|--make] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] [--startup [--writable]] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-link [--main NAME|--main-void] [--startup [--writable|--writable-64k]] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
        dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
@@ -45,9 +45,10 @@ vessel-loader builds one disk for 1..8 reviewed files and prints its SHA-256.
 vessel-launch sends 1..8 selected programs after boot. Programs can repeat.
 --input FILE supplies only the following program with a read-only snapshot as "input".
 Link with --startup to also accept --arg VALUE, --env NAME=VALUE and --file NAME PATH.
-Add --expanded --writable to that link to enable tmpfile and --output NAME PATH.
-Use --stdout-file PATH instead to capture binary standard output. One output per
-session can save up to 4096 bytes after successful completion.
+Add --expanded --writable to that link for tmpfile and a 4 KiB output.
+Use --writable-64k instead of --writable for a 64 KiB output with an ELF3 loader.
+Use --output NAME PATH for a named file or --stdout-file PATH for binary stdout.
+One output per session is saved after successful completion.
 Options apply once to the following program. The combined startup snapshot is at most 64 KiB.
 vessel-install copies the pinned entry and linker script from ANOMALOUS_ROOT.
 vessel-link uses ANOMALOUS_ROOT or that installation and the NIL SDK.

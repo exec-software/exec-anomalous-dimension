@@ -14,7 +14,10 @@ esac
 startup=()
 if [[ ${1:-} == --startup ]]; then startup=(-DANOMALOUS_STARTUP=1); shift; fi
 writable=()
-if [[ ${1:-} == --writable ]]; then writable=(-DANOMALOUS_WRITABLE=1 -fdata-sections); shift; fi
+case ${1:-} in
+    --writable) writable=(-DANOMALOUS_WRITABLE=1 -fdata-sections); shift ;;
+    --writable-64k) writable=(-DANOMALOUS_WRITABLE=2 -fdata-sections); shift ;;
+esac
 arena=()
 if [[ ${1:-} == --arena-usage ]]; then arena=(-DANOMALOUS_ARENA_USAGE=1); shift; fi
 lifetimes=()

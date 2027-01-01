@@ -170,7 +170,9 @@ conversion and verifies the lifetime of the task's C and C++ error state.
 per selected launch. The original HAG Info entry can report a captured
 render node. [ADR 0080](docs/adr/0080-writable-streams.md) adds task-local
 temporary files and a single caller-selected result saved after a successful
-boot session. A general filesystem and live device access remain open.
+boot session. [ADR 0086](docs/adr/0086-console-result.md) raises the
+optional result limit to 64 KiB on the expanded loader. A general
+filesystem and live device access remain open.
 [ADR 0030](docs/adr/0030-integer-ranges.md) adds C locale byte operations
 and C++ integer conversions over bounded character ranges.
 [ADR 0031](docs/adr/0031-descriptor-output.md) lets the unchanged NDK

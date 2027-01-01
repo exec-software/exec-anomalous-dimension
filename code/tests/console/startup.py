@@ -191,12 +191,12 @@ class StartupLaunch(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(), b'previous')
 
 
-def writable():
+def writable(*, direct=False):
     data = executable()
     struct.pack_into('<Q', data, 136, 0x600000021000)
     struct.pack_into('<Q', data, 864, 96)
     for offset, symbol in [(1072, b'anomalous_ny_vessel_expanded\0'),
-                           (1096, b'__dimension_writable_v1\0')]:
+                           (1096, b'__dimension_writable_v2\0' if direct else b'__dimension_writable_v1\0')]:
         start = struct.unpack_from('<Q', data, 928)[0]
         data[1200 + start:1200 + start + len(symbol)] = symbol
         struct.pack_into('<Q', data, 928, start + len(symbol))
@@ -295,7 +295,8 @@ class WritableLaunch(unittest.TestCase):
         self.assertEqual(self.saved.read_bytes(), b'previous file')
         self.assertEqual(self.log.read_bytes(), b'previous transcript')
 
-    def emulate(self, writes, *, code=0, later=0, vm_status=33, trailing=b''):
+    def emulate(self, writes, *, code=0, later=0, vm_status=33, trailing=b'', result=None,
+                capacity=65536):
         # Run the real session and transcript verifier. The same ELF occurs
         # three times. Only occurrence two has a writable grant.
         app = self.app.read_bytes()
@@ -311,17 +312,93 @@ class WritableLaunch(unittest.TestCase):
                                    max_bytes=65536, recipient=sha256(app).hexdigest()))
         rows.insert(pos + 3, event('kernel.console_loader.input_ready', index=2, source_released=True,
                                    bytes=len(frame), sha256=sha256(frame).hexdigest()))
+        if result is not None:
+            if capacity is not None:
+                rows[pos + 1]['max_output_bytes'] = capacity
+            exit_pos = next(i for i in range(pos, len(rows))
+                            if rows[i]['event'] == 'kernel.console_vessel.exited')
+            rows[exit_pos:exit_pos] = result
         raw = encode(rows)
         host, uart = MagicMock(), MagicMock()
         host.recv.side_effect = [raw + trailing, b'']
         with patch('vessel_loader.socket.socketpair', return_value=(host, uart)), \
                 patch('vessel_loader.subprocess.Popen') as popen:
             popen.return_value.__enter__.return_value.wait.return_value = vm_status
-            result = launch([*self.prefix, str(self.app), '--output', 'o', str(self.saved),
+            response = launch([*self.prefix, str(self.app), '--output', 'o', str(self.saved),
                              '--file', 'o', str(self.seed), str(self.app), str(self.app)])
+        frames = [call.args[0][:4] for call in host.sendall.call_args_list]
+        self.assertEqual(frames, [b'NYC1', b'ELF1', b'ELF3' if result is not None else b'ELF2',
+                                  b'INP1', b'ELF1'])
         self.assertEqual(self.log.read_bytes(), raw)
         self.assertEqual(self.seed.read_bytes(), b'seed\0\xff')
-        return result
+        return response
+
+    def result_records(self, data):
+        return [event('kernel.console_loader.output', index=2, offset=pos,
+                      hex=data[pos:pos+512].hex()) for pos in range(0, len(data), 512)] + [
+            event('kernel.console_loader.output_ready', index=2,
+                  recipient=sha256(self.app.read_bytes()).hexdigest(), bytes=len(data),
+                  sha256=sha256(data).hexdigest())]
+
+    def test_result_is_separate_from_all_console_records(self):
+        self.app.write_bytes(writable(direct=True))
+        writes = [b'DMO1=0000', b'DMO1+data'] + [b'log'] * 13
+        for size in (0, 1, 511, 512, 513, 65536):
+            data = (bytes(range(256)) * 256)[:size]
+            with self.subTest(size=size):
+                self.assertEqual(self.emulate(writes, result=self.result_records(data)),
+                                 (b'DMO1=0000' + b''.join(writes) + b'DMO1+end', 0))
+                self.assertEqual(self.saved.read_bytes(), data)
+
+    def test_invalid_result_cannot_replace_either_destination(self):
+        self.app.write_bytes(writable(direct=True))
+        a, b, end = self.result_records(b'\xab' * 513)
+        invalid = [[], [a], [a, b], [a, a, end], [a, b, end, end], [b, a, end],
+                   self.result_records(bytes(65537))]
+        for changes in ({'index': 1}, {'offset': 1}, {'offset': False}, {'extra': ''},
+                        {'hex': ''}, {'hex': 'a'}, {'hex': 'AB'}, {'hex': '00 '},
+                        {'hex': 'ab' * 513}, {'hex': 'ab' * 511}):
+            invalid.append([dict(a, **changes), b, end])
+        for changes in ({'index': 3}, {'bytes': 512}, {'bytes': 513.0}, {'extra': 1},
+                        {'recipient': '0' * 64}, {'sha256': '0' * 64}):
+            invalid.append([a, b, dict(end, **changes)])
+        # Even a correct total, digest and set of offsets must use full
+        # blocks until the final chunk.
+        invalid.append([dict(a, hex='ab'), dict(b, offset=1, hex='ab' * 512), end])
+        for i, records in enumerate(invalid):
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                self.emulate([], result=records)
+        for attrs in ({'capacity': None}, {'capacity': 65535}, {'capacity': 65536.0},
+                      {'code': 256}, {'trailing': b'x'}, {'vm_status': 45}):
+            with self.subTest(attrs=attrs), self.assertRaises(ValueError):
+                self.emulate([], result=[a, b, end], **attrs)
+        self.assertEqual(self.saved.read_bytes(), b'previous file')
+        self.assertEqual(self.log.read_bytes(), b'previous transcript')
+
+    def test_result_requires_success_for_the_entire_session(self):
+        self.app.write_bytes(writable(direct=True))
+        self.assertEqual(self.emulate([], code=256, result=[]), (b'DMO1=0000DMO1+end', 256))
+        self.assertEqual(self.emulate([], later=-1, result=self.result_records(b'saved')),
+                         (b'DMO1=0000DMO1+end', -1))
+        self.assertEqual(self.saved.read_bytes(), b'previous file')
+
+    def test_large_seed_needs_the_new_marker(self):
+        self.seed.write_bytes(bytes(65516))
+        options = LaunchInputs()
+        options.add('--file', iter(['o', str(self.seed)]))
+        options.add('--output', iter(['o', str(self.saved)]))
+        self.assertEqual(len(options.encode(writable(direct=True))), 65536)
+        with self.assertRaisesRegex(ValueError, '4096'):
+            options.encode(writable())
+        self.seed.write_bytes(bytes(65517))
+        with self.assertRaisesRegex(ValueError, '65536'):
+            options.encode(writable(direct=True))
+        # A second opt-in symbol must never override the selected version.
+        data = bytearray(writable(direct=True))
+        struct.pack_into('<Q', data, 864, 120)
+        data[1120:1144] = data[1096:1120]
+        with self.assertRaisesRegex(ValueError, 'writable marker'):
+            options.encode(data)
 
     def test_binary_output_is_bound_to_one_occurrence(self):
         for size in (0, 1, 2, 3, 372, 373, 4096):
