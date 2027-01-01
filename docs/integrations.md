@@ -851,6 +851,22 @@ and release cycles per launch. A test deallocator checks the final count
 and releases raw storage. The program creates no Python types. See
 [ADR 0049](adr/0049-cpython-objects.md).
 
+### Check the CPython numeric calling convention
+
+Use a standard CPython 3.12 release build with matching development
+headers and shared library. Set up the [floating-point console](#use-floating-point-arithmetic),
+then run the numeric C probe.
+
+```sh
+PYTHON_FOR_BUILD=python3.12 make cc-python-numeric
+```
+
+The host passes live float and complex objects to a [freestanding C reader](../code/tests/python-table/numeric.c).
+The same compiled reader runs twice on Anomalous with raw records. Each
+run checks 28,672 calls with register and stack arguments and two-double
+return values. See [ADR 0070](adr/0070-cpython-numeric-abi.md) for the
+measured layouts and limits. No interpreter runs in the guest.
+
 ### Cross-compile the HAG driver registry
 
 Set `HAG_ROOT` and `ANOMALOUS_ROOT` as above. Use the debug-capable NIL

@@ -18,7 +18,7 @@ Seven kernel operations have been exercised in the x86-64 Ny vessel
 runs reviewed C and C++ programs, including the original HAG Info C
 utility, with console and exit rights.
 The [portability roadmap](docs/roadmap.md#production-cross-porting) tracks
-the remaining C and C++ work and the first CPython compatibility test.
+the remaining C and C++ work and the [CPython C ABI checks](docs/integrations.md#check-the-cpython-built-in-table).
 
 The Darwin C11 consumer exercises three
 calls with a static archive, one dynamic library and two dynamic

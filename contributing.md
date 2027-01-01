@@ -109,6 +109,10 @@ git diff --check
   layout and inline reference operations with Linux. To include
   the offline link check in `make verify-package`, set `ANOMALOUS_TEST_PYTHON=1`.
   See [ADR 0048](docs/adr/0048-cpython-table.md).
+- `make cc-python-numeric` needs the floating-point loader plus CPython
+  3.12 headers and its shared development library on Linux. Use
+  `ANOMALOUS_TEST_PYTHON_NUMERIC=1` for the numeric probe in `make cc-ports`
+  and `make verify-package`. See [ADR 0070](docs/adr/0070-cpython-numeric-abi.md).
 - `make cc-setjmp` compares nested C and C++ jumps at three optimization
   levels. `make cc-hag-slab` also needs `HAG_ROOT`. Both tests use the
   large console loader and QEMU. Their scripts accept `--link-only`
