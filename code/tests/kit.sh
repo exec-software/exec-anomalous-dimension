@@ -175,6 +175,28 @@ expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent
 
+# The folder contract remains discoverable even without a compatible UI
+# book. A comment or similarly named helper is not the public operation.
+if grep -q '^anomalous[.]folder ' "$work/list"; then exit 1; fi
+[[ $(./dimension reach anomalous.folder request_folder) == proven ]]
+./dimension json anomalous.folder | jq -e '
+    (.languages | sort) == ["matrix", "ny"] and
+    (.reach.proven | sort) == ["cancel_folder", "finish_folder", "request_folder"]
+' >/dev/null
+expect_error unknown ./dimension reach anomalous.folder grant_folder
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/folder.o" anomalous.folder
+old_ui="$work/old UI"
+mkdir -p "$old_ui/nilstd/ui"
+for tool in nilcompiler nilinterpreter; do ln -s "$NIL_SDK/$tool" "$old_ui/$tool"; done
+printf '%s\n' '!!! public choose-folder receives surface as Window' \
+    'public choose-folder-preview receives surface as Window' > "$old_ui/nilstd/ui/package.matrix"
+expect_error 'requires public nil.std.ui.choose_folder' env NIL_SDK="$old_ui" \
+    ./dimension stage "$work/no-folder" anomalous.warrant anomalous.folder
+printf '%s\n' retained > "$work/folder.nil"
+expect_error 'requires public nil.std.ui.choose_folder' env NIL_SDK="$old_ui" \
+    ./dimension build code/examples/hello.matrix "$work/folder.nil" anomalous.folder
+[[ ! -e $work/folder.o && ! -e $work/no-folder && $(<"$work/folder.nil") == retained ]]
+
 # The optional host can be inspected without pulling its external sources
 # into the pinned release set. Failed staging and builds publish nothing.
 [[ $(./dimension reach anomalous.html load_web) == proven ]]

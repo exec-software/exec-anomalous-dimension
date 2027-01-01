@@ -32,6 +32,13 @@ stage it for a compatible Linux host. Its optional
 [profile extension](anomalous.html.profile/readme.md) also stages the base
 module.
 
+The [folder picker](anomalous.folder/readme.md) is an optional shared
+source for Ny and Matrix. Inspect `anomalous.folder` with `show`, `json`
+or `reach` even on an older SDK. Explicit `build` and `stage` requests
+check the public UI declaration before hosted compiler analysis.
+[ADR 0098](../docs/adr/0098-window-folder-picker.md) describes the
+window and permission boundaries.
+
 The source archive also includes the [Darwin C header](interop/darwin/readme.md)
 for the x86-64 consumers. The [static](interop/darwin/reach.nildata),
 [one-library](interop/darwin/dynamic-reach.nildata),

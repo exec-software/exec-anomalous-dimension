@@ -1,0 +1,30 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.folder"
+  title is "Choose a directory on a hosted UI window"
+  version is "v1-rc.1"
+  opens is an array
+    item is "folder"
+  end array
+  reach is an object
+    comment is "A trusted UI owner requests a native dialog and consumes its exact result once. The selection carries no filesystem authority."
+    proven is an array
+      item is "request_folder"
+      item is "finish_folder"
+      item is "cancel_folder"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "Requires nil.std.ui.choose_folder and a supporting native provider. Linux returns an absolute local directory or empty cancellation."
+      item is "The host owns the window, authenticates events and independently authorizes file access. No page bridge or guest filesystem grant is supplied."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

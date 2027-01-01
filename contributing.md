@@ -254,6 +254,12 @@ git diff --check
   commit to an isolated directory, uses that host's pinned runtime, and
   retains the passing transcript at `build/qemu_ny_vessel.log`. See the
   [decision and evidence](docs/adr/0003-vessel-links.md).
+- `make folder` checks the optional [folder picker](code/anomalous.folder/readme.md)
+  in Ny and Matrix. Use an SDK with `nil.std.ui.choose_folder` and set
+  `DIMENSION_FOLDER_NATIVE=1` for a native comparison. The separate
+  `make folder-linux` check exercises a window containing an HTML view
+  on an isolated display. It also needs the WebView sources and provider.
+  The default checks cover discovery and refusal on an older SDK.
 - `make html-consumer` builds Ny and Matrix clients of the optional
   [Linux HTML control](code/anomalous.html/readme.md#build-and-verify)
   without opening a display. `make html` adds WebKitGTK, HTTP and certificate

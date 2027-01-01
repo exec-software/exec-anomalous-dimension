@@ -93,6 +93,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/backend/document.ny code/tests/languages/{rite,warrant}.{matrix,ny} \
         code/examples/network.nildata code/anomalous.network/tests/{network.ny,network.matrix,network.jsonl,no-device.jsonl,capture.py,contract.sh} \
         code/anomalous.desk/tests/{desk.ny,desk.matrix,contract.sh} \
+        docs/adr/0098-window-folder-picker.md code/anomalous.folder/{readme.md,dimension.nildata,open.ny} \
+        code/anomalous.folder/tests/{contract.sh,folder.ny,folder.matrix,linux.ny,linux.sh,linux.py} \
         code/anomalous.html.profile/{readme.md,dimension.nildata,open.ny} \
         code/anomalous.html.profile/tests/{consumer.ny,consumer.matrix,consumer.sh,browser.ny,browser.sh,loopback.py} \
         code/anomalous.html/{readme.md,dimension.nildata,open.ny,sources.sh} \
