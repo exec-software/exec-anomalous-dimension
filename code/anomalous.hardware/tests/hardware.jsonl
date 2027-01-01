@@ -1,0 +1,16 @@
+{"schema":1,"event":"boot.display.ready","level":"info","width":1024,"height":768,"pitch":3072,"bpp":24}
+{"schema":1,"event":"platform.ahci.ports","level":"info","address":2147547648,"version":65536,"implemented":63,"linked":5,"empty":58,"unmapped":true}
+{"schema":1,"event":"platform.ahci.refused","level":"warn","address":2147493888,"reason":"controller_profile"}
+{"schema":1,"event":"platform.dma.recovered","level":"info","address":2147493888,"port":0,"frames":1,"running":true,"release_blocked":true,"quarantined":true,"stopped":true,"restored":true,"scrubbed":true,"accounting_restored":true,"unmapped":true}
+{"schema":1,"event":"platform.dma.refused","level":"warn","reason":"occupied"}
+{"schema":1,"event":"boot.display.fallback","level":"warn","mode":"vga_text"}
+{"schema":1,"event":"vesper.radeon.aperture","bar":0,"supported_sizes":130816,"assigned_bytes":68719476736,"programmed_encoding":-1,"vram_bytes":68719476736,"visible_bytes":68719476736,"measured":true,"qualified":false}
+{"schema":1,"event":"platform.dma.read","level":"info","address":2147493888,"port":0,"frames":1,"identified":true,"sectors":4096,"lba":7,"bytes":512,"verified":true,"stopped":true,"restored":true,"scrubbed":true,"accounting_restored":true,"unmapped":true}
+{"schema":1,"event":"platform.dma.refused","level":"warn","reason":"outcome_unknown"}
+{"schema":1,"event":"platform.pcie.configuration","level":"info","address":2147487744,"headers":2,"resizable":0,"msix":true,"unmapped":true}
+{"schema":1,"event":"platform.pcie.msix","level":"info","address":2147487744,"vectors":5,"enabled":false,"masked":false,"table_bar":3,"pending_bar":3,"programmed":false}
+{"schema":1,"event":"platform.pcie.configuration","level":"info","address":2147493888,"headers":0,"resizable":0,"msix":true,"unmapped":true}
+{"schema":1,"event":"platform.pcie.msix_refused","level":"warn","address":2147493888,"reason":"display_unmeasured"}
+{"schema":1,"event":"platform.pcie.refused","level":"warn","address":2147487744,"reason":"mapping_failed"}
+{"schema":1,"event":"platform.tsc.calibrated","level":"info","reference_hz":100000000,"frequency_hz":2994664108,"samples":3,"restored":true,"unmapped":true,"delivery":"pit"}
+{"schema":1,"event":"platform.tsc.refused","level":"warn","reason":"not_authorized","delivery":"pit"}

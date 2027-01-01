@@ -264,6 +264,10 @@ git diff --check
   `COVENANT_ROOT` to check an external declaration. Use
   `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
   the native and VM results.
+- `make hardware` checks [hardware readings](code/anomalous.hardware/readme.md)
+  with staged Ny and Matrix clients and replaces a test installation under
+  a pending grant. Set `DIMENSION_HARDWARE_NATIVE=1` to compare native output
+  and inventory bytes with the strict VM.
 - `make network` stages Ny and Matrix clients and checks the captured
   network and firewall reports. Set `DIMENSION_NETWORK_NATIVE=1` for a
   native comparison or `DIMENSION_NETWORK_IMAGE` to boot a trusted
