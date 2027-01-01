@@ -168,7 +168,7 @@ identity without rebuilding the disk remains open.
 conversion and verifies the lifetime of the task's C and C++ error state.
 [ADR 0029](docs/adr/0029-launch-input.md) supplies one read-only snapshot
 per selected launch. The original HAG Info entry can report a captured
-render node. [ADR 0078](docs/adr/0078-writable-streams.md) adds task-local
+render node. [ADR 0080](docs/adr/0080-writable-streams.md) adds task-local
 temporary files and a single caller-selected result saved after a successful
 boot session. A general filesystem and live device access remain open.
 [ADR 0030](docs/adr/0030-integer-ranges.md) adds C locale byte operations
