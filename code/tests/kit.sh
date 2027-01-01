@@ -176,6 +176,12 @@ jq -e --slurpfile writes "$work/writes.json" --slurpfile single "$work/main.json
 ' "$work/process.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
+[[ $(./dimension reach anomalous.permissions resolve_permission_link) == proven ]]
+./dimension json anomalous.permissions | jq -e '
+    (.languages | sort) == ["matrix", "ny"] and
+    (.reach.proven | sort) == ["permission_rows", "project_permissions",
+        "resolve_permission_link", "retire_permissions"]
+' >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
 grep -q 'open  attendance alone' "$work/warrant"
 
@@ -212,6 +218,11 @@ expect_error 'requires the hosted' ./dimension build code/examples/tutor.matrix 
 [[ ! -e $work/tutor.o ]]
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent
+
+expect_error unknown ./dimension reach anomalous.permissions grant_permission
+expect_error unknown ./dimension reach anomalous.permissions revoke_permission
+expect_error 'requires the hosted' ./dimension build code/examples/permissions.ny "$work/permissions.o" anomalous.permissions
+[[ ! -e $work/permissions.o ]]
 
 # The optional host can be inspected without pulling its external sources
 # into the pinned release set. Failed staging and builds publish nothing.

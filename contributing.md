@@ -294,6 +294,11 @@ git diff --check
   native comparison. `make fission` reads the real package declaration.
   `make fission-live` and `make fission-anomalous` use isolated QEMU sessions.
   `make a2e` tests the supported Fission and warrant functions on Linux A2E.
+- `make permissions` runs as part of `make check`. It checks staged Ny
+  and Matrix clients and the [permission review example](code/examples/permissions.ny).
+  The strict interpreter also tests embedded NULs. Use
+  `DIMENSION_PERMISSIONS_NATIVE=1` with a compatible LLVM SDK to
+  compare the shared cases with native results.
 - `make cleanup` checks both storage verbs and refused requests against
   the isolated declaration. Set `CLEANUP_ROOT` to exercise the actual
   service declaration with the same tests.

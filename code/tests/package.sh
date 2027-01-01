@@ -35,6 +35,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{wiring.ny,wiring.sh,oculus_wire.ny,oculus_wire.sh} code/examples/monitor_wire.ny \
         code/tests/{cleanup.ny,cleanup.nildata,cleanup.sh} code/tests/covenant.{ny,matrix,nildata,sh} \
         docs/adr/0095-card-settings.md code/examples/card-settings.{matrix,nildata} code/tests/card_settings.ny \
+        docs/adr/0097-permissions-hub.md code/anomalous.permissions/tests/{contract.sh,permissions.ny,permissions.matrix} code/examples/permissions.ny \
         code/tests/{properties.ny,properties.sh,property_host.py} code/examples/property_host.ny \
         code/tests/{admission.ny,admission.matrix,session.ny,admission.sh,fission.sh,fission_live.ny,fission_live.py,a2e.ny,a2e.py} \
         code/examples/{fission.ny,studio.matrix,studio.nildata,tools.nildata,tools.ny,settings.matrix,workbench.ny,nil.project.nildata} \

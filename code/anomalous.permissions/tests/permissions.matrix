@@ -1,0 +1,60 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.permissions_matrix
+
+read nil.std.core
+read nil.std.testing
+read everything from anomalous.permissions
+
+main returns number begin paragraph
+    value stamp is build permission-stamp with audience-id being "owner", session-id being "desktop-1",
+        generation being 3, revision being 6
+    variable request is build permission-record with id being "layout.read", domain being "settings",
+        state being "pending", subject being "Keyboard", purpose being "Show shortcuts",
+        resource being "Keyboard layout", scope being "This session", issued being 10, expires being 20
+    value active is build permission-record with id being "build-1", domain being "workflow",
+        state being "granted", subject being "Builder", purpose being "Run checks",
+        resource being "Selected project", scope being "Build once", issued being 8, expires being 30
+    value records as array of permission-record is [request, active]
+    value projection is project-permissions with stamp, 10, records
+    expect projection.status equals "ready"
+    value alias-view is projection.view
+    set request.state to "granted"
+    value rows is require-ok of array of permission-record, text with
+        (permission-rows with alias-view, stamp, 11), "read permissions"
+    expect rows.length with nothing equals 2
+    value review is require-ok of permission-link, text with
+        (resolve-permission-link with alias-view, stamp, 12, "layout.read", "review"), "review request"
+    expect review.id equals "layout.read"
+    expect review.destination equals "review"
+    expect review.generation equals 3
+    expect review.revision equals 6
+    value wrong is resolve-permission-link with alias-view, stamp, 12, "layout.read", "revoke"
+    expect wrong.is-error with nothing
+    value stale is build permission-stamp with audience-id being "owner", session-id being "desktop-1",
+        generation being 3, revision being 5
+    value hidden is permission-rows with alias-view, stale, 13
+    expect hidden.is-error with nothing
+    value expired is resolve-permission-link with alias-view, stamp, 20, "layout.read", "review"
+    expect expired.is-error with nothing
+    value remaining is require-ok of array of permission-record, text with
+        (permission-rows with alias-view, stamp, 20), "omit expired request"
+    expect remaining.length with nothing equals 1
+    value revoke is require-ok of permission-link, text with
+        (resolve-permission-link with alias-view, stamp, 20, "build-1", "revoke"), "open revocation"
+    expect revoke.id equals "build-1"
+    expect revoke.destination equals "revoke"
+    expect retire-permissions with alias-view
+    expect not (retire-permissions with projection.view)
+    value closed is permission-rows with projection.view, stamp, 21
+    expect closed.is-error with nothing
+
+    value duplicate as array of permission-record is [active, active]
+    value refused is project-permissions with stamp, 10, duplicate
+    expect refused.status does not equal "ready"
+    value inert is permission-rows with refused.view, stamp, 10
+    expect inert.is-error with nothing
+    say "Matrix permission hub checks passed"
+    give 0
+end paragraph

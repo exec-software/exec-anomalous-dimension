@@ -548,6 +548,17 @@ After the host closes an existing inventory, use
 `./dimension inventory DIRECTORY SCOPE_ID` to list its saved references.
 Inspection never launches a program or grants an action.
 
+## Review permissions
+
+The [permission hub](code/anomalous.permissions/readme.md) lists known
+requests and current grants supplied by a trusted host. It can direct
+a person to review a request or to review revocation of an existing
+grant. Those destinations are separate. Following a link leaves the
+permission unchanged until the host authorizes a decision.
+
+Run `make permissions` to exercise the Ny and Matrix clients and the
+[review example](code/examples/permissions.ny).
+
 ## Authorize a hosted action
 
 A trusted host can approve **one use of one verb** for a principal, session,
@@ -697,6 +708,7 @@ desktop and language checks.
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.network](code/anomalous.network/readme.md) | Read a captured device, address or firewall report under a one-use approval | Ny and Matrix · trusted host |
 | [anomalous.presentation](code/anomalous.presentation/readme.md) | Inspect Atom surfaces, test pointer hits and resolve keyboard focus | Ny and Matrix · hosted preview |
+| [anomalous.permissions](code/anomalous.permissions/readme.md) | Inspect known requests and grants and resolve a human review destination | Ny and Matrix · trusted host |
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
