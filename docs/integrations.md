@@ -433,7 +433,7 @@ It cross-compiles the original adapter and matcher with C++23. Only
 the guest matcher gets `-DNIL_PATTERN_NO_CACHE=1`. The Linux run checks
 the SDK API and the adapter's wire format. The guest must reproduce
 all 30 replies and the exit codes of nine rejected requests. Six more
-launches measure stack writes. See [ADR 0081](adr/0081-a2e-pattern.md)
+launches measure arena reservations and stack writes. See [ADR 0081](adr/0081-a2e-pattern.md)
 for the limits of this comparison.
 
 ## Build the NIL binding classifier
@@ -1028,6 +1028,29 @@ an invalid element, and `v-` asks the vector to reserve more than its
 maximum size. The final `q2` must still succeed.
 See [ADR 0074](adr/0074-checked-errors.md) for message ownership and
 the behavior of exception-disabled programs.
+
+### Measure arena reservations
+
+Pass `--arena-usage` to `vessel-link` or to the final `--make` command.
+For example, the large version of the reuse test reserves 8,256 bytes.
+
+```sh
+mkdir -p build
+./dimension cc --make --large --arena-usage -Os \
+  code/tests/arena-usage/holes.c -o build/holes.elf
+make cc-arena-usage
+```
+
+The final console record reads `arena reserved = 008256 bytes`, even
+though the test frees every C block. The cursor includes Ny allocations,
+padding and space available for reuse. It measures the active region at
+application exit. A reset starts a new count. Fatal failures can prevent
+reporting. See [ADR 0082](adr/0082-arena-usage.md).
+
+Use both measurements together to compare workloads. Reserve one console
+record for each report. The arena count comes first, after any file
+output, and its formatting can contribute to the observed stack depth.
+Both reports go to the console even when `--stdout-file` saves a binary reply.
 
 ### Measure stack writes
 

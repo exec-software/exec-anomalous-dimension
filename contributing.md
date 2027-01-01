@@ -107,6 +107,8 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-arena-usage` checks the [arena report](docs/integrations.md#measure-arena-reservations)
+  across the three layouts, exit paths and the console record limit.
 - `make cc-stack-usage` observes known writes across all three layouts,
   from initialization through destruction. `make cc-checked-usage` adds
   a GNU container application with exception handling on the expanded

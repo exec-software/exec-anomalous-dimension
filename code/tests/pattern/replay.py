@@ -31,10 +31,11 @@ def replay(stage, pin, request, profile):
         if guest.stdout:
             raise SystemExit(f'{label} unexpected console output {guest.stdout!r}')
         return
-    match = re.fullmatch(rb'stack write depth >= ([0-9]{5}) bytes\n', guest.stdout)
-    if not match or not 16 <= int(match[1]) <= 65536:
-        raise SystemExit(f'{label} missing or invalid stack measurement {guest.stdout!r}')
-    return int(match[1])
+    match = re.fullmatch(rb'arena reserved = ([0-9]{6}) bytes\n'
+                         rb'stack write depth >= ([0-9]{5}) bytes\n', guest.stdout)
+    if not match or not 0 < int(match[1]) <= 262144 or not 16 <= int(match[2]) <= 65536:
+        raise SystemExit(f'{label} missing or invalid memory measurements {guest.stdout!r}')
+    return int(match[1]), int(match[2])
 
 
 def main(stage, pin):
@@ -49,8 +50,13 @@ def main(stage, pin):
         (b'(a{1000}){1000}', b'^(a+)+$'))]
     if len(set(selected)) != 3 or largest.with_suffix('.out').stat().st_size != 1016:
         raise SystemExit('Missing A2E stack probes')
-    depths = [replay(stage, pin, r, profile) for r in selected for profile in ('0xa5', '0x5a')]
-    print(f'Six instrumented launches matched Linux. Stack writes reached at least {max(depths)} bytes.')
+    for case, request in zip(('largest reply', 'instruction limit', 'execution limit'), selected):
+        a, b = (replay(stage, pin, request, profile) for profile in ('0xa5', '0x5a'))
+        if a[0] != b[0]:
+            raise SystemExit(f'A2E {case} changed arena use with the stack fill byte')
+        print(f'A2E {case} reserved {a[0]} arena bytes. Stack writes reached at least '
+              f'{max(a[1], b[1])} bytes.')
+    print('Six instrumented launches matched Linux.')
 
 
 if __name__ == '__main__':

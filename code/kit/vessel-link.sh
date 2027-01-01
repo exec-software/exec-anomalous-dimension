@@ -12,6 +12,7 @@ layout=()
 startup=()
 writable=()
 pattern=
+arena=()
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -37,6 +38,9 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
+        --arena-usage)
+            (( ! ${#arena[@]} )) || fail 'duplicate --arena-usage'
+            arena=("$input") ;;
         --stack-usage)
             [[ -z $pattern && ( ${1:-} == 0xa5 || ${1:-} == 0x5a ) ]] ||
                 fail 'expected one --stack-usage 0xa5 or --stack-usage 0x5a'
@@ -241,7 +245,7 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${arena[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # LLVM caches two frame-table pointers in initialized task state.
 # Include only the runtime sections retained by the library link.
 if (( ${#exceptions[@]} )); then
@@ -256,6 +260,9 @@ flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "
 # A loader that knows only version 1 must reject these executables.
 if [[ $version == 2 ]]; then
     flags+=("--defsym=anomalous_ny_vessel_${profile}=2")
+fi
+if (( ${#arena[@]} )) && grep -Eq '^(__wrap_anomalous_main|nyrt_heap_used)$' "$work/defined"; then
+    fail 'application defines a reserved arena measurement function'
 fi
 # Only the entry adapter may opt into a structured snapshot. Keep raw
 # input byte-for-byte transparent for all previously linked programs.

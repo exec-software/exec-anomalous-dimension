@@ -96,6 +96,11 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-arena-usage
+cc-arena-usage:
+	./code/tests/cc-arena-usage.sh
+cc-ports: cc-arena-usage
+
 .PHONY: cc-arena cc-stack-usage cc-checked-usage
 cc-arena:
 	./code/tests/cc-arena.sh

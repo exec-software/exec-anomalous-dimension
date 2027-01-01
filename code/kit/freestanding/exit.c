@@ -103,6 +103,27 @@ int at_quick_exit(void (*handler)(void)) {
     return add(&quick, handler);
 }
 
+#ifdef ANOMALOUS_ARENA_USAGE
+#include <anomalous.rite/vessel.h>
+extern uint64_t nyrt_heap_used(void);
+
+/* Sample before Ny resets its cursor. Freed C blocks remain reserved for
+ * reuse. The diagnostic needs no heap, open stream or stdout grant. */
+static int report_arena(int status) {
+    uint64_t bytes = nyrt_heap_used();
+    char text[] = "arena reserved = 000000 bytes\n";
+    for (size_t end = sizeof text - sizeof " bytes\n", i = 0; i < 6; ++i) {
+        text[--end] = (char)('0' + bytes % 10);
+        bytes /= 10;
+    }
+    if (bytes || anomalous_rite_console_write(text) != (int64_t)(sizeof text - 1))
+        return 125;
+    return status;
+}
+#else
+#define report_arena(status) (status)
+#endif
+
 /* Clang's private five-pointer jump buffer keeps the return inside the
  * Ny call. Never jump past Ny's context teardown or into the kernel.
  * The builtin accepts only 1 as its jump value, so store all 32 status
@@ -117,14 +138,13 @@ int __wrap_anomalous_main(void) {
     destructor_count = 0;
 #endif
     if (__builtin_setjmp(entry))
-        return result;
+        return report_arena(result);
     int status = __real_anomalous_main();
     run_normal();
 #ifdef ANOMALOUS_WRITABLE
-    return __dimension_writeback(status);
-#else
-    return status;
+    status = __dimension_writeback(status);
 #endif
+    return report_arena(status);
 }
 
 void _Exit(int status) {

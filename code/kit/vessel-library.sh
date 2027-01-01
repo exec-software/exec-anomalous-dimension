@@ -15,6 +15,8 @@ startup=()
 if [[ ${1:-} == --startup ]]; then startup=(-DANOMALOUS_STARTUP=1); shift; fi
 writable=()
 if [[ ${1:-} == --writable ]]; then writable=(-DANOMALOUS_WRITABLE=1 -fdata-sections); shift; fi
+arena=()
+if [[ ${1:-} == --arena-usage ]]; then arena=(-DANOMALOUS_ARENA_USAGE=1); shift; fi
 lifetimes=()
 case ${1:-} in
     --static-lifetimes) lifetimes=(-DANOMALOUS_LIFETIMES=1 -DANOMALOUS_STATIC_GUARDS=1); shift ;;
@@ -47,7 +49,7 @@ env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ \
 "$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" "${writable[@]}" -c "$sources/startup.c" -o "$work/startup.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
 "$root/dimension" cc -ffunction-sections "${writable[@]}" -c "$sources/write.c" -o "$work/write.o"
-"$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" "${writable[@]}" -c "$sources/exit.c" -o "$work/exit.o"
+"$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" "${writable[@]}" "${arena[@]}" -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
 for name in calendar strftime; do
     "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
@@ -112,9 +114,9 @@ if [[ -s $work/heap-roots ]] || (( ${#exceptions[@]} )); then
         printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
     done
 fi
-# Send a granted output only after normal exit handlers and C++ destructors.
+# Write back the output and measure the arena after normal handlers and destructors.
 # The existing Ny failure hook bypasses this frame on abort.
-if (( ${#writable[@]} )) || grep -Eq '^(__cxa_atexit|atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
+if (( ${#writable[@]} || ${#arena[@]} )) || grep -Eq '^(__cxa_atexit|atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
     roots+=(--undefined=__wrap_anomalous_main)
     echo '--wrap=anomalous_main' >> "$work/heap.ldflags"
 fi

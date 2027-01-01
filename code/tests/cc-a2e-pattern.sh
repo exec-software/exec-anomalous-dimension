@@ -68,7 +68,7 @@ flags=(--libstdc++ --exceptions --x87-sse2 -std=c++23 -Os -ffunction-sections -f
 approvals=()
 for profile in plain 0xa5 0x5a; do
     options=()
-    if [[ $profile != plain ]]; then options+=(--stack-usage "$profile"); fi
+    if [[ $profile != plain ]]; then options+=(--arena-usage --stack-usage "$profile"); fi
     elf=$stage/$profile.elf
     ./dimension vessel-link --expanded --startup --writable --main-void "${options[@]}" \
         "$stage/adapter.o" "$stage/matcher.o" -o "$elf"
