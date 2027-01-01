@@ -6,3 +6,6 @@
 *.jpeg binary
 *.gif binary
 *.ico binary
+
+# Keep the pinned libunwind sources byte identical to the LLVM distribution.
+code/kit/llvm/libunwind/** whitespace=-blank-at-eof

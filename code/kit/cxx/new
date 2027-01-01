@@ -1,11 +1,29 @@
 // Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 // SPDX-License-Identifier: MIT
 // Freestanding vessel allocation and caller-owned placement storage.
-// Use std::nothrow to handle exhaustion. Ordinary new reports a NIL failure.
+// Use std::nothrow for a null result on exhaustion.
 #ifndef ANOMALOUS_FREESTANDING_NEW
 #define ANOMALOUS_FREESTANDING_NEW
 
 #include <stddef.h>
+
+#ifdef __cpp_exceptions
+#include <exception>
+namespace std {
+    class bad_alloc : public exception {
+    public:
+        bad_alloc() noexcept;
+        ~bad_alloc() noexcept override;
+        const char *what() const noexcept override;
+    };
+    class bad_array_new_length : public bad_alloc {
+    public:
+        bad_array_new_length() noexcept;
+        ~bad_array_new_length() noexcept override;
+        const char *what() const noexcept override;
+    };
+}
+#endif
 
 extern "C++" {
 namespace std {

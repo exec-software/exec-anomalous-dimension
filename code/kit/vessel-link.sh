@@ -163,6 +163,17 @@ if grep -q '^__dimension_x87_sse2 ' "$work/user.nm"; then
     version=2
     cpu=(--x87-sse2)
 fi
+exceptions=()
+if grep -q '^__dimension_exceptions ' "$work/user.nm"; then
+    awk '$1 == "__dimension_exceptions" && ($2 != "a" || $3 != "1" || NF != 3) { exit 1 }' "$work/user.nm" ||
+        fail 'invalid C++ exceptions object marker'
+    (( ${#rtti[@]} && ${#cpu[@]} )) && [[ $profile == expanded ]] ||
+        fail '--exceptions requires C++ RTTI, --x87-sse2 and --expanded'
+    if grep -Eq '^__eh_frame_(hdr_)?(start|end) [^Uwv]' "$work/user.nm"; then
+        fail 'application defines a reserved unwind boundary'
+    fi
+    exceptions=(--exceptions)
+fi
 if [[ $profile != compact ]] && grep -Eq "^anomalous_ny_vessel_${profile} [^Uwv]" "$work/user.nm"; then
     fail "application defines a reserved layout marker for $profile"
 fi
@@ -171,6 +182,10 @@ if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
 fi
 size -A -- "${objects[@]}" > "$work/sizes"
 binding=$vessel/vessel.ld
+if (( ${#exceptions[@]} )); then
+    python3 -B "$root/code/kit/vessel_data.py" --unwind "$binding" "$work"
+    binding=$work/unwind.ld
+fi
 lifetimes=()
 # A native program can still initialize a trivial local static on demand.
 # Guards alone need neither a constructor table nor a teardown boundary.
@@ -197,7 +212,12 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+# LLVM caches two frame-table pointers in initialized task state.
+# Include only the runtime sections retained by the library link.
+if (( ${#exceptions[@]} )); then
+    size -A "$work/libvessel.a" >> "$work/sizes"
+fi
 # Inspect selected archive members only. Preserve the original one-pass
 # link for programs without initialized state, including their exact ELF.
 flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
