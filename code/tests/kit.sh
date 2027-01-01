@@ -15,6 +15,10 @@ trap 'rm -rf -- "$work"' EXIT
 ./dimension check
 ./dimension build code/examples/reflect.ny "$work/reflect.nil" --reflect
 [[ $("$NIL_SDK/nilinterpreter" --no-ai "$work/reflect.nil") == proven ]]
+for name in plan_card_launch plan_card_settings; do
+    [[ $(./dimension reach anomalous.application "$name") == proven ]]
+done
+[[ $(./dimension reach anomalous.properties resolve_card_settings) == proven ]]
 ./dimension list > "$work/list"
 awk '{print $1, $2}' "$work/list" > "$work/catalog"
 awk '{print $1, $2}' code/kit/catalog > "$work/expected-catalog"
