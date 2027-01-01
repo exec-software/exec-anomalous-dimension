@@ -1,0 +1,19 @@
+// Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include "../cxx/ostream"
+#include <string>
+#include <string_view>
+
+namespace std {
+    // Use the GNU objects' exact lengths. An embedded NUL must reach the
+    // console validator instead of appearing to succeed as a shorter C string.
+    template<class Allocator>
+    ostream &operator<<(ostream &out, const basic_string<char, char_traits<char>, Allocator> &text) {
+        return out.write(text.data(), streamsize(text.size()));
+    }
+    inline ostream &operator<<(ostream &out, string_view text) {
+        return out.write(text.data(), streamsize(text.size()));
+    }
+}

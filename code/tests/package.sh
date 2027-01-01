@@ -47,6 +47,8 @@ trap 'rm -rf -- "$stage"' EXIT
         docs/adr/0080-writable-streams.md code/kit/freestanding/writable.c \
         code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
         docs/adr/0079-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
+        docs/adr/0081-console-streams.md code/kit/{cxx,libstdcxx}/{iosfwd,ostream,iostream} \
+        code/tests/cc-{ostream,nil-contracts}.sh code/tests/ostream/{main.cpp,helper.cpp,windows-return.patch} \
         docs/adr/0074-checked-errors.md code/kit/{cxx/stdexcept,libstdcxx/stdexcept,libstdcxx/bits/functexcept.h,freestanding/stdexcept.cpp} \
         code/tests/cc-checked.sh code/tests/checked/{requests.hpp,main.cpp,library.cpp} \
         docs/adr/0073-cxx-exceptions.md code/tests/cc-exceptions{,-link}.sh code/tests/exceptions/{bridge.c,library.cpp,main.cpp,probe.h} \

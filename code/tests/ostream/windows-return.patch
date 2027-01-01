@@ -1,0 +1,10 @@
+--- tests/windows_target_tests.cpp
++++ tests/windows_target_tests.cpp
+@@ -53,6 +53,7 @@
+     big[12] = 0;
+     check(ny::check_coff_header(big.data(), 56, arm) == coff_status::invalid, "foreign bigobj class");
+     std::cout << "Windows target mapping and COFF headers passed\n";
++    return 0;
+   } catch (const std::exception &error) {
+     std::cerr << error.what() << '\n';
+     return 1;
