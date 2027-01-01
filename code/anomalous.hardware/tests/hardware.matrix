@@ -1,0 +1,39 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.hardware
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from nil.std.system
+read everything from anomalous.admission
+read everything from anomalous.hardware
+read everything from anomalous.warrant
+
+main returns number begin paragraph
+    value file is read-text with path being (arg with index being 0)
+    when file.is-error with nothing then give 1 end when
+    value source is file.unwrap with nothing
+    value samples as array of text is [(arg with 1)]
+    value who is build admission-subject with
+        principal-id being "operator", session-id being "login-1", actor being actor_person,
+        context-id being "settings", instance-id being "viewer-1",
+        target-id being "report", target-generation being 7
+    value issued is hardware-read-issue with source being source, subject being who,
+        reading being "aperture", approved being true, `now` being 10, expires being 20
+    when not (is-allowed with verdict being issued.verdict) then give 2 end when
+    value first is hardware-read-consume with grant being issued.grant, source being source,
+        subject being who, reading being "aperture", records being samples,
+        approved being true, `now` being 11, attended being true
+    when first.is-error with nothing then give 3 end when
+    value report is first.unwrap with nothing
+    when report.state does not equal "observed" then give 4 end when
+    value bar is report.aperture.unwrap with nothing
+    when bar.visible-bytes does not equal 68719476736 then give 5 end when
+    when bar.programming-observed then give 6 end when
+    value replay is hardware-read-consume with grant being issued.grant, source being source,
+        subject being who, reading being "aperture", records being samples,
+        approved being true, `now` being 12, attended being true
+    when not (replay.is-error with nothing) then give 7 end when
+    say "Matrix read one observed Radeon aperture and refused replay"
+    give 0
+end paragraph
