@@ -8,6 +8,7 @@ sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
 checkout=
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
 if [[ -n ${HAG_ROOT:-} ]]; then HAG_ROOT=$(realpath -e "$HAG_ROOT"); fi
+if [[ -n ${A2E_ROOT:-} ]]; then A2E_ROOT=$(realpath -e "$A2E_ROOT"); fi
 if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then NIL_COMPILER_ROOT=$(realpath -e "$NIL_COMPILER_ROOT"); fi
 if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then NIL_FRAMEWORK_ROOT=$(realpath -e "$NIL_FRAMEWORK_ROOT"); fi
 mkdir -p build
@@ -50,6 +51,9 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-exceptions-link.sh
                     ./code/tests/cc-exceptions.sh --link-only
                     if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                        if [[ ${ANOMALOUS_TEST_A2E_PATTERN:-} == 1 ]]; then
+                            ./code/tests/cc-a2e-pattern.sh --link-only
+                        fi
                         ./code/tests/cc-deque.sh --link-only
                         ./code/tests/cc-checked.sh --link-only
                         if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then

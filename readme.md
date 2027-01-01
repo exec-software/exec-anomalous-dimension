@@ -366,7 +366,9 @@ make cc-gnu
 
 The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-views)
 uses the same profile and the large layout. Run `make cc-string-view`
-with the matching OS checkout to test it. The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
+with the matching OS checkout to test it. The [A2E pattern adapter](docs/integrations.md#run-the-a2e-pattern-adapter)
+runs the original C++ application with GNU deque support and binary output.
+The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
 sorts up to 4,096 readings in a vector. Run `make cc-vector` to test it.
 
 For text that must survive a change to its input, use `<string>` with

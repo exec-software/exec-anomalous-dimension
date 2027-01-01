@@ -111,6 +111,13 @@ cc-nil-contracts:
 	./code/tests/cc-nil-contracts.sh
 cc-ports: cc-ostream
 
+.PHONY: cc-a2e-pattern
+cc-a2e-pattern:
+	./code/tests/cc-a2e-pattern.sh
+ifeq ($(ANOMALOUS_TEST_A2E_PATTERN),1)
+cc-ports: cc-a2e-pattern
+endif
+
 .PHONY: cc-deque
 cc-deque:
 	./code/tests/cc-deque.sh
