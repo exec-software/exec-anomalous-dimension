@@ -45,6 +45,8 @@ trap 'rm -rf -- "$stage"' EXIT
         docs/adr/0080-writable-streams.md code/kit/freestanding/writable.c \
         code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
         docs/adr/0079-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
+        docs/adr/0085-file-descriptors.md code/kit/freestanding/fcntl.h code/tests/cc-descriptors.sh \
+        code/tests/descriptors/{main.c,append.cpp,input.c} \
         docs/adr/0084-arena-usage.md code/tests/cc-arena-usage.sh code/tests/arena-usage/{holes,termination}.c \
         docs/adr/0083-a2e-pattern.md code/tests/cc-a2e-pattern.sh code/tests/pattern/replay.py \
         docs/adr/0082-gnu-deque.md code/kit/libstdcxx/deque code/tests/cc-deque.sh code/tests/collections/deque.cpp \

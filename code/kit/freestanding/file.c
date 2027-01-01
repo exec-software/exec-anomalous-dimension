@@ -1,7 +1,8 @@
-/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+/* Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
 #include "file_internal.h"
+#include <fcntl.h>
 #include <stdckdint.h>
 #include <string.h>
 #include <unistd.h>
@@ -21,7 +22,40 @@ FILE *anomalous_standard_input(void) {
     return &input;
 }
 
+enum { first_file = STDERR_FILENO + 1 };
 static FILE streams[FOPEN_MAX];
+
+FILE *__dimension_file_slot(int descriptor) {
+    if (descriptor < first_file || descriptor >= first_file + FOPEN_MAX)
+        return NULL;
+    FILE *stream = &streams[descriptor - first_file];
+    return stream->data ? stream : NULL;
+}
+
+static FILE *lookup(int descriptor) {
+    switch (descriptor) {
+        case STDIN_FILENO: return stdin;
+        case STDOUT_FILENO: return stdout;
+        case STDERR_FILENO: return stderr;
+        default: return __dimension_file_slot(descriptor);
+    }
+}
+
+int fileno(FILE *stream) {
+    if (stream && !stream->closed) {
+        if (stream == stdin)
+            return STDIN_FILENO;
+        if (stream == stdout)
+            return STDOUT_FILENO;
+        if (stream == stderr)
+            return STDERR_FILENO;
+        for (int i = 0; i < FOPEN_MAX; ++i)
+            if (stream == &streams[i] && stream->data)
+                return first_file + i;
+    }
+    errno = EBADF;
+    return -1;
+}
 
 static FILE *free_stream(void) {
     for (FILE *stream = streams; stream != streams + FOPEN_MAX; ++stream) {
@@ -47,6 +81,31 @@ FILE *tmpfile(void) {
     return stream;
 }
 
+static FILE *output_stream(int flags) {
+    struct named_output *file = &__dimension_output;
+    if ((flags & O_EXCL) && file->exists) {
+        errno = EEXIST;
+        return NULL;
+    }
+    if (!file->exists && !(flags & O_CREAT)) {
+        errno = ENOENT;
+        return NULL;
+    }
+    FILE *stream = free_stream();
+    if (!stream)
+        return NULL;
+    file->exists = true;
+    if (flags & O_TRUNC)
+        file->storage.length = 0;
+    *stream = (FILE){
+        .data = file->storage.bytes, .storage = &file->storage,
+        .write_only = (flags & O_ACCMODE) == O_WRONLY,
+        .writable = (flags & O_ACCMODE) != O_RDONLY,
+        .append = (flags & O_APPEND) != 0
+    };
+    return stream;
+}
+
 static FILE *open_output(const char *mode) {
     char operation = *mode++;
     if (operation != 'r' && operation != 'w' && operation != 'a')
@@ -66,27 +125,16 @@ static FILE *open_output(const char *mode) {
     if (*mode)
         goto invalid;
 
-    struct named_output *file = &__dimension_output;
-    if (exclusive && file->exists) {
-        errno = EEXIST;
-        return NULL;
-    }
-    if (!file->exists && operation == 'r') {
-        errno = ENOENT;
-        return NULL;
-    }
-    FILE *stream = free_stream();
-    if (!stream)
-        return NULL;
-    file->exists = true;
-    if (operation == 'w')
-        file->storage.length = 0;
-    *stream = (FILE){
-        .data = file->storage.bytes, .storage = &file->storage,
-        .write_only = operation != 'r' && !update,
-        .writable = operation != 'r' || update, .append = operation == 'a',
-        .position = operation == 'a' && !update ? (long)file->storage.length : 0
-    };
+    int flags = update ? O_RDWR : operation == 'r' ? O_RDONLY : O_WRONLY;
+    if (operation != 'r')
+        flags |= O_CREAT | (operation == 'w' ? O_TRUNC : O_APPEND);
+    if (exclusive)
+        flags |= O_EXCL;
+    FILE *stream = output_stream(flags);
+    // POSIX open starts at zero even when each write appends. The stdio
+    // append-only mode also starts its reported position at the end.
+    if (stream && operation == 'a' && !update)
+        stream->position = (long)stream->storage->length;
     return stream;
 invalid:
     errno = EINVAL;
@@ -108,6 +156,54 @@ static inline size_t file_length(FILE *stream) {
         return stream->storage->length;
 #endif
     return stream->length;
+}
+
+static FILE *open_snapshot(const char *name, int flags) {
+    size_t length;
+#ifdef ANOMALOUS_STARTUP
+    const unsigned char *data = __dimension_file(name, &length);
+#else
+    const unsigned char *data = !strcmp(name, "input") ? anomalous_file_input(&length) : NULL;
+#endif
+    if (!data) {
+        errno = flags & O_CREAT ? EROFS : ENOENT;
+        return NULL;
+    }
+    if (flags & O_EXCL) {
+        errno = EEXIST;
+        return NULL;
+    }
+    FILE *stream = free_stream();
+    if (stream)
+        *stream = (FILE){.data = data, .length = length};
+    return stream;
+}
+
+int open(const char *path, int flags, ...) {
+    if (!path || !*path) {
+        errno = path ? ENOENT : EFAULT;
+        return -1;
+    }
+    int access = flags & O_ACCMODE;
+    if ((flags & ~(O_ACCMODE | O_APPEND | O_CLOEXEC | O_CREAT | O_EXCL | O_TRUNC)) ||
+        access == O_ACCMODE || ((flags & O_EXCL) && !(flags & O_CREAT)) ||
+        ((flags & O_TRUNC) && access == O_RDONLY)) {
+        errno = EINVAL;
+        return -1;
+    }
+    FILE *stream;
+#ifdef ANOMALOUS_WRITABLE
+    if (__dimension_output.name && !strcmp(path, __dimension_output.name))
+        stream = output_stream(flags);
+    else
+#endif
+    if (access == O_RDONLY)
+        stream = open_snapshot(path, flags);
+    else {
+        errno = EROFS;
+        return -1;
+    }
+    return stream ? first_file + (int)(stream - streams) : -1;
 }
 
 FILE *fopen(const char *name, const char *mode) {
@@ -132,21 +228,7 @@ FILE *fopen(const char *name, const char *mode) {
         goto failed;
     }
 
-    error = ENOENT;
-    size_t length;
-#ifdef ANOMALOUS_STARTUP
-    const unsigned char *data = __dimension_file(name, &length);
-#else
-    if (strcmp(name, "input"))
-        goto failed;
-    const unsigned char *data = anomalous_file_input(&length);
-#endif
-    if (!data)
-        goto failed;
-    FILE *stream = free_stream();
-    if (stream)
-        *stream = (FILE){.data = data, .length = length};
-    return stream;
+    return open_snapshot(name, 0);
 failed:
     errno = error;
     return NULL;
@@ -160,6 +242,10 @@ int fclose(FILE *stream) {
     stream->closed = true;
     stream->data = NULL;
     return 0;
+}
+
+int close(int descriptor) {
+    return fclose(lookup(descriptor));
 }
 
 int getchar(void) {
@@ -207,7 +293,8 @@ size_t fread(void *out, size_t size, size_t count, FILE *stream) {
 }
 
 ssize_t read(int descriptor, void *buffer, size_t count) {
-    if (descriptor != STDIN_FILENO || stdin->closed) {
+    FILE *stream = descriptor == STDIN_FILENO ? stdin : __dimension_file_slot(descriptor);
+    if (!stream || !readable(stream)) {
         errno = EBADF;
         return -1;
     }
@@ -215,8 +302,8 @@ ssize_t read(int descriptor, void *buffer, size_t count) {
         errno = EFAULT;
         return -1;
     }
-    // No more than one 64 KiB snapshot remains at any position.
-    return (ssize_t)fread(buffer, 1, count, stdin);
+    // Snapshots, writable outputs and temporary files are bounded by 64 KiB.
+    return (ssize_t)fread(buffer, 1, count, stream);
 }
 
 char *fgets(char *out, int size, FILE *stream) {
@@ -268,6 +355,15 @@ int fseek(FILE *stream, long offset, int origin) {
     stream->position = position;
     stream->eof = false;
     return 0;
+}
+
+off_t lseek(int descriptor, off_t offset, int origin) {
+    FILE *stream = lookup(descriptor);
+    if (!stream) {
+        errno = EBADF;
+        return -1;
+    }
+    return fseek(stream, offset, origin) ? -1 : stream->position;
 }
 
 long ftell(FILE *stream) {

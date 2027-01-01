@@ -600,6 +600,33 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Use file descriptors
+
+Include `<fcntl.h>` and `<unistd.h>` to open the names supplied at launch.
+A program without structured startup can still open `"input"`. Include
+`<stdio.h>` for `fileno`. Read from a separate handle to preserve stdin's
+position, for example when inspecting the last byte of a nonempty input.
+
+```c
+int last_byte(void) {
+    int fd = open("input", O_RDONLY);
+    if (fd < 0)
+        return -1;
+    unsigned char c;
+    int ok = lseek(fd, -1, SEEK_END) >= 0 && read(fd, &c, 1) == 1;
+    close(fd);
+    return ok ? c : -1;
+}
+```
+
+For the granted output use `O_WRONLY` or `O_RDWR` and select `O_CREAT`,
+`O_TRUNC`, `O_EXCL` with `O_CREAT`, or `O_APPEND` as needed. Supply a
+creation mode with `O_CREAT`. Private files have no permission bits.
+`O_CLOEXEC` is accepted. A descriptor and its associated stream share
+one cursor. Each independent open takes one of four available slots,
+including temporary files. Closing either handle releases its slot.
+See [ADR 0085](adr/0085-file-descriptors.md) and `make cc-descriptors`.
+
 ## Save a binary result
 
 Use `--startup --expanded --writable` at the final link. A program can

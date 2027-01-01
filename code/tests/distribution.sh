@@ -64,6 +64,7 @@ tar -xzf "$archive" -C "$stage"
                 if [[ $driver_help == *--rtti* ]]; then
                     ./code/tests/cc-rtti.sh --link-only
                 fi
+                ./code/tests/cc-descriptors.sh --link-only
                 ./code/tests/cc-writable.sh --link-only
                 ./code/tests/cc-stdout-file.sh --link-only
                 ./code/tests/cc-arena-usage.sh --link-only
