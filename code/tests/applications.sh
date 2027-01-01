@@ -20,6 +20,18 @@ exercise() {
 }
 
 exercise code/tests/application.ny 'application checks passed' anomalous.application anomalous.settings
+exercise code/examples/card-settings.matrix 'Keyboard preferences / inline / keyboard-1
+Requires keyboard.read
+Requires layout.read' anomalous.application
+./dimension reactor code/examples/card-settings.nildata "keyboard preferences" >"$work/card"
+grep -Fxq '    settings  inline  preferences  Keyboard preferences' "$work/card"
+grep -Fxq '    launch  single' "$work/card"
+./dimension palette code/examples/card-settings.nildata preferences >"$work/palette"
+[[ $(<"$work/palette") == 'place.example.keyboard.shortcuts  Place Shortcuts' ]]
+sed 's/route is "inline"/route is "unknown"/' code/examples/card-settings.nildata >"$work/invalid-card"
+if ./dimension reactor "$work/invalid-card" >"$work/menu" 2>"$work/error"; then exit 1; fi
+grep -Fq 'invalid card settings' "$work/error"
+[[ ! -s "$work/menu" ]]
 exercise code/tests/settings.ny 'settings checks passed' anomalous.settings
 ./code/tests/persistence.sh
 ./code/tests/workbench.sh

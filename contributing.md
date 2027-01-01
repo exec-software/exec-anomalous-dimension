@@ -107,6 +107,9 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-heap-model` checks [live and peak allocation counts](docs/adr/0091-heap-usage.md)
+  after 49,152 operations on Linux against the actual freestanding allocator.
+  `make cc-heap-usage` adds guest runs with a static-lifetime driver.
 - `make cc-arena-usage` checks the [arena report](docs/integrations.md#measure-arena-reservations)
   across the three layouts, exit paths and the console record limit.
 - `make cc-stack-usage` observes known writes across all three layouts,
@@ -213,6 +216,20 @@ git diff --check
   and recovery after malformed records. With an installed large binding,
   run `./code/tests/cc-startup.sh --link-only` for the offline checks.
   See [ADR 0060](docs/adr/0060-console-startup.md).
+- `make cc-descriptors` checks [descriptor I/O](docs/integrations.md#use-file-descriptors)
+  on launch snapshots and the granted output with mixed C and C++.
+- `make cc-compact-headers` checks [shared Ny request headers](docs/adr/0089-compact-headers.md)
+  with the current binding. Set `HAG_ROOT` to include the compact HAG
+  Info guest and `ANOMALOUS_TEST_COMPACT_HEADERS=1` to include the target
+  in `cc-ports`.
+- `make cc-zpipe` runs [zpipe with the Nibz zlib archive](docs/integrations.md#compress-and-recover-a-file)
+  on Linux and in five guest boots. Set `NIBZ_ROOT` and optionally
+  `ZPIPE_SOURCE`. Set `ANOMALOUS_TEST_ZPIPE=1` for `cc-ports` and
+  the offline host and link checks in `verify-package`.
+- `make cc-result` compares binary stdout and sparse descriptor updates
+  with Linux. It needs the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93).
+  Include it in `cc-ports` with `ANOMALOUS_TEST_RESULT=1`. Run
+  `code/tests/cc-result.sh --link-only` to check the app without QEMU.
 - `make cc-writable cc-stdout-file` compares binary files, temporary
   streams and redirected stdout with Linux. Run each script with
   `--link-only` for offline checks. See [ADR 0080](docs/adr/0080-writable-streams.md).
@@ -289,10 +306,27 @@ git diff --check
   `COVENANT_ROOT` to check an external declaration. Use
   `DIMENSION_COVENANT_NATIVE=1` with a compatible LLVM SDK to compare
   the native and VM results.
+- `make hardware` checks [hardware readings](code/anomalous.hardware/readme.md)
+  with staged Ny and Matrix clients and replaces a test installation under
+  a pending grant. Set `DIMENSION_HARDWARE_NATIVE=1` to compare native output
+  and inventory bytes with the strict VM.
+- `make editor` runs as part of `make check`. It tests a staged Ny client
+  and the [Matrix editor](code/examples/editor.matrix) in fresh Linux
+  directories. The Ny checks include an oversized file and links to
+  files outside the directory. Use `DIMENSION_EDITOR_NATIVE=1 make editor`
+  with an LLVM SDK that supports verified rooted snapshots natively.
+  The original clean NIL `167ae3a` SDK lacks verified rooted I/O. On this
+  revision `make check` reports the skipped editor checks. An explicit
+  `make editor` still fails and explains the missing capability.
 - `make network` stages Ny and Matrix clients and checks the captured
   network and firewall reports. Set `DIMENSION_NETWORK_NATIVE=1` for a
   native comparison or `DIMENSION_NETWORK_IMAGE` to boot a trusted
   [ordinary Anomalous image](code/anomalous.network/readme.md#verify).
+- `make presentation` runs the [Atom example](code/examples/presentation.ny)
+  and checks staged Ny and Matrix consumers in the strict VM. Set
+  `DIMENSION_PRESENTATION_NATIVE=1` with a Linux LLVM SDK to compare
+  native output. `make verify-package` compares the shipped presentation
+  sources with the checkout and repeats the checks in the extracted kit.
 - `make reactor` checks registration, selection and the command-line preview.
   [The placement tests](docs/integrations.md#reactor-placement) use
   `make photon-placement`, `make fission-placement` and `make oculus-reactor`.
@@ -304,6 +338,10 @@ git diff --check
 - `make uniscreen` compares SDK shortcut decisions with the actual
   [Uniscreen guest](docs/integrations.md#native-uniscreen-controls).
   It requires the OS runtime and a headless QEMU installation.
+- `make tutor` checks staged guide consumers, user activation, cancellation
+  and replay, plus the [interactive menu](code/examples/tutor.ny).
+  Set `DIMENSION_TUTOR_NATIVE=1` for the native comparison. The strict VM
+  checks run as part of `make check`.
 - `make wiring` checks the Studio preview with staged dependencies.
   `make oculus-wiring` drives the real connection controls in a headless
   host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for

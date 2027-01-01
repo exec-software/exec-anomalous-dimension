@@ -12,6 +12,10 @@ hag=$(cd "${HAG_ROOT:?set HAG_ROOT to an exec-hag checkout}" && pwd -P)
 export ANOMALOUS_ROOT NIL_SDK
 ANOMALOUS_ROOT=$(cd "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to the OS checkout}" && pwd -P)
 NIL_SDK=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
+if (( $# > 1 )) || [[ $# == 1 && $1 != --compact-headers ]]; then
+    echo 'Usage: hag-snapshot.sh [--compact-headers]' >&2
+    exit 2
+fi
 mode=()
 if [[ -n ${HAG_RENDER_NODE:-} ]]; then mode+=(--node "$HAG_RENDER_NODE"); fi
 if [[ -n ${HAG_SNAPSHOT:-} ]]; then
@@ -75,7 +79,15 @@ refuse 'invalid vendor'
 ./reference > hag-snapshot.txt
 "$kit" cc "${strict[@]}" -c "$source" -o hag.o
 "$kit" cc "${strict[@]}" -c "$files/snapshot.c" -o snapshot.o
-"$kit" vessel-link -o hag-snapshot.elf hag.o snapshot.o
+"$kit" vessel-link "$@" -o hag-snapshot.elf hag.o snapshot.o
+if (( $# )); then
+    # Include inter-section padding in the compact RX budget.
+    used=$(readelf -lW hag-snapshot.elf | awk '$1 == "LOAD" && $7 == "R" && $8 == "E" { print $6 }')
+    [[ $used =~ ^0x[0-9a-fA-F]+$ ]]
+    remaining=$((8192 - used))
+    (( remaining > 0 ))
+    echo "HAG Info has $remaining bytes free in the compact code extent."
+fi
 nm -u hag-snapshot.elf > imports
 [[ ! -s imports ]]
 nm -P hag-snapshot.elf > symbols

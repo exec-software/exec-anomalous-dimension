@@ -1,0 +1,27 @@
+!!! Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.card-settings
+read everything from nil.std.core
+read everything from nil.std.io
+read everything from anomalous.application
+
+main returns number begin paragraph
+    value file is read-text with path being "code/examples/card-settings.nildata"
+    when file.is-error with nothing then give 1 end when
+    value opened is open-application with source being (file.unwrap with nothing)
+    when opened.is-error with nothing then give 1 end when
+    value result is plan-card-settings with
+        application being (opened.unwrap with nothing),
+        module-id being "example.keyboard.shortcuts",
+        context-id being "desktop",
+        instance-id being "keyboard-1"
+    when result.is-error with nothing then give 1 end when
+    value panel is result.unwrap with nothing
+    value action is panel.action
+    say panel.title plus " / " plus panel.route plus " / " plus action.instance-id
+    repeat for each claim in action.requires
+        say "Requires " plus claim
+    end repeat
+    give 0
+end paragraph
