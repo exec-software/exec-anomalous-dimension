@@ -528,6 +528,55 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Save a binary result
+
+Use `--startup --expanded --writable` at the final link. A program can
+open four files at a time in addition to its standard streams. This
+includes private `tmpfile()` streams, each with up to 64 KiB of storage.
+A temporary file starts empty and disappears on close or task exit.
+
+The following example builds the [mixed C and C++ report](../code/tests/writable/main.c)
+and saves a binary file. The second boot receives a snapshot of that
+file, updates it and writes the new result to a different destination.
+
+```sh
+mkdir -p build
+./dimension cc --make --expanded --startup --writable --main report -Os \
+    code/tests/writable/main.c code/tests/writable/scratch.cpp -o build/report.elf
+approved=$(sha256sum < build/report.elf | cut -c1-64)
+pin=$(./dimension vessel-loader -o build/report.img --sha256 "$approved" build/report.elf)
+./dimension vessel-launch --sha256 "$pin" build/report.img \
+    --arg create --output report.bin build/first.bin build/report.elf
+./dimension vessel-launch --sha256 "$pin" build/report.img \
+    --arg update --file report.bin build/first.bin \
+    --output report.bin build/second.bin build/report.elf
+wc -c build/first.bin build/second.bin
+```
+
+Expect 372 and 4,096 bytes. The first `fopen` can create the granted
+name with `w` or `a`, including binary, update and exclusive-create
+modes where applicable. A matching `--file` provides an existing file.
+Other names remain read-only. The guest sees only the exact logical name.
+Host paths, including the destination, stay with the launcher.
+
+For a filter that already writes binary data to `stdout`, pass
+`--stdout-file PATH` in place of `--output NAME PATH`. This captures
+standard output including descriptor 1. Standard error stays on the
+text console. Each invocation accepts at most one output option, scoped
+to the following executable. The destination must be a regular file or
+a new name in an existing directory, separate from the inputs, disk,
+executables and transcript. Do not use symlinks.
+
+Both options can save up to 4,096 bytes. Check every write for failure.
+An oversized write fails with `ENOSPC` and leaves the file unchanged.
+A full result leaves two of the task's 15 records for other console
+writes, including any stack report. Avoid console records starting with
+`DMO1+` or `DMO1=` in the selected program. A saved transcript includes
+the encoded bytes. The host replaces the destination only after a
+verified session with all tasks exiting zero. Return from main or call
+`exit` to include normal shutdown callbacks. See
+[ADR 0078](adr/0078-writable-streams.md) for the protocol and failure cases.
+
 ## Use floating-point arithmetic
 
 Use a [NIL driver with floating-point support](https://github.com/exec-software/exec-nilf/pull/147)
@@ -669,7 +718,7 @@ Read the optional snapshot with `getchar()`, `fread(..., stdin)` or
 `getchar` returns `EOF` and `fread` and `read` return zero. Open `"input"`
 separately to distinguish a missing file from an empty one.
 
-Both `stdout` and `stderr` write unbuffered records to the same guest
+By default `stdout` and `stderr` write unbuffered records to the same guest
 console. The launcher returns both on its standard output in order.
 Launcher diagnostics still go to the host's standard error. Each
 nonempty operation must fit the 511-byte UTF-8 limit. Both streams

@@ -10,6 +10,7 @@ entry=()
 cxx_entry=
 layout=()
 startup=()
+writable=()
 pattern=
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
@@ -40,6 +41,9 @@ while (( $# )); do
             [[ -z $pattern && ( ${1:-} == 0xa5 || ${1:-} == 0x5a ) ]] ||
                 fail 'expected one --stack-usage 0xa5 or --stack-usage 0x5a'
             pattern=$1; shift ;;
+        --writable)
+            (( ! ${#writable[@]} )) || fail 'duplicate --writable'
+            writable=("$input") ;;
         --startup)
             (( ! ${#startup[@]} )) || fail 'duplicate --startup'
             startup=("$input") ;;
@@ -66,6 +70,10 @@ done
 if (( ${#startup[@]} )); then
     (( ${#entry[@]} )) || fail '--startup requires --main NAME or --main-void'
     entry+=(-DANOMALOUS_STARTUP=1)
+fi
+if (( ${#writable[@]} )); then
+    [[ ${startup[0]:-} == --startup && ${layout[0]:-} == --expanded ]] ||
+        fail '--writable requires --startup and --expanded'
 fi
 objects=()
 direct=()
@@ -198,6 +206,9 @@ fi
 if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved startup marker'
 fi
+if grep -Eq '^__dimension_writable_v1 [^Uwv]' "$work/user.nm"; then
+    fail 'application defines the reserved writable marker'
+fi
 size -A -- "${objects[@]}" > "$work/sizes"
 binding=$vessel/vessel.ld
 if (( ${#exceptions[@]} )); then
@@ -230,7 +241,7 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "${exceptions[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # LLVM caches two frame-table pointers in initialized task state.
 # Include only the runtime sections retained by the library link.
 if (( ${#exceptions[@]} )); then
@@ -253,6 +264,12 @@ if (( ${#startup[@]} )); then
         fail 'application defines a reserved startup function'
     fi
     flags+=(--defsym=__dimension_startup_v1=1)
+fi
+if (( ${#writable[@]} )); then
+    if grep -Eq '^(__dimension_(grant|writeback|store|output)|__wrap_anomalous_main)$' "$work/defined"; then
+        fail 'application defines a reserved writable file function'
+    fi
+    flags+=(--defsym=__dimension_writable_v1=1)
 fi
 if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
     if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then

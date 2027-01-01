@@ -11,8 +11,10 @@
 #define EBADF 9
 #define EACCES 13
 #define EFAULT 14
+#define EEXIST 17
 #define EINVAL 22
 #define EMFILE 24
+#define ENOSPC 28
 #define ESPIPE 29
 #define EROFS 30
 #define EDOM 33
