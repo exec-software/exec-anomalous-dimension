@@ -36,6 +36,14 @@ struct restricted : private branch, observer {
 
 enum class direction { north, south };
 
+// Only the caller completes record. Neither translation unit defines handle.
+struct record;
+struct handle;
+const std::type_info &record_pointer();
+const std::type_info &record_member();
+const std::type_info &handle_pointer();
+const std::type_info &local_pointer();
+
 // Cross the archive boundary to keep the concrete object opaque to the caller.
 root *source(root *value);
 observer *side(observer *value);

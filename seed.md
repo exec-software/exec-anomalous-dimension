@@ -217,6 +217,8 @@ libc++abi to unwind through C and C++ frames and run destructors.
 errors catchable across GNU and bundled header profiles.
 [ADR 0075](docs/adr/0075-stack-usage.md) reports observed stack write
 depth from the Ny entry through normal shutdown on all three layouts.
+[ADR 0076](docs/adr/0076-incomplete-type-identity.md) covers pointer
+identity when an archive sees only a forward declaration.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
