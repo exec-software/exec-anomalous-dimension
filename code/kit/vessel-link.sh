@@ -9,6 +9,7 @@ sdk=$1; shift
 entry=()
 cxx_entry=
 layout=()
+headers=()
 startup=()
 writable=()
 pattern=
@@ -38,6 +39,9 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
+        --compact-headers)
+            (( ! ${#headers[@]} )) || fail 'duplicate --compact-headers'
+            headers=(--defsym anomalous_ny_compact_headers=1) ;;
         --arena-usage)
             (( ! ${#arena[@]} )) || fail 'duplicate --arena-usage'
             arena=("$input") ;;
@@ -127,7 +131,13 @@ if (( ${#layout[@]} )); then
     profile=${layout[0]#--}
     assembler=(--defsym "anomalous_console_${profile}=1")
 fi
-as --64 --fatal-warnings "${assembler[@]}" -o "$work/entry.o" "$vessel/entry.S"
+as --64 --fatal-warnings "${assembler[@]}" "${headers[@]}" -o "$work/entry.o" "$vessel/entry.S"
+if (( ${#headers[@]} )); then
+    # GNU as accepts --defsym even when an older binding ignores it.
+    size -A "$work/entry.o" > "$work/entry.size"
+    awk '$1 == ".text.ny_vessel_header" && $2 > 0 { found = 1 } END { exit !found }' "$work/entry.size" ||
+        fail 'the installed Ny binding does not support --compact-headers'
+fi
 if (( ${#layout[@]} )); then
     nm -P -g --defined-only "$work/entry.o" > "$work/entry.nm"
     grep -Eq "^anomalous_ny_vessel_${profile} A 1( |$)" "$work/entry.nm" ||

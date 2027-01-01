@@ -219,6 +219,16 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-compact-headers
+cc-compact-headers:
+	./code/tests/cc-compact-headers.sh
+ifneq ($(strip $(HAG_ROOT)),)
+	./code/tests/cc-input.sh --compact-headers
+endif
+ifeq ($(ANOMALOUS_TEST_COMPACT_HEADERS),1)
+cc-ports: cc-compact-headers
+endif
+
 .PHONY: cc-zpipe
 cc-zpipe:
 	./code/tests/cc-zpipe.sh
