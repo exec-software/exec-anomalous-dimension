@@ -627,7 +627,7 @@ creation mode with `O_CREAT`. Private files have no permission bits.
 `O_CLOEXEC` is accepted. A descriptor and its associated stream share
 one cursor. Each independent open takes one of four available slots,
 including temporary files. Closing either handle releases its slot.
-See [ADR 0085](adr/0085-file-descriptors.md) and `make cc-descriptors`.
+See [ADR 0090](adr/0090-file-descriptors.md) and `make cc-descriptors`.
 
 ## Save a binary result
 
