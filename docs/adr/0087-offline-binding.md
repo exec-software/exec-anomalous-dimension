@@ -16,7 +16,8 @@ and linker script both changed after the expanded layout was introduced.
 
 Accept the new assembly, linker script and license only as a complete
 triple and install them in a separate versioned directory. Prefer that
-directory on an offline link. Verify the selected files each time and
+directory on an offline link. Ignore the installed files in Git using the
+exact versioned directory, as for previous bindings. Verify the selected files each time and
 stop on any mismatch. Keep the older pins as fallbacks when newer
 installations are absent. Exercise the expanded distribution and
 floating-point checks for either expanded binding.
@@ -39,4 +40,6 @@ twice and check that the second run leaves the files alone. Compare
 a direct link with a link after unsetting `ANOMALOUS_ROOT`. Install
 `12a7ab6` alongside the current binding and check that a mixed triple
 fails verification instead of selecting the older directory. Confirm
-that the older install still works on its own.
+that the older install still works on its own. In a clean checkout,
+verify that installing the current profile leaves `git status --short`
+empty and that `git check-ignore` identifies the exact versioned rule.
