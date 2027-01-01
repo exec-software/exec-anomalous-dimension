@@ -67,6 +67,27 @@ pub struct reactor_section
     tools: array<desk_command>
 end struct
 
+# The payload determines which interaction a host may offer. An application
+# always discloses children on click. Its flag describes a default drop.
+pub enum reactor_item
+    Group
+    Application(bool)
+    DefaultView(reactor_view)
+    ShippedView(reactor_view)
+    CustomView(reactor_profile)
+    CreateView(desk_command)
+    Atom(desk_command)
+    Desk(reactor_profile)
+end enum
+
+pub struct reactor_node
+    id: text
+    parent_id: text
+    title: text
+    package_id: text
+    kind: reactor_item
+end struct
+
 # Host-private state. Only detached discovery rows go to the caller.
 struct entry
     row: desk_command
@@ -318,15 +339,24 @@ pub fn palette_commands(palette: reactor_palette, query: text) -> array<desk_com
     return search_commands(palette.rows, query)
 end fn
 
-fn matches_section(section: reactor_section, title: text, keywords: text, query: text) -> bool
+fn matches_row(title: text, group: text, keywords: text, query: text) -> bool
     if query == "" then return true end if
-    let row = desk_command { id: "", title: title, group: section.title, key: 0, mods: 0,
-        keywords: section.package_id + " " + keywords, enabled: true }
+    let row = desk_command { id: "", title: title, group: group, key: 0, mods: 0, keywords: keywords, enabled: true }
     return search_commands([row], query).len() > 0
 end fn
 
+fn matches_section(section: reactor_section, title: text, keywords: text, query: text) -> bool
+    return matches_row(title, section.title, "applications " + section.package_id + " " + keywords, query)
+end fn
+
+fn matches_create(section: reactor_section, query: text) -> bool
+    let create = section.create_profile
+    return matches_section(section, create.title, "new custom views " + create.keywords, query)
+end fn
+
 fn include_view(section: reactor_section, item: entry, enabled: bool, query: text)
-    if matches_section(section, item.view_title, item.view_id + " " + item.row.keywords, query) then
+    let role = if item.view_id == section.default_view_id then "default view " else "shipped views " end if
+    if matches_section(section, item.view_title, role + item.view_id + " " + item.row.keywords, query) then
         section.shipped.push(reactor_view { view_id: item.view_id, title: item.view_title,
             command_id: item.row.id, enabled: enabled })
     end if
@@ -360,22 +390,94 @@ pub fn palette_toolbox(palette: reactor_palette, visible_tabs: array<desk_tab>, 
             offset = offset + 1
             if item.view_id != "" then
                 if item.view_id != section.default_view_id then include_view(section, item, row.enabled, query) end if
-            else if item.modules.len() > 0 and matches_section(section, row.title, row.keywords, query) then
+            else if item.modules.len() > 0 and matches_section(section, row.title, "atoms " + row.keywords, query) then
                 section.tools.push(row)
             end if
         end for
         for tab in visible_tabs
             if tab.personal and tab.package_id == id and not is_blank(tab.id) and not is_blank(tab.title) and
-               matches_section(section, tab.title, tab.view_id + " " + tab.id, query) then
+               matches_section(section, tab.title, "custom views " + tab.view_id + " " + tab.id, query) then
                 section.personal.push(reactor_profile { desk_id: tab.id, view_id: tab.view_id, title: tab.title })
             end if
         end for
         if section.shipped.len() > 0 or section.tools.len() > 0 or section.personal.len() > 0 or
-           matches_section(section, section.create_profile.title, section.create_profile.keywords, query) then
+           matches_create(section, query) then
             sections.push(section)
         end if
     end for
     return sections
+end fn
+
+fn tree_node(id: text, parent: text, title: text, package_id: text, kind: reactor_item) -> reactor_node
+    return reactor_node { id: id, parent_id: parent, title: title, package_id: package_id, kind: kind }
+end fn
+
+fn tree_application(rows: array<reactor_node>, section: reactor_section, query: text)
+    let id = section.package_id
+    let app = "application/" + id
+    rows.push(tree_node(app, "applications", section.title, id, reactor_item.Application(section.default_enabled)))
+    let mut alternates = false
+    for view in section.shipped
+        if view.view_id == section.default_view_id then
+            rows.push(tree_node(app + "/default", app, "Default · " + view.title, id, reactor_item.DefaultView(view)))
+        else
+            if not alternates then
+                rows.push(tree_node(app + "/shipped", app, "Shipped views", id, reactor_item.Group))
+                alternates = true
+            end if
+            rows.push(tree_node(app + "/view/" + view.view_id, app + "/shipped", view.title, id,
+                reactor_item.ShippedView(view)))
+        end if
+    end for
+    let create = section.create_profile
+    let show_create = matches_create(section, query)
+    if show_create or section.personal.len() > 0 then
+        rows.push(tree_node(app + "/custom", app, "Custom views", id, reactor_item.Group))
+        for link in section.personal
+            rows.push(tree_node(app + "/personal/" + link.desk_id, app + "/custom", link.title, id,
+                reactor_item.CustomView(link)))
+        end for
+        if show_create then
+            rows.push(tree_node(app + "/create", app + "/custom", "New custom view", id, reactor_item.CreateView(create)))
+        end if
+    end if
+    if section.tools.len() > 0 then
+        rows.push(tree_node(app + "/atoms", app, "Atoms", id, reactor_item.Group))
+        for tool in section.tools
+            rows.push(tree_node(app + "/atom/" + tool.id, app + "/atoms", tool.title, id, reactor_item.Atom(tool)))
+        end for
+    end if
+end fn
+
+# Detached, depth-first rows. IDs are opaque and stable across reordering
+# and filtering. A host can track disclosure state without parsing labels.
+pub fn palette_tree(palette: reactor_palette, visible_tabs: array<desk_tab>, include_desks: bool, query: text)
+        -> array<reactor_node>
+    if not current_palette(palette) then return [] end if
+    let rows: array<reactor_node> = []
+    let sections = palette_toolbox(palette, visible_tabs, query)
+    if sections.len() > 0 then
+        rows.push(tree_node("applications", "", "Applications", "", reactor_item.Group))
+        for section in sections
+            tree_application(rows, section, query)
+        end for
+    end if
+    if include_desks then
+        let mut opened = false
+        for tab in visible_tabs
+            let terms = "desks " + tab.id + " " + tab.view_id + " " + tab.package_id
+            if not is_blank(tab.id) and not is_blank(tab.title) and
+               matches_row(tab.title, tab.application, terms, query) then
+                if not opened then
+                    rows.push(tree_node("desks", "", "Desks", "", reactor_item.Group))
+                    opened = true
+                end if
+                let link = reactor_profile { desk_id: tab.id, view_id: tab.view_id, title: tab.title }
+                rows.push(tree_node("desk/" + tab.id, "desks", tab.title, tab.package_id, reactor_item.Desk(link)))
+            end if
+        end for
+    end if
+    return rows
 end fn
 
 pub fn close_palette(palette: reactor_palette) -> bool

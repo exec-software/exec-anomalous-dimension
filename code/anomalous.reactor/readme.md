@@ -116,6 +116,46 @@ Both paths append cards. The host owns removal of any previous layout,
 authorization, atomic publication and undo. A return to default that
 replaces existing content needs a separate host transaction.
 
+## Navigate the Reactor tree
+
+```ny
+let menu = open_palette(catalogue, target)
+let nodes = palette_tree(menu, strip.tabs, true, query)
+```
+
+Pass a visible strip with unique desk IDs. The third argument adds an
+independent **Desks** group, including desks with no installed application.
+Pass `false` to show only **Applications** and its descendants. A personal
+tab can appear as both a custom view and a desk, with distinct node IDs.
+
+Each `reactor_node` carries `id`, `parent_id`, `title`, `package_id` and
+a typed `kind`. An empty parent marks a root. Rows arrive in depth-first
+order with each parent first. Use opaque IDs to retain disclosure state
+across searches and reordering. Titles can repeat. A host can attach
+additional roots under its own ID namespace.
+
+| `reactor_item` variant | Host interaction |
+| --- | --- |
+| `Group` | Expand or collapse its children |
+| `Application(can_drop)` | Click to expand. If enabled, drop the package to request its default |
+| `DefaultView(view)` | Request the current default for the package |
+| `ShippedView(view)` | Request a named alternate by its command ID |
+| `CustomView(link)`, `Desk(link)` | Recheck the visible desk ID with the desk manager and switch to it |
+| `CreateView(command)` | Request an empty personal desk associated with this package |
+| `Atom(command)` | Request the exposed card |
+
+The default appears once, directly under the application. Only alternates
+appear under **Shipped views**. **Custom views** includes the create
+action. **Atoms** lists the card commands. Search also recognizes group
+labels such as `custom views` and `atoms`. Matching children retain their
+ancestors and empty groups disappear. An application can still expand
+when its default is unavailable or absent.
+
+Treat rows as display snapshots. Never dispatch a node ID as a command.
+Retrieve a fresh edition and target for the chosen action and use the
+existing one-shot resolvers. Close the menu on navigation or dismissal.
+Retired palettes return no nodes, including desk links.
+
 ## Dispatch once
 
 Authorize the requester separately. Under the host's desk lock, read

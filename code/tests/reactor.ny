@@ -246,6 +246,85 @@ fn check_toolbox(shelf: reactor_catalogue, app: reactor_package)
     require(resolve_default(open_palette(shelf, target()), app, live).is_error(), "unavailable at dispatch")
 end fn
 
+# Inspect the discriminated payload. Even a one-card default and its
+# underlying atom must remain separate choices when their command IDs match.
+fn item_tag(node: reactor_node) -> text
+    match node.kind
+        reactor_item.Group -> return "group"
+        reactor_item.Application(drop) -> return if drop then "drop" else "browse" end if
+        reactor_item.DefaultView(view) -> return "default " + view.view_id
+        reactor_item.ShippedView(view) -> return "view " + view.view_id
+        reactor_item.CustomView(link) -> return "custom " + link.desk_id
+        reactor_item.CreateView(command) -> return "create " + command.id
+        reactor_item.Atom(command) -> return "atom " + command.id
+        reactor_item.Desk(link) -> return "desk " + link.desk_id
+    end match
+    return ""
+end fn
+
+fn check_tree(shelf: reactor_catalogue, app: reactor_package)
+    let live = target()
+    let mine = desk_tab { id: "edit/1", title: "Notes", package_id: app.package_id,
+        application: "Studio", view_id: "edit", personal: true, action_id: "custom", action_title: "Mine" }
+    let tabs = [mine, live.desk.tab]
+    let menu = open_palette(shelf, live)
+    let nodes = palette_tree(menu, tabs, true, "")
+    let tags = ["group", "drop", "default edit", "group", "view focus", "group", "custom edit/1",
+        "create " + profile, "group", "atom place." + editor, "atom place." + preview,
+        "group", "desk edit/1", "desk workbench-3"]
+    require(nodes.len() == tags.len(), "missing branch or duplicate default")
+    let mut index: i64 = 0
+    for node in nodes
+        require(item_tag(node) == tags[index], "unexpected node type " + node.id)
+        let mut parent = node.parent_id == ""
+        let mut earlier: i64 = 0
+        while earlier < index
+            require(node.id != nodes[earlier].id, "duplicate node ID")
+            if node.parent_id == nodes[earlier].id then parent = true end if
+            earlier = earlier + 1
+        end while
+        require(parent and node.id != "", "tree lost its ancestor")
+        index = index + 1
+    end for
+    require(nodes[0].id == "applications" and nodes[1].package_id == app.package_id and
+        nodes[2].parent_id == nodes[1].id and nodes[4].parent_id == nodes[3].id and
+        nodes[6].parent_id == nodes[5].id and nodes[7].parent_id == nodes[5].id and
+        nodes[11].id == "desks" and nodes[12].title == nodes[13].title, "parent or same-title desk links")
+    let filtered = palette_tree(menu, tabs, true, "  proofread Studio  ")
+    require(filtered.len() == 4 and filtered[3].id == nodes[10].id and
+        filtered[3].parent_id == filtered[2].id and item_tag(filtered[1]) == "drop", "filtered atom path")
+    let desks = palette_tree(menu, [live.desk.tab, mine], true, "desks notes")
+    require(desks.len() == 3 and desks[1].id == nodes[13].id and desks[2].id == nodes[12].id, "stable desk keys")
+    require(palette_tree(menu, tabs, false, "desks notes").len() == 0 and
+        palette_tree(menu, tabs, false, "custom").len() == 5 and
+        palette_tree(menu, [], true, "default").len() == 3, "search groups or optional desks")
+    match nodes[6].kind
+        reactor_item.CustomView(link) -> link.title = "Forged"
+        _ -> panic("missing personal link")
+    end match
+    match nodes[9].kind
+        reactor_item.Atom(command) -> command.id = "Forged"
+        _ -> panic("missing atom link")
+    end match
+    require(mine.title == "Notes" and item_tag(palette_tree(menu, [], false, "draft")[3]) == "atom place." + editor,
+        "tree exposed a retained command or desk")
+    refused(menu, nodes[2].id, app, live)
+    require(palette_tree(menu, tabs, true, "").len() == 0, "spent menu still showed desks")
+    live.free_cards = 1
+    let limited = palette_tree(open_palette(shelf, live), tabs, false, "")
+    require(item_tag(limited[1]) == "browse" and item_tag(limited[4]) == "view focus", "disabled disclosure")
+    match limited[2].kind
+        reactor_item.DefaultView(view) -> require(not view.enabled, "disabled default became a drop")
+        _ -> panic("missing disabled default")
+    end match
+    let empty = open_catalogue()
+    let standalone = open_palette(empty, live)
+    require(palette_tree(standalone, tabs, true, "").len() == 3 and
+        palette_tree(standalone, tabs, false, "").len() == 0, "desks depend on registered applications")
+    close_catalogue(empty)
+    require(palette_tree(standalone, tabs, true, "").len() == 0, "closed catalogue retained links")
+end fn
+
 fn check_defaults(source: text)
     let live = target()
     let shelf = open_catalogue()
@@ -266,6 +345,11 @@ fn check_defaults(source: text)
     require(groups[1].shipped.len() == 0 and groups[1].default_command_id == "" and
         not groups[1].default_enabled and groups[1].tools.len() == 2, "invented a default view")
     require(palette_toolbox(palette, [], "example.second")[0].package_id == other.package_id, "package search")
+    let apps = palette_tree(palette, [], false, "")
+    let other_nodes = palette_tree(palette, [], false, other.package_id)
+    require(item_tag(apps[1]) == "drop" and item_tag(apps[2]) == "default focus" and
+        apps[1].title == other_nodes[1].title and apps[1].id != other_nodes[1].id and
+        item_tag(other_nodes[1]) == "browse" and other_nodes.len() == 7, "same-title tool-only application")
     let plan = resolve_default(palette, app, live).unwrap()
     require(plan.view_id == "focus" and plan.arrangement == "stack" and plan.modules.len() == 1 and
         plan.modules[0] == editor and plan.command_id == "place." + editor, "lost single-card view")
@@ -278,7 +362,8 @@ fn check_defaults(source: text)
     let next = studio(fallback)
     next.generation = "next"
     require(register_application(shelf, next).is_ok(), "fallback edition")
-    require(palette_toolbox(stale, [], "").len() == 0 and resolve_default(stale, next, live).is_error(),
+    require(palette_tree(stale, [live.desk.tab], true, "").len() == 0 and
+        palette_toolbox(stale, [], "").len() == 0 and resolve_default(stale, next, live).is_error(),
         "old package drop selected replacement")
     let changed = open_palette(shelf, live)
     require(resolve_default(changed, app, live).is_error() and not close_palette(changed), "stale edition")
@@ -313,6 +398,7 @@ fn main() -> i32
     require(enabled(original, preset), "failed change invalidated catalogue")
     check_commands(shelf, app)
     check_toolbox(shelf, app)
+    check_tree(shelf, app)
     check_defaults(source)
     check_limits(shelf, app)
     check_removed_desk(shelf, app)

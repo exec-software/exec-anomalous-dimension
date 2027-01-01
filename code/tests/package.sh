@@ -40,6 +40,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0078-reactor-tree.md \
         docs/adr/0077-reactor-toolbox.md \
         docs/adr/0076-incomplete-type-identity.md \
         docs/adr/0075-stack-usage.md code/kit/vessel-stack.S code/tests/cc-stack-usage.sh code/tests/stack-usage/probe.cpp \
