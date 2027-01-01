@@ -12,6 +12,15 @@ its licence, with the full licence text bundled under [`licenses/`](licenses).
 A shipped about or credits surface renders from this file, so an omission here
 is an omission in the product.
 
+## Compression test
+
+The optional [compression test](docs/adr/0088-zpipe.md) reads Mark
+Adler's public-domain zpipe 1.4 example and the zlib 1.3.2 sources
+from caller-supplied files. The linked programs contain zlib by
+Jean-loup Gailly and Mark Adler under the [zlib licence](licenses/Zlib.txt).
+The Dimension source distribution includes the test harness and
+checksums. It does not include those third-party sources.
+
 ## Execute integration sources
 
 The HAG Info check reads [Execute Software's archived C utility](https://github.com/exec-software/exec-hag/tree/93c464c6c6256b142bb0cef3bae3f3eb03b63326/legacy/tools/hag-info)
