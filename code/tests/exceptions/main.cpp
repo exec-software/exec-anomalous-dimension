@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "probe.h"
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <new>
 #include <typeinfo>
@@ -59,6 +60,34 @@ static int failed_rtti() {
     if (std::uncaught_exceptions())
         return 22;
     return std::puts("caught bad_cast bad_typeid") < 0 ? 23 : 0;
+}
+
+static int reject(const void *, const void *) { throw 37; }
+
+static int callbacks() {
+    int values[] = {3, 1, 2};
+    try {
+        std::qsort(values, 3, sizeof(int), reject);
+        return 71;
+    } catch (int error) {
+        if (error != 37 || std::uncaught_exceptions())
+            return 72;
+    }
+
+    // An interrupted sort leaves the array in an unspecified order. Use a
+    // separate sorted input and respect hosts that declare bsearch noexcept.
+    const int sorted[] = {1, 2, 3};
+    const int key = 2;
+    if constexpr (!noexcept(std::bsearch(&key, sorted, 3, sizeof(int), reject))) {
+        try {
+            (void)std::bsearch(&key, sorted, 3, sizeof(int), reject);
+            return 73;
+        } catch (int error) {
+            if (error != 37 || std::uncaught_exceptions())
+                return 74;
+        }
+    }
+    return 0;
 }
 
 static int reuse() {
@@ -160,6 +189,7 @@ int main() {
     }
     if (int error = cleanup()) return error;
     if (int error = failed_rtti()) return error;
+    if (int error = callbacks()) return error;
     if (int error = retry()) return error;
     if (int error = exhaustion()) return error;
     return reuse();

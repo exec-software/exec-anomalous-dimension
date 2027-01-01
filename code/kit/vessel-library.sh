@@ -23,8 +23,10 @@ if [[ ${1:-} == --x87-sse2 ]]; then cpu=(--x87-sse2); shift; fi
 rtti=()
 if [[ ${1:-} == --rtti ]]; then rtti=(--rtti); shift; fi
 exceptions=()
+callbacks=()
 if [[ ${1:-} == --exceptions ]]; then
     exceptions=(--exceptions --x87-sse2)
+    callbacks=(--unwind-tables --x87-sse2)
     shift
 fi
 work=$1; shift
@@ -35,7 +37,8 @@ sources=$root/code/kit/freestanding
 "$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
 "$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
+# A comparator can throw through the C sorting and searching routines.
+"$root/dimension" cc "${callbacks[@]}" -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
 "$root/dimension" cc -ffunction-sections "${startup[@]}" -c "$sources/file.c" -o "$work/file.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" "${startup[@]}" -c "$sources/input.c" -o "$work/input.o"
 "$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" -c "$sources/startup.c" -o "$work/startup.o"

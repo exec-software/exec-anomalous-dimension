@@ -22,7 +22,9 @@ Compile C++ with `--exceptions --x87-sse2` and C frames that can be crossed
 with `--unwind-tables --x87-sse2`. Select `--expanded` at link time.
 The C++ switch enables RTTI and synchronous DWARF tables. It marks the object
 with a local absolute symbol. Only selected archive members count. C unwind
-tables by themselves do not select the C++ runtime.
+tables by themselves do not select the C++ runtime. Give the kit's own
+`qsort` and `bsearch` C frames unwind tables too, since both invoke user
+comparators.
 
 Use the [LLVM 21.1.8 sources and licences](../../notice.md#third-party-work)
 for exception allocation, handler selection, type matching, unwinding and
