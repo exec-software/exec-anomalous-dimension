@@ -1,0 +1,57 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_CMATH
+#define ANOMALOUS_FREESTANDING_CMATH
+#include <math.h>
+
+namespace std {
+    using ::float_t;
+    using ::double_t;
+    using ::fpclassify;
+    using ::isfinite;
+    using ::isinf;
+    using ::isnan;
+    using ::isnormal;
+    using ::signbit;
+    using ::isgreater;
+    using ::isgreaterequal;
+    using ::isless;
+    using ::islessequal;
+    using ::islessgreater;
+    using ::isunordered;
+    using ::fabs;
+    using ::fabsf;
+    using ::fabsl;
+    using ::copysign;
+    using ::copysignf;
+    using ::copysignl;
+    using ::sqrt;
+    using ::sqrtf;
+    using ::sqrtl;
+    using ::floor;
+    using ::floorf;
+    using ::floorl;
+    using ::ceil;
+    using ::ceilf;
+    using ::ceill;
+    using ::trunc;
+    using ::truncf;
+    using ::truncl;
+    using ::round;
+    using ::roundf;
+    using ::roundl;
+    using ::fmin;
+    using ::fminf;
+    using ::fminl;
+    using ::fmax;
+    using ::fmaxf;
+    using ::fmaxl;
+
+    inline float abs(float x) noexcept { return ::fabsf(x); }
+    inline double abs(double x) noexcept { return ::fabs(x); }
+    inline long double abs(long double x) noexcept { return ::fabsl(x); }
+    inline int abs(int x) noexcept { return __builtin_abs(x); }
+    inline long abs(long x) noexcept { return __builtin_labs(x); }
+    inline long long abs(long long x) noexcept { return __builtin_llabs(x); }
+}
+#endif

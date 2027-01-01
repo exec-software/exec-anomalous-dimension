@@ -102,3 +102,13 @@ int timespec_getres(struct timespec *result, int base) {
 clock_t clock(void) {
     return fail(ENOSYS);
 }
+
+#ifdef __ANOMALOUS_X87_SSE2__
+double difftime(time_t end, time_t start) {
+    /* Subtract before rounding. The difference of two signed seconds
+     * fits an unsigned long, even across both ends of the time_t range. */
+    if (end < start)
+        return -(double)((unsigned long)start - (unsigned long)end);
+    return (double)((unsigned long)end - (unsigned long)start);
+}
+#endif

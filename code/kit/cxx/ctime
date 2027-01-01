@@ -13,6 +13,9 @@ namespace std {
     using ::asctime;
     using ::clock;
     using ::ctime;
+#ifdef __ANOMALOUS_X87_SSE2__
+    using ::difftime;
+#endif
     using ::gmtime;
     using ::localtime;
     using ::mktime;

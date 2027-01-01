@@ -40,6 +40,13 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0068-floating-input.md code/kit/freestanding/float_parse.c code/examples/statistics.cpp \
+        code/tests/{cc-fp-parse,cc-statistics}.sh code/tests/fp-parse/{compare.c,report.c,reader.cpp} \
+        docs/adr/{0066-scalar-math,0067-floating-format}.md code/kit/{cxx,libstdcxx}/cmath \
+        code/kit/freestanding/{math.c,math.h,float_format.h} code/tests/{cc-math,cc-fp-format}.sh \
+        code/tests/math/{classify.c,oracle.c,main.cpp} code/tests/fp-format/{compare,report}.c \
+        docs/adr/0065-x87-sse2.md code/kit/x87-sse2.h code/tests/{cc-fp-link,cc-fp-state,cc-binary32}.sh \
+        code/tests/fp/{state.c,calculate.cpp} code/tests/binary32/{casts.c,main.cpp} \
         docs/adr/0064-hag-memory.md code/tests/hag-usage.sh code/tests/hag/words/usage.cpp \
         docs/adr/0063-cxx-lifetimes.md code/tests/cc-lifetimes.sh \
         code/tests/lifetimes/{main.cpp,library.cpp,handlers.c,local.cpp} \

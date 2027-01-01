@@ -4,6 +4,10 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/../.."
+if (( $# > 1 )) || [[ $# == 1 && $1 != --x87-sse2 ]]; then
+    echo 'Usage: hag-standalone.sh [--x87-sse2]' >&2
+    exit 2
+fi
 : "${HAG_ROOT:?set HAG_ROOT to an exec-hag checkout}"
 : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a large-profile console loader checkout}"
 unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
@@ -45,14 +49,28 @@ status=0
 [[ $status == 1 && ! -s $stage/out ]]
 printf '/hag/%s:54: objects[i] != NULL\n' "$test_source" | cmp - "$stage/failure"
 
-# This CPU profile has no x87 registers. Port only the typed stores and
-# reads, checking that the integer probe has the same size and alignment.
-# The upstream allocator and the real CHECK failure path remain unchanged.
-patch -d "$stage" -p1 --batch --fuzz=0 < code/tests/hag/standalone/alignment.patch
+profile=()
+output=build/hag-standalone.elf
+if [[ ${1:-} == --x87-sse2 ]]; then
+    # Compile the exact upstream source, including typed long-double accesses.
+    profile=(--x87-sse2)
+    output=build/hag-standalone-x87-sse2.elf
+else
+    # The general-register profile uses a matching integer alignment probe.
+    patch -d "$stage" -p1 --batch --fuzz=0 < code/tests/hag/standalone/alignment.patch
+fi
 app="$stage/pass.elf"
 fault="$stage/fail.elf"
-./dimension cc --make --large "${common[@]}" -o "$app"
-./dimension cc --make --large "${common[@]}" "${refuse[@]}" -o "$fault"
+./dimension cc --make --large "${profile[@]}" "${common[@]}" -o "$app"
+./dimension cc --make --large "${profile[@]}" "${common[@]}" "${refuse[@]}" -o "$fault"
+if (( ${#profile[@]} )); then
+    objdump -d "$app" > "$stage/instructions"
+    for op in fldt fstpt; do
+        grep -Eq "[[:space:]]$op[[:space:]]" "$stage/instructions" ||
+            { echo "Missing x87 $op in unmodified HAG regression" >&2; exit 1; }
+    done
+    echo 'Unmodified HAG regression linked with x87 long-double loads and stores.'
+fi
 disk="$stage/hag.img"
 digest() { sha256sum < "$1" | cut -c1-64; }
 pin=$(./dimension vessel-loader -o "$disk" --sha256 "$(digest "$app")" "$app" \
@@ -75,5 +93,5 @@ with open(sys.argv[1]) as stream:
 if codes != [0, 1, 0]:
     raise SystemExit(f"Unexpected HAG regression statuses: {codes}")
 PY
-mv -fT "$app" build/hag-standalone.elf
+mv -fT "$app" "$output"
 echo 'HAG standalone allocator checks, early exit and repeat launch matched the hosted regression.'

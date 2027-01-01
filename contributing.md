@@ -153,6 +153,13 @@ git diff --check
   and checks that each launch gets only its selected data. Set `HAG_ROOT`
   for a hosted comparison and guest runs with valid and malformed records.
   `make cc-hag-snapshot` builds the application and its reference separately.
+- `make cc-fp` needs the x87/SSE2 NIL driver, matching OS, GNU 13 or 14,
+  `HAG_ROOT`, CMake, Ninja and QEMU. Set `NIL_COMPILER_ROOT` to include
+  the binary32 comparison. Use `ANOMALOUS_TEST_FP=1` for these checks
+  in `make cc-ports`. Run `make cc-math`, `make cc-fp-format`,
+  `make cc-fp-parse` or `make cc-statistics` for the individual Linux
+  comparisons and guest runs. Each script accepts `--link-only` for
+  offline verification. See [ADR 0065](docs/adr/0065-x87-sse2.md).
 - `make cc-calendar` compares 400 years of dates with Linux. Run
   `make cc-time` for launch samples, errors and isolation in QEMU or
   `./code/tests/cc-time.sh --link-only` with an installed large binding.

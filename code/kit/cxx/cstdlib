@@ -1,6 +1,6 @@
 // Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 // SPDX-License-Identifier: MIT
-// Allocation, termination, integer conversions and array algorithms for a vessel.
+// Allocation, termination, numeric conversions and array algorithms for a vessel.
 #ifndef ANOMALOUS_FREESTANDING_CSTDLIB
 #define ANOMALOUS_FREESTANDING_CSTDLIB
 
@@ -29,5 +29,10 @@ namespace std {
     using ::strtoll;
     using ::strtoul;
     using ::strtoull;
+#ifdef __ANOMALOUS_X87_SSE2__
+    using ::atof;
+    using ::strtod;
+    using ::strtof;
+#endif
 }
 #endif

@@ -12,24 +12,20 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 get_filename_component(_dimension "${CMAKE_CURRENT_LIST_DIR}/../../dimension" ABSOLUTE)
 set(CMAKE_C_COMPILER "${_dimension}" cc)
 option(ANOMALOUS_GNU_HEADERS "Use freestanding GNU C++ headers with Dimension" OFF)
-list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ANOMALOUS_GNU_HEADERS)
+option(ANOMALOUS_X87_SSE2 "Compile for an x87/SSE2 console loader" OFF)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ANOMALOUS_GNU_HEADERS ANOMALOUS_X87_SSE2)
 list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 set(CMAKE_CXX_COMPILER "${_dimension}" c++)
-if(ANOMALOUS_GNU_HEADERS)
-    # CMake caches the compiler's initial arguments across reconfiguration.
-    # Select headers in the C++ recipes so changing the option rebuilds C++
-    # objects and leaves the C compiler and the final link untouched.
-    set(_dimension_cxx "<CMAKE_CXX_COMPILER> --libstdc++ <DEFINES> <INCLUDES> <FLAGS>")
-    set(CMAKE_CXX_COMPILE_OBJECT "${_dimension_cxx} -o <OBJECT> -c <SOURCE>")
-    set(CMAKE_CXX_CREATE_PREPROCESSED_SOURCE "${_dimension_cxx} -E <SOURCE> -o <PREPROCESSED_SOURCE>")
-    set(CMAKE_CXX_CREATE_ASSEMBLY_SOURCE "${_dimension_cxx} -S <SOURCE> -o <ASSEMBLY_SOURCE>")
+set(_dimension_cpu "")
+if(ANOMALOUS_X87_SSE2)
+    set(_dimension_cpu --x87-sse2)
 endif()
 set(CMAKE_EXE_LINKER_FLAGS_INIT "--main-void")
 
 # CMake's normal compiler identification tries an implicit hosted link.
 # Query the actual target preprocessor and keep CMake's ABI/compile checks.
 if(NOT DEFINED _anomalous_clang_version)
-    execute_process(COMMAND "${_dimension}" cc -E -dM -
+    execute_process(COMMAND "${_dimension}" cc ${_dimension_cpu} -E -dM -
         INPUT_FILE /dev/null OUTPUT_VARIABLE _macros RESULT_VARIABLE _result)
     if(NOT _result EQUAL 0 OR NOT _macros MATCHES "#define __ANOMALOUS__ 1" OR
        NOT _macros MATCHES "#define __STDC_HOSTED__ 0")
@@ -45,6 +41,19 @@ if(NOT DEFINED _anomalous_clang_version)
     set(_anomalous_clang_version "${_MAJOR}.${_MINOR}.${_PATCHLEVEL}")
 endif()
 foreach(_language C CXX)
+    # CMake caches the compiler's initial arguments. Select the CPU and
+    # header profiles in the recipes so toggling either rebuilds its objects.
+    set(_options ${_dimension_cpu})
+    if(_language STREQUAL "CXX" AND ANOMALOUS_GNU_HEADERS)
+        list(PREPEND _options --libstdc++)
+    endif()
+    if(_options)
+        string(JOIN " " _switches ${_options})
+        set(_compile "<CMAKE_${_language}_COMPILER> ${_switches} <DEFINES> <INCLUDES> <FLAGS>")
+        set(CMAKE_${_language}_COMPILE_OBJECT "${_compile} -o <OBJECT> -c <SOURCE>")
+        set(CMAKE_${_language}_CREATE_PREPROCESSED_SOURCE "${_compile} -E <SOURCE> -o <PREPROCESSED_SOURCE>")
+        set(CMAKE_${_language}_CREATE_ASSEMBLY_SOURCE "${_compile} -S <SOURCE> -o <ASSEMBLY_SOURCE>")
+    endif()
     set(CMAKE_${_language}_COMPILER_ID_RUN TRUE)
     set(CMAKE_${_language}_COMPILER_ID Clang)
     set(CMAKE_${_language}_COMPILER_VERSION "${_anomalous_clang_version}")

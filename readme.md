@@ -188,6 +188,19 @@ If you already have a reviewed console disk, use the **disk** digest with
 [Replay](docs/integrations.md#replay-a-reviewed-console-disk) needs only
 Bash, Python 3 and QEMU on x86-64 Linux.
 
+### Compile with floating-point registers
+
+Add [`--x87-sse2`](docs/integrations.md#use-floating-point-arithmetic)
+when compiling C and C++ for the dedicated floating-point loader. Link
+with `--large` or `--expanded`. Use one CPU profile per disk. The default
+remains general registers only. Run `make cc-hag-fp` to exercise the
+original HAG long double regression without its integer substitution.
+The same profile provides [scalar math](docs/adr/0066-scalar-math.md)
+and [decimal output](docs/adr/0067-floating-format.md) for C and C++.
+Try the [statistics example](docs/integrations.md#summarize-measurements)
+to read decimal and hexadecimal measurements and compute the mean and
+population standard deviation.
+
 ### Launch several programs in one boot
 
 Use [the post-boot loader](docs/integrations.md#launch-programs-after-boot)
@@ -280,11 +293,12 @@ output. This path compiles its source without an Android runtime.
 | Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
 | [Program termination](docs/adr/0043-program-termination.md) | `exit`, `quick_exit`, `_Exit`, `abort`, `EXIT_SUCCESS` and `EXIT_FAILURE`. Each task can register 32 normal and 32 quick handlers. |
 | Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
-| Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integer formatting. |
+| Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integers. With `--x87-sse2`, format doubles with `%f`, `%e`, `%g` and uppercase variants. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
 | [Calendar time](docs/adr/0062-utc-calendar.md) | `<time.h>` and `<ctime>` support signed 64-bit Unix seconds, UTC dates, ISO weeks and C-locale formatting. Clock reads require an explicit launch sample. |
 | [C++ static lifetimes](docs/integrations.md#initialize-c-objects-before-main) | With a compatible NIL driver, globals run before `main`, local statics initialize on first use and up to 32 static destructors interleave with C exit handlers. Guards assume one thread. |
+| [Floating-point ABI](docs/adr/0065-x87-sse2.md) | Opt in to scalar float, double and extended-precision long double arithmetic, including `difftime`, square roots, rounding, classification, signs and extrema. [Numeric input](docs/adr/0068-floating-input.md) supports `strtod`, `strtof` and `atof`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 

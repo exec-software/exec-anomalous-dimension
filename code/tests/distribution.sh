@@ -43,6 +43,13 @@ tar -xzf "$archive" -C "$stage"
             if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-expanded.sh --link-only
                 ./code/tests/cc-expanded-limits.sh --link-only
+                if [[ $driver_help == *--x87-sse2* ]]; then
+                    ./code/tests/cc-fp-state.sh --link-only
+                    ./code/tests/cc-math.sh --link-only
+                    ./code/tests/cc-fp-format.sh --link-only
+                    ./code/tests/cc-fp-parse.sh --link-only
+                    ./code/tests/cc-statistics.sh --link-only
+                fi
             fi
             if [[ -d .execute/toolchain/ny-vessel-5c64ec0 || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
                 ./code/tests/cc-large.sh --link-only
@@ -64,6 +71,12 @@ tar -xzf "$archive" -C "$stage"
                     fi
                     if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then
                         ./code/tests/cc-bindings.sh --link-only
+                    fi
+                    if [[ $driver_help == *--x87-sse2* ]]; then
+                        ./code/tests/cc-fp-link.sh --link-only
+                        if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then
+                            ./code/tests/cc-binary32.sh --link-only
+                        fi
                     fi
                     ./code/tests/cc-gnu-projects.sh
                 fi

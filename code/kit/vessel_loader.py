@@ -22,6 +22,7 @@ MAX_LEGACY_FILE = 65536
 MAX_EXPANDED_FILE = 262144
 MAX_INPUT = 65536
 STARTUP_MARKER = b'__dimension_startup_v1\0'
+BINDINGS = {b'anomalous_ny_vessel_large\0': 'large', b'anomalous_ny_vessel_expanded\0': 'expanded'}
 LAYOUTS = {0x600000003000: 'compact', 0x600000009000: 'large', 0x600000021000: 'expanded'}
 MAX_LINE = 2048
 MAX_LOG = 256 * 1024
@@ -93,15 +94,15 @@ def program_layout(data):
     return layout
 
 
-def has_startup(data):
-    """Read the opt-in marker from the same bytes the guest will authenticate."""
+def program_markers(data):
+    """Read startup and CPU selections from the exact authenticated ELF snapshot."""
     # Dimension's OS inspector fixes .symtab, .strtab and .shstrtab at
     # indices 5, 6 and 7. An ELF without a table cannot opt in.
     require(len(data) >= 64, 'missing ELF header')
     offset, = struct.unpack_from('<Q', data, 40)
     width, count, names = struct.unpack_from('<HHH', data, 58)
     if offset == count == names == 0:
-        return False
+        return False, False
     require(data.startswith(b'\x7fELF\x02\x01\x01') and
             struct.unpack_from('<HH', data, 16) == (2, 62) and
             (width, count, names) == (64, 8, 7) and 64 <= offset <= len(data) - 8 * 64,
@@ -124,6 +125,7 @@ def has_startup(data):
             symbols.startswith(bytes(24)) and strings.startswith(b'\0') and strings.endswith(b'\0'),
             'invalid ELF static symbol table')
     found = False
+    binding = None
     for name, info, visibility, index, value, size in struct.iter_unpack('<IBBHQQ', symbols):
         require(name < len(strings), 'invalid ELF symbol name')
         if strings.startswith(STARTUP_MARKER, name):
@@ -131,7 +133,23 @@ def has_startup(data):
             require(not found and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
                     'invalid ELF startup marker')
             found = True
-    return found
+        for marker, layout in BINDINGS.items():
+            if strings.startswith(marker, name):
+                require(binding is None and program_layout(data) == layout and
+                        (info, visibility, index, size) == (0x10, 0, 0xfff1, 0) and value in (1, 2),
+                        'invalid ELF layout or CPU marker')
+                binding = value
+    return found, binding == 2
+
+
+def has_startup(data):
+    return program_markers(data)[0]
+
+
+def uses_fp(programs):
+    profiles = {program_markers(data)[1] for data in programs}
+    require(len(profiles) == 1, 'expected one CPU profile per console session')
+    return profiles.pop()
 
 
 class LaunchInputs:
@@ -202,9 +220,14 @@ def exchange(read, send, programs, inputs=None):
     # An expanded catalog can also be used to launch only older programs.
     capacity = integer(ready, 'max_file_bytes', MAX_LEGACY_FILE, MAX_EXPANDED_FILE)
     require(capacity in (MAX_LEGACY_FILE, MAX_EXPANDED_FILE), 'invalid loader file limit')
+    # Confirm the kernel's CPU commitment before sending even the task count.
+    fp = uses_fp(programs)
+    require(not fp or ready.get('cpu_profile') == 'x87_sse2',
+            'expected an x87/SSE2 console loader')
     check(ready, 'kernel.console_loader.ready', transport='com1',
           approved=integer(ready, 'approved', 1, MAX_PROGRAMS),
-          max_programs=MAX_PROGRAMS, max_file_bytes=capacity)
+          max_programs=MAX_PROGRAMS, max_file_bytes=capacity,
+          **({'cpu_profile': 'x87_sse2'} if fp else {}))
     layouts = [program_layout(data) for data in programs]
     require('expanded' not in layouts or capacity == MAX_EXPANDED_FILE,
             'expanded programs require an expanded catalog')
@@ -248,7 +271,7 @@ def exchange(read, send, programs, inputs=None):
     return bytes(output), status
 
 
-def run_serial(stage, interact, expected_status, *, timeout=75):
+def run_serial(stage, interact, expected_status, *, timeout=75, fp=False):
     """Use a private COM1 socket and one absolute deadline for the entire boot."""
     deadline = time.monotonic() + timeout
     log = bytearray()
@@ -280,8 +303,11 @@ def run_serial(stage, interact, expected_status, *, timeout=75):
         require(isinstance(row, dict), 'expected a serial record')
         return row
 
+    # Match the OS eager CPU qualification model. The default AMD model
+    # does not advertise the required x87 error pointer restoration.
+    cpu = ['-cpu', 'qemu64,vendor=GenuineIntel'] if fp else []
     with host, uart, subprocess.Popen(
-            [*QEMU, '-chardev', f'socket,id=uart,fd={uart.fileno()}', '-serial', 'chardev:uart'],
+            [*QEMU, *cpu, '-chardev', f'socket,id=uart,fd={uart.fileno()}', '-serial', 'chardev:uart'],
             pass_fds=(uart.fileno(),), cwd=stage, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL) as vm:
         uart.close()
@@ -314,7 +340,7 @@ def session(stage, programs, inputs=None):
     # Charge only locally selected bytes, once. No receipt resets the clock.
     payload = sum(map(len, programs)) + sum(len(blob) for blob in inputs or () if blob)
     timeout = max(75, 30 + (payload + 8191) // 8192)
-    return run_serial(stage, interact, 33, timeout=timeout)
+    return run_serial(stage, interact, 33, timeout=timeout, fp=uses_fp(programs))
 
 
 def launch(args):

@@ -521,6 +521,76 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Use floating-point arithmetic
+
+Use a [NIL driver with floating-point support](https://github.com/exec-software/exec-nilf/pull/147)
+and the [matching post-boot OS loader](https://github.com/exec-software/exec-anomalous/pull/78).
+Compile each source file that uses floating-point arguments, returns or
+arithmetic with `--x87-sse2`. The linker discovers the requirement from
+the selected object files, including static archive members. Choose
+`--large` or `--expanded` for the final link. Use a separate catalog for
+general-register programs.
+
+```sh
+mkdir -p build
+./dimension cc -c code/tests/fp/state.c -o build/state.o
+./dimension c++ --x87-sse2 -c code/tests/fp/calculate.cpp -o build/calculate.o
+./dimension vessel-link --large --main-void -o build/fp.elf build/state.o build/calculate.o
+elf=$(sha256sum < build/fp.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/fp.img --sha256 "$elf" build/fp.elf)
+./dimension vessel-launch --sha256 "$disk" build/fp.img build/fp.elf build/fp.elf
+```
+
+Expect four lines reading `gate` and a zero exit status. The C observer
+uses only general registers around its explicit state saves. The C++
+routine checks arithmetic and `std::difftime`. Each launch starts with
+clean numeric registers even though the preceding task leaves them dirty.
+
+For a mixed Make build add `--x87-sse2` to both `CFLAGS` and `CXXFLAGS`.
+With the Dimension CMake toolchain use `-DANOMALOUS_X87_SSE2=ON` and
+`-DCMAKE_EXE_LINKER_FLAGS='--large --main-void'`. For direct GNU C++
+compilation put `--libstdc++` before `--x87-sse2`. See
+[ADR 0065](adr/0065-x87-sse2.md) for the ABI and limits.
+
+Include `<math.h>` or `<cmath>` for classification, comparisons and
+[scalar math](adr/0066-scalar-math.md). The three floating types support
+`sqrt`, `fabs`, `copysign`, `floor`, `ceil`, `trunc`, `round`, `fmin` and
+`fmax`. A negative nonzero square root returns a NaN and sets `errno`
+to `EDOM`.
+
+The [printf family](adr/0067-floating-format.md) accepts `%f`, `%e`, `%g`
+and their uppercase forms for a double or promoted float. Literal widths,
+zero padding and decimal precision work, as in `%09.3f`. Rounding uses
+nearest with ties to even. Long double formatting, hexadecimal output,
+dynamic widths and dynamic precision remain unavailable.
+
+## Summarize measurements
+
+The [statistics example](../code/examples/statistics.cpp) reads
+whitespace-separated measurements from a file supplied as standard input.
+It updates the mean and population variance in one pass using long double,
+then prints the count, range, mean and population standard deviation.
+
+```sh
+mkdir -p build
+./dimension c++ --make --large --x87-sse2 -Os -std=c++23 code/examples/statistics.cpp -o build/statistics.elf
+elf=$(sha256sum < build/statistics.elf | cut -c1-64)
+disk=$(./dimension vessel-loader -o build/statistics.img --sha256 "$elf" build/statistics.elf)
+printf '2.0 4 4 4 .5e1 5 7 0x1.2p3\n' > build/readings
+./dimension vessel-launch --sha256 "$disk" build/statistics.img --input build/readings build/statistics.elf
+```
+
+Expect `count=8 min=2 max=9 mean=5 sd=2`. Each measurement can use up
+to 95 bytes. The program returns 1 for empty input, 2 for malformed or
+overlong fields, 3 for nonfinite values or range errors and 4 for an
+I/O error. Run `make cc-statistics` to compare twelve launches with Linux.
+
+[Numeric input](adr/0068-floating-input.md) uses the C locale. In C,
+include `<stdlib.h>` for `strtod`, `strtof` and `atof`. Their C++ equivalents
+are in `<cstdlib>`. Both destination formats round directly to nearest
+with ties to even. Check the end pointer and `errno` to detect partial
+conversions or out-of-range input. Conversion to long double is unavailable.
+
 ## Format a UTC timestamp
 
 The [UTC example](../code/examples/utc.cpp) reads a fixed launch timestamp

@@ -195,6 +195,13 @@ launch timestamp. [ADR 0063](docs/adr/0063-cxx-lifetimes.md) adds
 C++ static initialization and ordered cleanup.
 [ADR 0064](docs/adr/0064-hag-memory.md) measures the word counter's
 arena and stack writes under memory pressure.
+[ADR 0065](docs/adr/0065-x87-sse2.md) selects a dedicated floating-point
+loader for reviewed C and C++ programs.
+[ADR 0066](docs/adr/0066-scalar-math.md) covers scalar math in C and C++.
+[ADR 0067](docs/adr/0067-floating-format.md) specifies decimal output
+and nearest-even rounding for binary64.
+[ADR 0068](docs/adr/0068-floating-input.md) covers direct conversion
+of decimal and hexadecimal input to float and double.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
