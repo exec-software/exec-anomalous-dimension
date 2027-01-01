@@ -17,6 +17,10 @@ dependencies in all five cases.
 brings in Reactor and admission with their dependencies, six modules in
 all. The compiler resolves these checked sources ahead of project imports.
 
+[Atom presentation](anomalous.presentation/readme.md) stages independently.
+It needs only the hosted NIL standard library. Run `./dimension presentation`
+to check the [example](examples/presentation.ny) without a display.
+
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's
 source path must match the requested unit. NIL still checks imports.

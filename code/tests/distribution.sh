@@ -19,8 +19,15 @@ cp "$archive" "$stage/first.tar.gz"
 ./code/tests/package.sh >/dev/null
 cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
+kit="$stage/exec-anomalous-dimension-$(<VERSION)"
+# Reproducibility alone would also accept a consistently omitted fixture.
+for file in code/anomalous.presentation/{open.ny,dimension.nildata,readme.md} \
+    code/anomalous.presentation/tests/presentation.{ny,matrix} \
+    code/examples/presentation.ny code/tests/presentation.sh docs/adr/0092-atom-presentation.md; do
+    cmp "$file" "$kit/$file"
+done
 (
-    cd "$stage/exec-anomalous-dimension-$(<VERSION)"
+    cd "$kit"
     [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 ]]
     unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.

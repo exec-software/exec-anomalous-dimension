@@ -1,0 +1,57 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book tests.presentation_matrix
+
+read nil.std.core
+read nil.std.testing
+read everything from anomalous.presentation
+
+main returns number begin paragraph
+    value area is build atom-rect with x being 10, y being 20, width being 300, height being 200
+    value box is build atom-shape with kind being shape-kind.Rectangle, bounds being area, cut being 0
+    value edge is build atom-shape with kind being shape-kind.OpposingCuts, bounds being area, cut being 40
+    value top is require-ok of atom-span, text with (shape-span with edge, 20), "top"
+    expect top.left equals 10
+    expect top.right equals 270
+    value bottom is require-ok of atom-span, text with (shape-span with edge, 219), "bottom"
+    expect bottom.left equals 50
+    expect bottom.right equals 310
+    value square is build atom-rect with x being 0, y being 0, width being 5, height being 5
+    value dial is build atom-shape with kind being shape-kind.Circle, bounds being square, cut being 0
+    value middle is require-ok of atom-span, text with (shape-span with dial, 2), "middle"
+    expect middle.left equals 0
+    expect middle.right equals 5
+    value strip is build atom-rect with x being 10, y being 20, width being 300, height being 40
+    value bar is build atom-header with bounds being strip, title being "Keyboard"
+    value search-box is build atom-rect with x being 120, y being 24, width being 180, height being 32
+    variable search is build atom-control with id being "filter", title being "Find shortcuts",
+        action-id being "keyboard.find", role being control-role.Search, bounds being search-box,
+        in-header being true, visible being true, enabled being true, focusable being true
+    value fields as array of atom-control is [search]
+    value stamp is build atom-stamp with atom-id being "keyboard", generation being 5, revision being 8
+    value heading as Option of atom-header is Option.Some holding bar
+    value grip as Option of atom-rect is Option.Some holding strip
+    variable surface is build atom-surface with stamp being stamp, placement being area,
+        paint being box, interaction being box, framed being true, header being heading,
+        drag being grip, resize being grip, visible being true, controls being fields
+    value snapshot is require-ok of atom-surface, text with (inspect-surface with surface), "snapshot"
+    value row is require-ok of atom-hit, text with (hit-test with snapshot, 152, 30), "control"
+    consider row
+        when atom-hit.Control holding id then expect id equals "filter"
+        otherwise give 1
+    end consider
+    value order is focus-order with snapshot
+    expect order.length with nothing equals 1
+    value selected is require-ok of atom-control, text with
+        (resolve-control with snapshot, stamp, "filter"), "named action"
+    expect selected.action-id equals "keyboard.find"
+    set surface.visible to false
+    value hidden is resolve-control with surface, stamp, "filter"
+    expect hidden.is-error with nothing
+    value stale is build atom-stamp with atom-id being "keyboard", generation being 5, revision being 7
+    value old is resolve-control with snapshot, stale, "filter"
+    expect old.is-error with nothing
+    say "Atom presentation checks passed."
+    give 0
+end paragraph

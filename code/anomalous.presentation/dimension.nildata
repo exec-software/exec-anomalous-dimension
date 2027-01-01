@@ -1,0 +1,32 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.presentation"
+  title is "Atom surfaces, hit regions and semantic controls"
+  version is "v1-rc.1"
+  opens is an array
+    item is "presentation"
+  end array
+  reach is an object
+    comment is "Hosted Ny and Matrix preview of atom geometry and control lookup on the Linux VM and native runtime."
+    proven is an array
+      item is "shape_span"
+      item is "inspect_surface"
+      item is "hit_test"
+      item is "focus_order"
+      item is "resolve_control"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The host owns painting, clipping, z-order, focus, current mount identity and the presented revision."
+      item is "No guest service, input authentication, command execution or permission is supplied."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object
