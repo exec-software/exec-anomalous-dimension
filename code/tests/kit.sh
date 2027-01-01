@@ -31,6 +31,9 @@ diff -u "$work/expected" "$work/rite.json"
 ' >/dev/null
 [[ $(./dimension reach anomalous.desk move_desk) == proven ]]
 [[ $(./dimension reach anomalous.desk remove_desk) == proven ]]
+for name in hardware_read_issue hardware_read_consume; do
+    [[ $(./dimension reach anomalous.hardware "$name") == proven ]]
+done
 for name in network_device_read network_address_read firewall_policy_read network_read_issue network_read_consume; do
     [[ $(./dimension reach anomalous.network "$name") == proven ]]
 done
@@ -174,6 +177,9 @@ expect_error() {
     fi
 }
 expect_error unknown ./dimension reach anomalous.rite console
+expect_error unknown ./dimension reach anomalous.hardware resize_bar
+expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/hardware.o" anomalous.hardware
+[[ ! -e $work/hardware.o ]]
 expect_error unknown ./dimension reach anomalous.editor write_file
 expect_error 'requires the hosted' ./dimension build code/examples/editor.matrix "$work/editor.o" anomalous.editor
 [[ ! -e $work/editor.o ]]

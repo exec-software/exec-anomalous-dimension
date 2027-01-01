@@ -211,6 +211,10 @@ and change the order without rebuilding the disk. Every task gets a fresh
 address space. The command releases output only after the last task has
 exited and the kernel has accounted for all memory.
 
+For a small program close to its code limit, try
+[`--compact-headers`](docs/integrations.md#reduce-the-code-used-by-ny-requests)
+at link time. It shares the code for preparing Ny requests.
+
 For larger ports, choose [a memory layout](docs/integrations.md#link-a-larger-program)
 at link time. `--large` provides 32 KiB for code and constants, 8 KiB of
 state and a 16 KiB arena. `--expanded` provides 128 KiB for code and
@@ -254,14 +258,22 @@ compare it with Linux.
 
 With `--expanded --startup --writable`, use `tmpfile()` for scratch space.
 [Save a binary result](docs/integrations.md#save-a-binary-result) of up to
-4,096 bytes using `--output NAME PATH` or `--stdout-file PATH`. A failed
-session leaves the previous result in place.
+4,096 bytes using `--output NAME PATH` or `--stdout-file PATH`. With the
+[ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93),
+replace `--writable` with `--writable-64k` for up to 65,536 bytes and all
+15 console writes. A failed session leaves the previous result in place.
 
 The [UTC example](docs/integrations.md#format-a-utc-timestamp) uses the
 same startup environment to format a timestamp. Pass a fixed Unix time
 with `--env ANOMALOUS_UTC=1609459200.123`. The console has no live clock.
 
 ### Existing C programs
+
+Run [the zpipe compression test](docs/integrations.md#compress-and-recover-a-file)
+with the zlib sources from Nibz. An unchanged C filter compresses a
+65,280-byte file on Anomalous and restores it during the next boot.
+The test compares both files with Linux, then checks a full 64 KiB
+result, an oversized result and a damaged input stream.
 
 Use `make cc-hag` to compile the original HAG Info C utility and compare
 the output with a hosted build. Run `make cc-hag-vessel` to boot its
@@ -299,7 +311,7 @@ output. This path compiles its source without an Android runtime.
 | Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
 | [Nonlocal jumps](docs/adr/0069-nonlocal-jumps.md) | `setjmp` and `longjmp` support error recovery within a live call chain, including HAG's allocator test runner. |
 | [Program termination](docs/adr/0043-program-termination.md) | `exit`, `quick_exit`, `_Exit`, `abort`, `EXIT_SUCCESS` and `EXIT_FAILURE`. Each task can register 32 normal and 32 quick handlers. |
-| Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
+| [File descriptors](docs/integrations.md#use-file-descriptors) | Use `open`, `read`, `write`, `lseek`, `fileno` and `close` on the standard streams and four shared file slots. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integers. With `--x87-sse2`, format doubles with `%f`, `%e`, `%g` and uppercase variants. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |
@@ -404,6 +416,8 @@ With GNU 13 or 14 headers, the [inventory example](docs/integrations.md#recover-
 catches invalid indexes and continues processing the batch.
 [Measure stack writes](docs/integrations.md#measure-stack-writes) during
 initialization, execution and shutdown with the linker’s `--stack-usage` option.
+Use [`--heap-usage`](docs/integrations.md#measure-live-and-peak-heap-use)
+to measure the bytes still allocated at exit and the most held at once.
 Use [`--arena-usage`](docs/integrations.md#measure-arena-reservations) to
 report bytes reserved in the shared Ny region at application exit.
 Hosted I/O and the full C and C++ standard libraries remain outside this profile. See
@@ -492,6 +506,8 @@ normal launch and system-wide settings service remain in development.
 The palette finds `place.example.studio.preview`. The [Reactor host API](code/anomalous.reactor/readme.md)
 checks the current desk before it places cards. The optional Lambda
 adapter can add a whole view while keeping the desk's existing cards.
+The [hosted workbench strip](code/anomalous.reactor/readme.md#select-a-workbench)
+selects a project or a child view with its own UNIBAR context.
 The [native guest check](docs/integrations.md#native-uniscreen-controls)
 covers search and shortcuts for built-in instruments.
 
@@ -562,6 +578,12 @@ package check separately from an update or rollback. Each change needs
 the reviewed plan digest, the live environment generation and a person
 present. Run `make covenant` to check the decisions without changing an
 installation.
+
+For [hardware observations](code/anomalous.hardware/readme.md), a host
+can disclose boot display geometry, Radeon BAR0 visibility, PCIe
+resources, a clock measurement, AHCI link counts or the result of a DMA
+check. Each reading has its own permission. Run `make hardware` to check
+captured records without accessing any device.
 
 For [network observations](code/anomalous.network/readme.md), approve
 a device report, an IPv4 lease or one ordered firewall report separately.
@@ -656,6 +678,7 @@ desktop and language checks.
 | [anomalous.cleanup](code/anomalous.cleanup/readme.md) | Approve a storage preview or one attended cleanup | Ny · trusted host |
 | [anomalous.covenant](code/anomalous.covenant/readme.md) | Authorize a local package check or one reviewed update or rollback | Ny and Matrix · trusted host |
 | [anomalous.desk](code/anomalous.desk/readme.md) | Inspect shapes and ports, select, reorder or close desks, search commands and remap shortcuts | Ny and Matrix · hosted preview |
+| [anomalous.hardware](code/anomalous.hardware/readme.md) | Read a checked hardware observation under a one-use approval | Ny and Matrix · trusted host |
 | [anomalous.editor](code/anomalous.editor/readme.md) | Open, edit and save bounded UTF-8 files in a host-selected directory | Ny and Matrix · trusted Linux host |
 | [anomalous.inventory](code/anomalous.inventory/readme.md) | Remember installed builds and bind menus and approvals to verified editions | Ny · trusted Linux host |
 | [anomalous.network](code/anomalous.network/readme.md) | Read a captured device, address or firewall report under a one-use approval | Ny and Matrix · trusted host |

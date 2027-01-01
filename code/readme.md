@@ -10,9 +10,9 @@ runtime and prevents freestanding object builds.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
 `anomalous.properties` adds settings and admission. `anomalous.wiring`
-adds desk and admission. `anomalous.cleanup`, `anomalous.covenant` and
-`anomalous.network` each use admission. Staging includes admission's
-dependencies in all five cases.
+adds desk and admission. `anomalous.cleanup`, `anomalous.covenant`,
+[`anomalous.hardware`](anomalous.hardware/readme.md) and `anomalous.network`
+each use admission. Staging includes admission's dependencies in all six cases.
 `anomalous.reactor` uses application and desk. Staging `anomalous.inventory`
 brings in Reactor and admission with their dependencies, six modules in
 all. The compiler resolves these checked sources ahead of project imports.

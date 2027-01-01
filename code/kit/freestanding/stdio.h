@@ -1,4 +1,4 @@
-/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+/* Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
  * A vessel has one text console. Each nonempty console write uses one rite and
@@ -45,6 +45,7 @@ FILE *anomalous_standard_error(void);
 FILE *fopen(const char *name, const char *mode);
 FILE *tmpfile(void);
 int fclose(FILE *stream);
+int fileno(FILE *stream);
 size_t fread(void *out, size_t size, size_t count, FILE *stream);
 int fgetc(FILE *stream);
 int getc(FILE *stream);
