@@ -8,6 +8,28 @@ import subprocess
 import sys
 
 
+def unwind(binding, work):
+    # Keep the original section name, two LOADs, and all size assertions.
+    # Place tables before the usual wildcard so the initialized-data adapter
+    # can still append its template. Constructor arrays stay first.
+    original = binding.read_text()
+    constants = '*(.rodata .rodata.* .lrodata .lrodata.*)'
+    if original.count(constants) != 1:
+        raise ValueError('unsupported Ny linker script for unwind tables')
+    tables = '''
+        KEEP(INPUT_SECTION_FLAGS (SHF_ALLOC & !SHF_WRITE & !SHF_TLS & !SHF_EXECINSTR)
+             *(.gcc_except_table .gcc_except_table.*))
+        . = ALIGN(8);
+        __eh_frame_start = .;
+        KEEP(INPUT_SECTION_FLAGS (SHF_ALLOC & !SHF_WRITE & !SHF_TLS & !SHF_EXECINSTR)
+             *(.eh_frame .eh_frame.*))
+        __eh_frame_end = .;
+        __eh_frame_hdr_start = ABSOLUTE(0);
+        __eh_frame_hdr_end = ABSOLUTE(0);
+        '''
+    (work / 'unwind.ld').write_text(original.replace(constants, tables + constants))
+
+
 def constructors(binding, work):
     original = binding.read_text()
     header = '.rodata : ALIGN(16) {'
@@ -161,7 +183,9 @@ def link(binding, work, flags):
 
 if __name__ == '__main__':
     try:
-        if sys.argv[1] == '--init-array':
+        if sys.argv[1] == '--unwind':
+            unwind(Path(sys.argv[2]), Path(sys.argv[3]))
+        elif sys.argv[1] == '--init-array':
             constructors(Path(sys.argv[2]), Path(sys.argv[3]))
         elif sys.argv[1] == '--check-rtti':
             check_rtti(Path(sys.argv[2]))

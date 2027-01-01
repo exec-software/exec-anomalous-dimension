@@ -389,8 +389,9 @@ integer `<charconv>` and `<cstdlib>` operations. Use
 [combined headers](docs/adr/0042-gnu-project-headers.md).
 Enable [C++ runtime type information](docs/integrations.md#identify-c-objects-at-runtime)
 with `--rtti` for `typeid` and `dynamic_cast`.
-The kit does not provide hosted I/O, exceptions or the full C
-and C++ standard libraries. See
+For [C++ exception handling](docs/integrations.md#catch-c-exceptions)
+use `--exceptions --x87-sse2` and link with `--expanded`.
+Hosted I/O and the full C and C++ standard libraries remain outside this profile. See
 [ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation
 rules and QEMU checks.

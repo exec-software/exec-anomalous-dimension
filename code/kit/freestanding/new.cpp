@@ -7,11 +7,15 @@ static_assert(__STDCPP_DEFAULT_NEW_ALIGNMENT__ == 16);
 const std::nothrow_t std::nothrow{};
 extern "C" [[noreturn]] void nyrt_fail(const char *reason) noexcept;
 
-// The target disables exceptions. Ordinary new reports exhaustion through
-// the vessel failure hook. Only std::nothrow overloads return a null pointer.
+// Only std::nothrow overloads return a null pointer.
 static void *require_storage(void *pointer) {
-    if (!pointer)
+    if (!pointer) {
+#ifdef __cpp_exceptions
+        throw std::bad_alloc();
+#else
         nyrt_fail("C++ vessel allocation failed");
+#endif
+    }
     return pointer;
 }
 

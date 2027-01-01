@@ -96,6 +96,15 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-exceptions cc-exceptions-link
+cc-exceptions-link:
+	./code/tests/cc-exceptions-link.sh
+cc-exceptions: cc-exceptions-link
+	./code/tests/cc-exceptions.sh
+ifeq ($(ANOMALOUS_TEST_EXCEPTIONS),1)
+cc-ports: cc-exceptions
+endif
+
 .PHONY: cc-rtti
 cc-rtti:
 	./code/tests/cc-rtti.sh

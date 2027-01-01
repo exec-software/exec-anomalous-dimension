@@ -43,9 +43,16 @@ keeps Execute Software's MIT licence alongside the assembly and linker script.
 
 - By: The LLVM Project
 - Licence: Apache-2.0 WITH LLVM-exception — [full text](licenses/Apache-2.0-WITH-LLVM-exception.txt)
-- Used for: C++ runtime type information and dynamic casts in statically linked
+- Used for: C++ type information, dynamic casts and exception handling in statically linked
   vessels. [The selected files](code/kit/llvm/SHA256SUMS) come unchanged from
   [llvmorg-21.1.8](https://github.com/llvm/llvm-project/tree/llvmorg-21.1.8/libcxxabi).
+
+### LLVM libunwind 21.1.8
+
+- By: The LLVM Project
+- Licence: Apache-2.0 WITH LLVM-exception — [full text](licenses/Apache-2.0-WITH-LLVM-exception-libunwind.txt)
+- Used for: DWARF stack unwinding for C++ exceptions. [The selected files](code/kit/llvm/SHA256SUMS)
+  come unchanged from [llvmorg-21.1.8](https://github.com/llvm/llvm-project/tree/llvmorg-21.1.8/libunwind).
 
 ## Required attribution text
 

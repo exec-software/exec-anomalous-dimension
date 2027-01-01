@@ -50,10 +50,10 @@ while (( $# )); do
             deps=1
             if [[ $arg == -MF ]]; then depfile=$value; fi
             flags+=("$arg" "$value") ;;
-        --x87-sse2) flags+=("$arg") ;;
-        --rtti)
-            [[ $language == c++ ]] || fail '--rtti requires freestanding C++'
-            (( ! ${#cxxflags[@]} )) || fail 'duplicate --rtti'
+        --x87-sse2|--unwind-tables) flags+=("$arg") ;;
+        --rtti|--exceptions)
+            [[ $language == c++ ]] || fail "$arg requires freestanding C++"
+            [[ " ${cxxflags[*]} " != *" $arg "* ]] || fail "duplicate $arg"
             cxxflags+=("$arg") ;;
         --*|-h|@*) fail "unsupported argument: $arg" ;;
         -) sources+=("${#inputs[@]}"); inputs+=("$arg") ;;
@@ -101,7 +101,11 @@ if (( ${#sources[@]} )); then
             *) compiler=c++ ;;
         esac
         selection=()
-        if [[ $compiler == c++ ]]; then selection=("${profile[@]}" "${cxxflags[@]}"); fi
+        if [[ $compiler == c++ ]]; then
+            selection=("${profile[@]}" "${cxxflags[@]}")
+        elif [[ " ${cxxflags[*]} " == *" --exceptions "* && " ${flags[*]} " != *" --unwind-tables "* ]]; then
+            selection=(--unwind-tables)
+        fi
         "$kit" "$compiler" "${selection[@]}" -c "${flags[@]}" "${inputs[index]}" -o "$stage/$index.o"
         inputs[index]=$stage/$index.o
     done

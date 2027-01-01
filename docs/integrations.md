@@ -844,6 +844,35 @@ cast ends the task with `C++ bad_cast`, and applying `typeid` to a null
 polymorphic dereference ends it with `C++ bad_typeid`. Both return 70.
 See [ADR 0072](adr/0072-cxx-rtti.md) for identity and linking rules.
 
+### Catch C++ exceptions
+
+Use [NIL with DWARF exceptions](https://github.com/exec-software/exec-nilf/pull/153)
+and the expanded [floating-point loader](#use-floating-point-arithmetic).
+The [example](../code/tests/exceptions/main.cpp) catches a derived object
+through its second base and rethrows it across an archive boundary.
+
+```sh
+mkdir -p build
+./dimension c++ --make --expanded --x87-sse2 --exceptions -Os \
+  code/tests/exceptions/main.cpp code/tests/exceptions/library.cpp \
+  code/tests/exceptions/bridge.c -o build/exceptions.elf
+make cc-exceptions
+```
+
+Use `--exceptions --x87-sse2` for each C++ unit. This includes RTTI.
+When compiling a C bridge separately, pass `--unwind-tables --x87-sse2`
+to `./dimension cc`. The mixed-source Make command above supplies unwind
+tables to the C source automatically. For CMake, configure with
+`-DANOMALOUS_EXCEPTIONS=ON -DANOMALOUS_X87_SSE2=ON` and give the
+executable `target_link_options(program PRIVATE --expanded)`.
+
+With this profile a failed reference cast throws `std::bad_cast` and
+a null polymorphic type query throws `std::bad_typeid`. Ordinary allocation
+failure throws `std::bad_alloc`. The nothrow forms still return null.
+A throw that escapes the program or a `noexcept` function terminates the
+task. See [ADR 0073](adr/0073-cxx-exceptions.md) for propagation boundaries,
+the emergency allocation reserve and verification steps.
+
 ### Check the CPython built-in table
 
 Use x86-64 Linux with CPython 3 and the matching development headers and

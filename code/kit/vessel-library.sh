@@ -22,15 +22,23 @@ cpu=()
 if [[ ${1:-} == --x87-sse2 ]]; then cpu=(--x87-sse2); shift; fi
 rtti=()
 if [[ ${1:-} == --rtti ]]; then rtti=(--rtti); shift; fi
+exceptions=()
+callbacks=()
+if [[ ${1:-} == --exceptions ]]; then
+    exceptions=(--exceptions --x87-sse2)
+    callbacks=(--unwind-tables --x87-sse2)
+    shift
+fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
 "$root/dimension" cc "${cpu[@]}" -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
-"$root/dimension" c++ -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
-"$root/dimension" c++ -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
+"$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
+"$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
+# A comparator can throw through the C sorting and searching routines.
+"$root/dimension" cc "${callbacks[@]}" -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
 "$root/dimension" cc -ffunction-sections "${startup[@]}" -c "$sources/file.c" -o "$work/file.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" "${startup[@]}" -c "$sources/input.c" -o "$work/input.o"
 "$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" -c "$sources/startup.c" -o "$work/startup.o"
@@ -54,13 +62,19 @@ if (( ${#cpu[@]} )); then
     done
 fi
 if (( ${#rtti[@]} )); then
+    if (( ${#exceptions[@]} )); then
+        "$root/code/kit/vessel-unwind.sh" "$work"
+        library+=("$work"/{UnwindRegistersSave,UnwindRegistersRestore,libunwind,UnwindLevel1}.o
+                  "$work"/{cxa_exception,cxa_exception_storage,cxa_personality,stdlib_exception,exceptions}.o)
+        rtti=("${exceptions[@]}")
+    fi
     # Keep the ABI implementation independent of the application's GNU
     # header selection. Only referenced sections enter the guest.
     abi=$root/code/kit/llvm/libcxxabi
     for source in "$abi"/src/{private_typeinfo,stdlib_typeinfo}.cpp "$sources/rtti.cpp"; do
         name=${source##*/}
         object=$work/${name%.cpp}.o
-        env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ --rtti \
+        env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ "${rtti[@]}" \
             "-ffile-prefix-map=$abi=/llvm/libcxxabi" -I "$abi/include" -DNDEBUG -Os -ffunction-sections -fdata-sections -c "$source" -o "$object"
         library+=("$object")
     done
@@ -84,7 +98,8 @@ while IFS= read -r symbol; do roots+=("--undefined=$symbol"); done < "$work/root
 nm --format=posix -g --defined-only -- "$work/alloc.o" "$work/new.o" |
     awk '$2 == "T" { print $1 }' | sort -u > "$work/heap-exports"
 comm -12 "$work/roots" "$work/heap-exports" > "$work/heap-roots"
-if [[ -s $work/heap-roots ]]; then
+# Exception objects can use the arena even without a direct call to new.
+if [[ -s $work/heap-roots ]] || (( ${#exceptions[@]} )); then
     for symbol in nyrt_heap_init nyrt_context_end; do
         roots+=("--undefined=__wrap_$symbol")
         printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
@@ -111,6 +126,9 @@ if (( ${#roots[@]} )); then
     fi
     if (( ${#rtti[@]} )); then
         objcopy --strip-symbol=__dimension_rtti "$work/selected.o"
+    fi
+    if (( ${#exceptions[@]} )); then
+        objcopy --strip-symbol=__dimension_exceptions "$work/selected.o"
     fi
     ar rcs "$work/libvessel.a" "$work/selected.o"
 else
