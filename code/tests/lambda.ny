@@ -14,6 +14,9 @@ import lambda.lattice.operation
 import lambda.host.manifest
 import lambda.host.catalogue
 import anomalous.bridges.lambda
+import anomalous.bridges.placement
+import anomalous.desk
+import anomalous.reactor
 
 fn require(ok: bool, reason: text)
     if not ok then panic(reason) end if
@@ -65,6 +68,55 @@ fn check_consumers(monitor: text, next_app: text)
     println("Lambda verified Monitor and Antimatter Next packages, permissions and layouts")
 end fn
 
+fn drop_target(layout: lambda_layout) -> reactor_target
+    let tab = desk_tab { id: "active", title: "Notes", package_id: "", application: "",
+        view_id: "", action_id: "", action_title: "", personal: true }
+    let strip = add_desk(empty_strip(), tab).unwrap()
+    let desk = inspect_desk(strip, layout.page.revision as i64, 0, [], [], []).unwrap()
+    return reactor_target { desk: desk, cell_id: "root", free_cards: 2, free_profiles: 0, unavailable: [] }
+end fn
+
+fn check_package_drop(source: text)
+    let columns = lambda_view(source, "edit").unwrap()
+    let desk = drop_target(columns)
+    let shelf = open_catalogue()
+    let app = reactor_package { package_id: "example.studio", package_version: "1.0.0",
+        generation: "first", declaration: source }
+    require(register_application(shelf, app).is_ok(), "register Studio")
+    let menu = open_palette(shelf, desk)
+    let placed = place_lambda_default(menu, app, desk, columns, "added").unwrap()
+    require(check(placed.page) and card_count(placed.page) == 4 and card_count(columns.page) == 2 and
+        card_type(placed, 2) == "example.studio.editor" and card_type(placed, 3) == "example.studio.preview",
+        "package drop did not append the complete ordered layout")
+    require(place_lambda_default(menu, app, desk, columns, "again").is_error(), "reused package drop")
+    let prior = open_palette(shelf, desk)
+    require(remove_application(shelf, app.package_id, app.generation), "withdraw Studio")
+    app.generation = "second"
+    let cleared = replace_first(source, "default is true", "default is false")
+    app.declaration = replace_first(cleared, "title is \"Focus\"", "title is \"Focus\"\n      default is true")
+    require(register_application(shelf, app).is_ok(), "register Focus edition")
+    require(place_lambda_default(prior, app, desk, columns, "stale").is_error(), "stale menu placed a new default")
+    let mismatched = open_palette(shelf, desk)
+    require(place_lambda_default(mismatched, app, desk, columns, "wrong").is_error() and
+        not close_palette(mismatched) and card_count(columns.page) == 2, "single-card view ignored tile arrangement")
+    let card = place_lambda(open_palette(shelf, desk), "place.example.studio.editor", app, desk, columns, "card").unwrap()
+    require(card_count(card.page) == 3, "tool lost independent placement")
+    let stack = lambda_view(source, "focus").unwrap()
+    let destination = drop_target(stack)
+    let plan = resolve_default(open_palette(shelf, destination), app, destination).unwrap()
+    require(plan.view_id == "focus" and plan.arrangement == "stack" and plan.modules.len() == 1,
+        "lost single-card view identity")
+    let result = place_lambda_default(open_palette(shelf, destination), app, destination, stack, "focus").unwrap()
+    require(check(result.page) and card_count(result.page) == 2 and card_count(stack.page) == 1 and
+        value_at(result.page.cell_arrangement, 0) == arrange_stack and card_type(result, 1) == "example.studio.editor",
+        "single-card package drop did not retain the stack")
+    let (page, names) = new_page("Notes", "root")
+    let field = lambda_layout { page: page, names: names }
+    let free = drop_target(field)
+    require(place_lambda_default(open_palette(shelf, free), app, free, field, "free").is_error() and
+        card_count(page) == 0, "package drop implicitly changed a field into a tile")
+end fn
+
 fn main() -> i32
     if arg_count() == 2 then
         check_consumers(read_text(arg(0)).unwrap(), read_text(arg(1)).unwrap())
@@ -72,6 +124,7 @@ fn main() -> i32
         if arg_count() != 0 then return 2 end if
     end if
     let source = read_text("code/examples/studio.nildata").unwrap()
+    check_package_drop(source)
     let opened = open_lambda(source)
     if opened.is_error() then panic(opened.unwrap_error()) end if
     let pack = opened.unwrap()
