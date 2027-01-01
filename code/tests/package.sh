@@ -40,6 +40,9 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0072-cxx-rtti.md code/kit/{rtti.h,cxx/exception,cxx/typeinfo,libstdcxx/typeinfo,freestanding/rtti.cpp} \
+        code/kit/llvm/SHA256SUMS code/kit/llvm/libcxxabi/{include/{cxxabi.h,__cxxabi_config.h},src/{private_typeinfo.cpp,private_typeinfo.h,stdlib_typeinfo.cpp,abort_message.h}} \
+        code/tests/cc-rtti.sh code/tests/rtti/{types.hpp,main.cpp,library.cpp} \
         docs/adr/0070-cpython-numeric-abi.md code/tests/cc-python-numeric.sh code/tests/python-table/{numeric.h,numeric.c,measure.c} \
         docs/adr/0069-nonlocal-jumps.md code/kit/freestanding/setjmp.{h,S} code/kit/{cxx,libstdcxx}/csetjmp \
         code/tests/{cc-setjmp,hag-slab}.sh code/tests/setjmp/{main.c,nested.cpp,registers.S} code/tests/hag/slab/main.c \

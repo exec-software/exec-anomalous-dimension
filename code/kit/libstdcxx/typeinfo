@@ -1,0 +1,8 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+#ifdef __GXX_RTTI
+#include "../cxx/typeinfo"
+#else
+#include_next <typeinfo>
+#endif

@@ -20,6 +20,8 @@ case ${1:-} in
 esac
 cpu=()
 if [[ ${1:-} == --x87-sse2 ]]; then cpu=(--x87-sse2); shift; fi
+rtti=()
+if [[ ${1:-} == --rtti ]]; then rtti=(--rtti); shift; fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
@@ -49,6 +51,18 @@ if (( ${#cpu[@]} )); then
     for name in math float_parse; do
         "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
         library+=("$work/$name.o")
+    done
+fi
+if (( ${#rtti[@]} )); then
+    # Keep the ABI implementation independent of the application's GNU
+    # header selection. Only referenced sections enter the guest.
+    abi=$root/code/kit/llvm/libcxxabi
+    for source in "$abi"/src/{private_typeinfo,stdlib_typeinfo}.cpp "$sources/rtti.cpp"; do
+        name=${source##*/}
+        object=$work/${name%.cpp}.o
+        env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ --rtti \
+            "-ffile-prefix-map=$abi=/llvm/libcxxabi" -I "$abi/include" -DNDEBUG -Os -ffunction-sections -fdata-sections -c "$source" -o "$object"
+        library+=("$object")
     done
 fi
 # Compute roots from unresolved application references, including C++
@@ -94,6 +108,9 @@ if (( ${#roots[@]} )); then
     # Library implementation details must not contribute additional markers.
     if (( ${#cpu[@]} )); then
         objcopy --strip-symbol=__dimension_x87_sse2 "$work/selected.o"
+    fi
+    if (( ${#rtti[@]} )); then
+        objcopy --strip-symbol=__dimension_rtti "$work/selected.o"
     fi
     ar rcs "$work/libvessel.a" "$work/selected.o"
 else

@@ -820,6 +820,30 @@ with status 70. Guards assume one thread. The native `anomalous_main`
 entry supports local statics with trivial destruction. It has no startup
 array or destructor service. See [ADR 0063](adr/0063-cxx-lifetimes.md).
 
+### Identify C++ objects at runtime
+
+Use a [NIL driver with RTTI](https://github.com/exec-software/exec-nilf/pull/152)
+and compile every polymorphic C++ translation unit with `--rtti`. The
+[example](../code/tests/rtti/main.cpp) identifies classes defined in
+another file and navigates private, repeated and virtual bases.
+
+```sh
+mkdir -p build
+./dimension c++ --make --rtti --expanded -Os code/tests/rtti/main.cpp \
+  code/tests/rtti/library.cpp -o build/types.elf
+make cc-rtti
+```
+
+For CMake set `-DANOMALOUS_RTTI=ON` with the Dimension toolchain. C sources
+keep their usual options. The linker selects the [LLVM runtime](../notice.md#third-party-work)
+from object markers, including members pulled from static archives.
+Both the bundled and GNU header profiles provide `<typeinfo>`.
+
+A failed pointer cast returns null. In this profile a failed reference
+cast ends the task with `C++ bad_cast`, and applying `typeid` to a null
+polymorphic dereference ends it with `C++ bad_typeid`. Both return 70.
+See [ADR 0072](adr/0072-cxx-rtti.md) for identity and linking rules.
+
 ### Check the CPython built-in table
 
 Use x86-64 Linux with CPython 3 and the matching development headers and

@@ -1,0 +1,18 @@
+// Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#ifndef ANOMALOUS_FREESTANDING_EXCEPTION
+#define ANOMALOUS_FREESTANDING_EXCEPTION
+
+namespace std {
+    class exception {
+    public:
+        exception() noexcept = default;
+        exception(const exception &) noexcept = default;
+        exception &operator=(const exception &) noexcept = default;
+        virtual ~exception() noexcept;
+        virtual const char *what() const noexcept;
+    };
+
+    [[noreturn]] void terminate() noexcept;
+}
+#endif

@@ -104,6 +104,11 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-rtti` compares C++ runtime type checks with Linux and runs two
+  failure cases on the expanded console. It needs NIL with `--rtti`, CMake
+  and Ninja. Set `ANOMALOUS_TEST_GXX=1` to compare GNU and bundled headers
+  or `ANOMALOUS_TEST_RTTI=1` to include it in `make cc-ports`.
+  See [ADR 0072](docs/adr/0072-cxx-rtti.md).
 - `make cc-python-table` needs a matching CPython development installation.
   It compares the built-in module table and, with CPython 3.12, object
   layout and inline reference operations with Linux. To include

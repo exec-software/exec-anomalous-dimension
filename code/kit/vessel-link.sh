@@ -146,6 +146,12 @@ fi
 # The launcher checks every matching symbol, including local definitions.
 # Inspect only selected members, before adding the kit's own marker.
 nm -P -- "${objects[@]}" > "$work/user.nm"
+rtti=()
+if grep -q '^__dimension_rtti ' "$work/user.nm"; then
+    awk '$1 == "__dimension_rtti" && ($2 != "a" || $3 != "1" || NF != 3) { exit 1 }' "$work/user.nm" ||
+        fail 'invalid C++ RTTI object marker'
+    rtti=(--rtti)
+fi
 version=1
 cpu=()
 if grep -q '^__dimension_x87_sse2 ' "$work/user.nm"; then
@@ -191,7 +197,7 @@ if (( ${#entry[@]} )); then
     NIL_SDK="$sdk" "$root/dimension" "$language" "${entry[@]}" -c "$root/code/kit/main.c" -o "$work/main.o"
     objects+=("$work/main.o")
 fi
-NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
+NIL_SDK="$sdk" "$root/code/kit/vessel-library.sh" "${layout[@]}" "${startup[@]}" "${lifetimes[@]}" "${cpu[@]}" "${rtti[@]}" "$work" "$work/entry.o" "$work/ny.o" "${objects[@]}"
 # Inspect selected archive members only. Preserve the original one-pass
 # link for programs without initialized state, including their exact ELF.
 flags=(--build-id=none --fatal-warnings --no-undefined --orphan-handling=error "@$work/heap.ldflags"
@@ -226,6 +232,9 @@ fi
 nm -P -g --defined-only "$work/vessel.elf" > "$work/linked.nm"
 if [[ $binding == "$work/constructors.ld" ]]; then
     python3 -B "$root/code/kit/vessel_data.py" --check-init-array "$work"
+fi
+if (( ${#rtti[@]} )); then
+    python3 -B "$root/code/kit/vessel_data.py" --check-rtti "$work/vessel.elf"
 fi
 for marker in large expanded; do
     if [[ $profile == "$marker" ]]; then
