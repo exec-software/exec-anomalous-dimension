@@ -65,7 +65,7 @@ if (( ${#rtti[@]} )); then
     if (( ${#exceptions[@]} )); then
         "$root/code/kit/vessel-unwind.sh" "$work"
         library+=("$work"/{UnwindRegistersSave,UnwindRegistersRestore,libunwind,UnwindLevel1}.o
-                  "$work"/{cxa_exception,cxa_exception_storage,cxa_personality,stdlib_exception,exceptions}.o)
+                  "$work"/{cxa_exception,cxa_exception_storage,cxa_personality,stdlib_exception,exceptions,stdexcept}.o)
         rtti=("${exceptions[@]}")
     fi
     # Keep the ABI implementation independent of the application's GNU

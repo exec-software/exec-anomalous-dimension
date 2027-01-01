@@ -104,6 +104,10 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-checked` compares a GNU container caller and a bundled-header
+  archive with Linux on the expanded x87/SSE2 console. It needs NIL with
+  exception support and matching GNU 13 or 14 headers. See
+  [ADR 0074](docs/adr/0074-checked-errors.md).
 - `make cc-exceptions-link` checks Make and CMake with and without unwind
   support, including invalid links and preservation of earlier executables.
   `make cc-exceptions` adds a C bridge, static archive, catches, rethrows,

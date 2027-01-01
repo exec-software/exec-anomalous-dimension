@@ -45,6 +45,9 @@ tar -xzf "$archive" -C "$stage"
                 if [[ $driver_help == *--exceptions* ]]; then
                     ./code/tests/cc-exceptions-link.sh
                     ./code/tests/cc-exceptions.sh --link-only
+                    if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                        ./code/tests/cc-checked.sh --link-only
+                    fi
                 fi
                 if [[ $driver_help == *--rtti* ]]; then
                     ./code/tests/cc-rtti.sh --link-only

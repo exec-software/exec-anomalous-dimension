@@ -213,6 +213,8 @@ records in the guest.
 information and dynamic casts across archives.
 [ADR 0073](docs/adr/0073-cxx-exceptions.md) uses LLVM libunwind and
 libc++abi to unwind through C and C++ frames and run destructors.
+[ADR 0074](docs/adr/0074-checked-errors.md) keeps checked container
+errors catchable across GNU and bundled header profiles.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 

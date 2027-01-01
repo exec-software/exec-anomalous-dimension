@@ -96,13 +96,17 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-checked
+cc-checked:
+	./code/tests/cc-checked.sh
+
 .PHONY: cc-exceptions cc-exceptions-link
 cc-exceptions-link:
 	./code/tests/cc-exceptions-link.sh
 cc-exceptions: cc-exceptions-link
 	./code/tests/cc-exceptions.sh
 ifeq ($(ANOMALOUS_TEST_EXCEPTIONS),1)
-cc-ports: cc-exceptions
+cc-ports: cc-exceptions cc-checked
 endif
 
 .PHONY: cc-rtti
