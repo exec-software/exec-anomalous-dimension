@@ -6,8 +6,26 @@
 #include <errno.h>
 #include <stdio.h>
 
-/* A non-null data pointer denotes a readable snapshot, even at length
- * zero. Only the two console streams have nonzero descriptors. */
+#ifdef ANOMALOUS_WRITABLE
+enum { temporary_capacity = 65536, output_capacity = 4096 };
+struct storage {
+    unsigned char *bytes;
+    size_t length;
+    size_t capacity;
+};
+struct named_output {
+    const char *name;
+    bool exists;
+    struct storage storage;
+};
+extern struct named_output __dimension_output;
+int __dimension_grant(const char *name, const unsigned char *data, size_t size);
+int __dimension_writeback(int status);
+int __dimension_store(FILE *stream, const void *data, size_t size);
+#endif
+
+/* Open files have a non-null data pointer even at length zero.
+ * Only the two console streams have nonzero descriptors. */
 struct anomalous_file {
     const unsigned char *data;
     size_t length;
@@ -16,6 +34,12 @@ struct anomalous_file {
     bool error;
     bool closed;
     unsigned char descriptor;
+#ifdef ANOMALOUS_WRITABLE
+    struct storage *storage;
+    bool write_only;
+    bool writable;
+    bool append;
+#endif
 };
 
 /* The caller must supply a terminator at text[count]. */

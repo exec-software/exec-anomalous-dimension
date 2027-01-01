@@ -2,6 +2,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdlib.h>
+#ifdef ANOMALOUS_WRITABLE
+#include "file_internal.h"
+#endif
 
 extern int __real_anomalous_main(void);
 [[noreturn]] extern void nyrt_fail(const char *message);
@@ -117,7 +120,11 @@ int __wrap_anomalous_main(void) {
         return result;
     int status = __real_anomalous_main();
     run_normal();
+#ifdef ANOMALOUS_WRITABLE
+    return __dimension_writeback(status);
+#else
     return status;
+#endif
 }
 
 void _Exit(int status) {
@@ -127,6 +134,9 @@ void _Exit(int status) {
 
 void exit(int status) {
     run_normal();
+#ifdef ANOMALOUS_WRITABLE
+    status = __dimension_writeback(status);
+#endif
     _Exit(status);
 }
 

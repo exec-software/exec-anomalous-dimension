@@ -13,6 +13,8 @@ case ${1:-} in
 esac
 startup=()
 if [[ ${1:-} == --startup ]]; then startup=(-DANOMALOUS_STARTUP=1); shift; fi
+writable=()
+if [[ ${1:-} == --writable ]]; then writable=(-DANOMALOUS_WRITABLE=1 -fdata-sections); shift; fi
 lifetimes=()
 case ${1:-} in
     --static-lifetimes) lifetimes=(-DANOMALOUS_LIFETIMES=1 -DANOMALOUS_STATIC_GUARDS=1); shift ;;
@@ -32,7 +34,7 @@ fi
 work=$1; shift
 sources=$root/code/kit/freestanding
 "$root/dimension" cc -ffunction-sections -c "$sources/string.c" -o "$work/string.o"
-"$root/dimension" cc "${cpu[@]}" -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
+"$root/dimension" cc "${cpu[@]}" -ffunction-sections "${writable[@]}" -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
 env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ \
@@ -40,12 +42,12 @@ env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ \
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 # A comparator can throw through the C sorting and searching routines.
 "$root/dimension" cc "${callbacks[@]}" -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
-"$root/dimension" cc -ffunction-sections "${startup[@]}" -c "$sources/file.c" -o "$work/file.o"
+"$root/dimension" cc -ffunction-sections "${startup[@]}" "${writable[@]}" -c "$sources/file.c" -o "$work/file.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" "${startup[@]}" -c "$sources/input.c" -o "$work/input.o"
-"$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" -c "$sources/startup.c" -o "$work/startup.o"
+"$root/dimension" cc -Os -ffunction-sections -fdata-sections "${startup[@]}" "${writable[@]}" -c "$sources/startup.c" -o "$work/startup.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/ctype.c" -o "$work/ctype.o"
-"$root/dimension" cc -ffunction-sections -c "$sources/write.c" -o "$work/write.o"
-"$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" -c "$sources/exit.c" -o "$work/exit.o"
+"$root/dimension" cc -ffunction-sections "${writable[@]}" -c "$sources/write.c" -o "$work/write.o"
+"$root/dimension" cc -ffunction-sections -fdata-sections "${lifetimes[@]}" "${writable[@]}" -c "$sources/exit.c" -o "$work/exit.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/assert.c" -o "$work/assert.o"
 for name in calendar strftime; do
     "$root/dimension" cc -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
@@ -56,6 +58,10 @@ library=("$work/string.o" "$work/stdio.o" "$work/alloc.o" "$work/new.o" "$work/t
          "$work/integer.o" "$work/sort.o" "$work/file.o" "$work/input.o" "$work/ctype.o" "$work/write.o"
          "$work/exit.o" "$work/assert.o" "$work/startup.o"
          "$work/calendar.o" "$work/strftime.o" "$work/time.o" "$work/setjmp.o")
+if (( ${#writable[@]} )); then
+    "$root/dimension" cc -Os -ffunction-sections -fdata-sections "${writable[@]}" -c "$sources/writable.c" -o "$work/writable.o"
+    library+=("$work/writable.o")
+fi
 if (( ${#cpu[@]} )); then
     for name in math float_parse; do
         "$root/dimension" cc "${cpu[@]}" -Os -ffunction-sections -fdata-sections -c "$sources/$name.c" -o "$work/$name.o"
@@ -106,9 +112,9 @@ if [[ -s $work/heap-roots ]] || (( ${#exceptions[@]} )); then
         printf '%s\n' "--wrap=$symbol" >> "$work/heap.ldflags"
     done
 fi
-# Only an application using the kit's exit paths or handlers needs a
-# return frame around its entry. abort uses the existing Ny failure hook.
-if grep -Eq '^(__cxa_atexit|atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
+# Send a granted output only after normal exit handlers and C++ destructors.
+# The existing Ny failure hook bypasses this frame on abort.
+if (( ${#writable[@]} )) || grep -Eq '^(__cxa_atexit|atexit|at_quick_exit|exit|quick_exit|_Exit)$' "$work/roots"; then
     roots+=(--undefined=__wrap_anomalous_main)
     echo '--wrap=anomalous_main' >> "$work/heap.ldflags"
 fi

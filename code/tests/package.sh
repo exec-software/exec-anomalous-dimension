@@ -44,6 +44,8 @@ trap 'rm -rf -- "$stage"' EXIT
         docs/adr/0077-reactor-toolbox.md \
         docs/adr/0076-incomplete-type-identity.md \
         docs/adr/0075-stack-usage.md code/kit/vessel-stack.S code/tests/cc-stack-usage.sh code/tests/stack-usage/probe.cpp \
+        docs/adr/0080-writable-streams.md code/kit/freestanding/writable.c \
+        code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
         docs/adr/0079-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
         docs/adr/0074-checked-errors.md code/kit/{cxx/stdexcept,libstdcxx/stdexcept,libstdcxx/bits/functexcept.h,freestanding/stdexcept.cpp} \
         code/tests/cc-checked.sh code/tests/checked/{requests.hpp,main.cpp,library.cpp} \
