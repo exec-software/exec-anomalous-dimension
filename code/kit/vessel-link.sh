@@ -45,7 +45,7 @@ while (( $# )); do
             [[ -z $pattern && ( ${1:-} == 0xa5 || ${1:-} == 0x5a ) ]] ||
                 fail 'expected one --stack-usage 0xa5 or --stack-usage 0x5a'
             pattern=$1; shift ;;
-        --writable)
+        --writable|--writable-64k)
             (( ! ${#writable[@]} )) || fail 'duplicate --writable'
             writable=("$input") ;;
         --startup)
@@ -77,7 +77,7 @@ if (( ${#startup[@]} )); then
 fi
 if (( ${#writable[@]} )); then
     [[ ${startup[0]:-} == --startup && ${layout[0]:-} == --expanded ]] ||
-        fail '--writable requires --startup and --expanded'
+        fail "${writable[0]} requires --startup and --expanded"
 fi
 objects=()
 direct=()
@@ -213,7 +213,7 @@ fi
 if grep -Eq '^__dimension_file_slot [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved descriptor lookup'
 fi
-if grep -Eq '^__dimension_writable_v1 [^Uwv]' "$work/user.nm"; then
+if grep -Eq '^__dimension_writable_v[12] [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved writable marker'
 fi
 size -A -- "${objects[@]}" > "$work/sizes"
@@ -279,7 +279,11 @@ if (( ${#writable[@]} )); then
     if grep -Eq '^(__dimension_(grant|writeback|store|output)|__wrap_anomalous_main)$' "$work/defined"; then
         fail 'application defines a reserved writable file function'
     fi
-    flags+=(--defsym=__dimension_writable_v1=1)
+    if [[ ${writable[0]} == --writable-64k ]]; then
+        flags+=(--defsym=__dimension_writable_v2=1)
+    else
+        flags+=(--defsym=__dimension_writable_v1=1)
+    fi
 fi
 if awk '$1 ~ /^[.]l?data([.]|$)/ && $2 > 0 { found = 1 } END { exit !found }' "$work/sizes"; then
     if grep -Eq '^(__dimension_data_(begin|end|image)|__(real|wrap)___ny_entry)$' "$work/defined"; then

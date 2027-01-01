@@ -215,6 +215,14 @@ git diff --check
   See [ADR 0060](docs/adr/0060-console-startup.md).
 - `make cc-descriptors` checks [descriptor I/O](docs/integrations.md#use-file-descriptors)
   on launch snapshots and the granted output with mixed C and C++.
+- `make cc-zpipe` runs [zpipe with the Nibz zlib archive](docs/integrations.md#compress-and-recover-a-file)
+  on Linux and in five guest boots. Set `NIBZ_ROOT` and optionally
+  `ZPIPE_SOURCE`. Set `ANOMALOUS_TEST_ZPIPE=1` for `cc-ports` and
+  the offline host and link checks in `verify-package`.
+- `make cc-result` compares binary stdout and sparse descriptor updates
+  with Linux. It needs the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93).
+  Include it in `cc-ports` with `ANOMALOUS_TEST_RESULT=1`. Run
+  `code/tests/cc-result.sh --link-only` to check the app without QEMU.
 - `make cc-writable cc-stdout-file` compares binary files, temporary
   streams and redirected stdout with Linux. Run each script with
   `--link-only` for offline checks. See [ADR 0080](docs/adr/0080-writable-streams.md).

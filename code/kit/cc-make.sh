@@ -38,7 +38,7 @@ while (( $# )); do
         --stack-usage)
             (( ! ${#usage[@]} )) || fail 'duplicate --stack-usage'
             usage=("$arg" "$value") ;;
-        --writable)
+        --writable|--writable-64k)
             (( ! ${#writable[@]} )) || fail 'duplicate --writable'
             writable=("$arg") ;;
         --startup)

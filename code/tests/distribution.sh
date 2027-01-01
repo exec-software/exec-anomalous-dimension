@@ -8,6 +8,8 @@ sdk=$(cd "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}" && pwd -P)
 checkout=
 if [[ -n ${ANOMALOUS_ROOT:-} ]]; then checkout=$(realpath -e "$ANOMALOUS_ROOT"); fi
 if [[ -n ${HAG_ROOT:-} ]]; then HAG_ROOT=$(realpath -e "$HAG_ROOT"); fi
+if [[ -n ${NIBZ_ROOT:-} ]]; then NIBZ_ROOT=$(realpath -e "$NIBZ_ROOT"); fi
+if [[ -n ${ZPIPE_SOURCE:-} ]]; then ZPIPE_SOURCE=$(realpath -e "$ZPIPE_SOURCE"); fi
 if [[ -n ${A2E_ROOT:-} ]]; then A2E_ROOT=$(realpath -e "$A2E_ROOT"); fi
 if [[ -n ${NIL_COMPILER_ROOT:-} ]]; then NIL_COMPILER_ROOT=$(realpath -e "$NIL_COMPILER_ROOT"); fi
 if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then NIL_FRAMEWORK_ROOT=$(realpath -e "$NIL_FRAMEWORK_ROOT"); fi
@@ -21,7 +23,7 @@ cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
-    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 ]]
+    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 && ! -e .execute/toolchain/ny-vessel-f8aad67 ]]
     unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
@@ -43,7 +45,7 @@ tar -xzf "$archive" -C "$stage"
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
-            if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
+            if [[ -d .execute/toolchain/ny-vessel-12a7ab6 || -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
                 if [[ $driver_help == *--static-lifetimes* && $driver_help == *-gline-tables-only* ]]; then
                     ./code/tests/cc-stack-usage.sh --link-only
                 fi
@@ -66,6 +68,10 @@ tar -xzf "$archive" -C "$stage"
                 fi
                 ./code/tests/cc-descriptors.sh --link-only
                 ./code/tests/cc-writable.sh --link-only
+                ./code/tests/cc-result.sh --link-only
+                if [[ ${ANOMALOUS_TEST_ZPIPE:-} == 1 ]]; then
+                    ./code/tests/cc-zpipe.sh --link-only
+                fi
                 ./code/tests/cc-stdout-file.sh --link-only
                 ./code/tests/cc-arena-usage.sh --link-only
                 ./code/tests/cc-arena.sh --link-only

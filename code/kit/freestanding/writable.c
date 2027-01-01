@@ -50,6 +50,25 @@ int __dimension_store(FILE *stream, const void *data, size_t size) {
     return (int)size;
 }
 
+#if ANOMALOUS_WRITABLE == 2
+extern unsigned char anomalous_ny_vessel_state_start[];
+extern const unsigned char *__dimension_snapshot(size_t *length);
+
+/* The first twelve bytes of DMS1 are no longer needed after teardown.
+ * Publish a state-relative offset. The kernel rechecks the entire extent
+ * after the task stops, before wiping the region. */
+static int send_result(size_t length) {
+    size_t size;
+    unsigned char *header = (unsigned char *)__dimension_snapshot(&size);
+    uintptr_t offset = (uintptr_t)output_bytes - (uintptr_t)anomalous_ny_vessel_state_start;
+    if (!header || size < 12 || offset > UINT32_MAX || length > sizeof output_bytes)
+        return 74;
+    uint32_t fields[] = {(uint32_t)offset, (uint32_t)length};
+    memcpy(header + 4, fields, sizeof fields);
+    memcpy(header, "OUT1", 4);
+    return 0;
+}
+#else
 /* The existing console transports complete, NUL-free UTF-8 records. Each
  * 372-byte block needs 496 Base64 characters plus a five-byte prefix.
  * No guest-supplied path ever appears in an output control record. */
@@ -73,12 +92,7 @@ static int send_block(const unsigned char *p, size_t size) {
     return anomalous_rite_console_write(text) == (int64_t)used;
 }
 
-int __dimension_writeback(int status) {
-    if (status || !__dimension_output.storage.bytes)
-        return status;
-    if (!__dimension_output.exists)
-        return 74;
-    size_t length = __dimension_output.storage.length;
+static int send_result(size_t length) {
     for (size_t offset = 0; offset < length; offset += 372) {
         size_t count = length - offset;
         if (!send_block(output_bytes + offset, count > 372 ? 372 : count))
@@ -90,4 +104,13 @@ int __dimension_writeback(int status) {
         length >>= 4;
     }
     return anomalous_rite_console_write(end) == 9 ? 0 : 74;
+}
+#endif
+
+int __dimension_writeback(int status) {
+    if (status || !__dimension_output.storage.bytes)
+        return status;
+    if (!__dimension_output.exists)
+        return 74;
+    return send_result(__dimension_output.storage.length);
 }

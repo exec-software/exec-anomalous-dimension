@@ -63,7 +63,7 @@ For a project-local header choice, first run
 `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
 select the GNU profile for all C++ builds in that environment.
 From the kit root, install the
-[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/12a7ab669c9357ac46f907dbdef0cb810af482fe)
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/f8aad674c2c5302700dec29c5b915a2421f23286)
 once from an assembled checkout. Skip this step if it is already installed.
 
 ```sh
@@ -71,7 +71,9 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
 ```
 
 The installation contains only the entry assembly, linker script and
-licence. Each offline link verifies the pinned files. You can also set
+licence. Each offline link verifies the pinned files. The [current
+binding](adr/0087-offline-binding.md) takes precedence over an existing
+`12a7ab6` install. Both support all three memory layouts. You can also set
 `ANOMALOUS_ROOT` to link directly against a different trusted checkout.
 Keep the SDK location available at configure and build time.
 
@@ -666,15 +668,57 @@ to the following executable. The destination must be a regular file or
 a new name in an existing directory, separate from the inputs, disk,
 executables and transcript. Do not use symlinks.
 
-Both options can save up to 4,096 bytes. Check every write for failure.
-An oversized write fails with `ENOSPC` and leaves the file unchanged.
-A full result leaves two of the task's 15 records for other console
-writes, including any stack report. Avoid console records starting with
-`DMO1+` or `DMO1=` in the selected program. A saved transcript includes
-the encoded bytes. The host replaces the destination only after a
-verified session with all tasks exiting zero. Return from main or call
-`exit` to include normal shutdown callbacks. See
-[ADR 0080](adr/0080-writable-streams.md) for the protocol and failure cases.
+Select the result size when linking the executable. Both launch options
+support either size.
+
+| Final link with `--expanded --startup` | Maximum result | Console capacity |
+| --- | ---: | --- |
+| [`--writable`](adr/0080-writable-streams.md) | 4,096 bytes | A full result leaves two writes. Reserve the prefixes `DMO1+` and `DMO1=` for the runtime. |
+| [`--writable-64k`](adr/0086-console-result.md) | 65,536 bytes | All 15 writes remain available. Requires the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93). |
+
+For the larger result, change the link option above and rebuild the
+approved disk with the matching OS. Use the same launch commands.
+The larger buffer costs 60 KiB more task state. Input still shares
+a separate 65,536-byte limit with the startup header, arguments,
+environment and file names. A single `--input` with `--stdout-file`
+and no other options can supply 65,514 bytes.
+
+Check every write. An oversized write fails with `ENOSPC` and leaves
+the file unchanged. Return a nonzero status to discard a partial result.
+Return from main or use `exit` to include normal shutdown callbacks.
+The host replaces the destination only after a verified session with
+all tasks exiting zero. A saved transcript includes the encoded bytes.
+Run `make cc-result` to compare a sparse update and binary stdout with Linux.
+
+## Compress and recover a file
+
+Use the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93)
+and a checkout of Nibz at `88b13703cde0c6ec8789b9a5533dd33d2a2934d0`.
+The [build](../code/tests/cc-zpipe.sh) reads zlib 1.3.2 from
+`engine/thirdparty/zlib`. It also needs Mark Adler's zpipe 1.4.
+The example supplied with Ubuntu's `zlib1g-dev` is the default.
+Set `ZPIPE_SOURCE` for another path to the same file. The test
+[checks every source and header](../code/tests/zpipe/SHA256SUMS)
+before compiling anything.
+
+```sh
+export NIBZ_ROOT=/path/to/exec-nibz
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+make cc-zpipe
+```
+
+The script builds an eight-object static archive with `MAX_MEM_LEVEL=7`
+and keeps zlib's full 32 KiB history window. It links the unmodified
+filter with `--expanded --startup --writable-64k --main zpipe --arena-usage`.
+The Linux build uses the same sources and configuration. The first guest
+boot compresses 65,280 bytes. The next boot runs `zpipe -d` with that saved
+stream as input. The test compares both files byte for byte with Linux,
+then decodes a 65,536-byte result and checks that an overflow and a
+truncated stream preserve that file.
+
+With an installed Ny binding, run `code/tests/cc-zpipe.sh --link-only`
+for the archive, Linux comparisons and unresolved import check without
+booting a guest. See [ADR 0088](adr/0088-zpipe.md) for memory limits.
 
 ## Use floating-point arithmetic
 

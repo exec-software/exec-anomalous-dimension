@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 #ifdef ANOMALOUS_WRITABLE
-enum { temporary_capacity = 65536, output_capacity = 4096 };
+enum { temporary_capacity = 65536, output_capacity = ANOMALOUS_WRITABLE == 2 ? 65536 : 4096 };
 struct storage {
     unsigned char *bytes;
     size_t length;

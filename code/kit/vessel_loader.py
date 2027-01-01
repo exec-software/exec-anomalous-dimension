@@ -23,14 +23,17 @@ MAX_LEGACY_FILE = 65536
 MAX_EXPANDED_FILE = 262144
 MAX_INPUT = 65536
 MAX_OUTPUT = 4096
+MAX_RESULT = 65536
+RESULT_CHUNK = 512
 OUTPUT_CHUNK = 372
 OUTPUT_PREFIXES = (b'DMO1+', b'DMO1=')
-WRITABLE_MARKER = b'__dimension_writable_v1\0'
+WRITABLE_MARKERS = {b'__dimension_writable_v1\0': MAX_OUTPUT, b'__dimension_writable_v2\0': MAX_RESULT}
 STARTUP_MARKER = b'__dimension_startup_v1\0'
 BINDINGS = {b'anomalous_ny_vessel_large\0': 'large', b'anomalous_ny_vessel_expanded\0': 'expanded'}
 LAYOUTS = {0x600000003000: 'compact', 0x600000009000: 'large', 0x600000021000: 'expanded'}
 MAX_LINE = 2048
-MAX_LOG = 256 * 1024
+# Eight ordinary tasks plus one result with at most 128 hex records.
+MAX_LOG = 256 * 1024 + (MAX_RESULT // RESULT_CHUNK + 1) * MAX_LINE
 
 
 def digest_arg(value):
@@ -103,14 +106,14 @@ def program_layout(data):
 
 
 def program_profile(data):
-    """Read startup, writable file and CPU selections from the exact authenticated ELF snapshot."""
+    """Return startup, floating-point and output capacity from the exact ELF snapshot."""
     # Dimension's OS inspector fixes .symtab, .strtab and .shstrtab at
     # indices 5, 6 and 7. An ELF without a table cannot opt in.
     require(len(data) >= 64, 'missing ELF header')
     offset, = struct.unpack_from('<Q', data, 40)
     width, count, names = struct.unpack_from('<HHH', data, 58)
     if offset == count == names == 0:
-        return False, False, False
+        return False, False, 0
     require(data.startswith(b'\x7fELF\x02\x01\x01') and
             struct.unpack_from('<HH', data, 16) == (2, 62) and
             (width, count, names) == (64, 8, 7) and 64 <= offset <= len(data) - 8 * 64,
@@ -132,7 +135,8 @@ def program_profile(data):
             link == 6 and stride == 24 and len(symbols) % stride == 0 and
             symbols.startswith(bytes(24)) and strings.startswith(b'\0') and strings.endswith(b'\0'),
             'invalid ELF static symbol table')
-    found = writable = False
+    found = False
+    writable = 0
     binding = None
     for name, info, visibility, index, value, size in struct.iter_unpack('<IBBHQQ', symbols):
         require(name < len(strings), 'invalid ELF symbol name')
@@ -141,10 +145,11 @@ def program_profile(data):
             require(not found and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
                     'invalid ELF startup marker')
             found = True
-        if strings.startswith(WRITABLE_MARKER, name):
-            require(not writable and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
-                    'invalid ELF writable marker')
-            writable = True
+        for marker, capacity in WRITABLE_MARKERS.items():
+            if strings.startswith(marker, name):
+                require(not writable and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
+                        'invalid ELF writable marker')
+                writable = capacity
         for marker, layout in BINDINGS.items():
             if strings.startswith(marker, name):
                 require(binding is None and program_layout(data) == layout and
@@ -171,13 +176,17 @@ def uses_fp(programs):
 
 
 class LaunchOutput:
-    """Capture individual verified writes from one program occurrence."""
+    """Hold one candidate result privately until the full session succeeds."""
 
     def __init__(self, index, name, path):
         self.index = index
         self.name = name
         self.path = path
+        self.reset()
+
+    def reset(self):
         self.writes = []
+        self.result = None
 
     def check_destination(self, sources):
         destination(self.path, sources)
@@ -189,7 +198,26 @@ class LaunchOutput:
         self.writes = [bytes.fromhex(row['hex']) for row in rows]
         return b''.join(w for w in self.writes if not w.startswith(OUTPUT_PREFIXES))
 
+    def receive_result(self, row, read, recipient):
+        """Read a single canonical ELF3 result, leaving the exit receipt for verify_task."""
+        data = bytearray()
+        while row.get('event') == 'kernel.console_loader.output':
+            text = row.get('hex')
+            require(isinstance(text, str) and 0 < len(text) <= 2 * RESULT_CHUNK and
+                    len(text) % 2 == 0 and re.fullmatch('[0-9a-f]+', text), 'invalid result hex')
+            require(len(data) < MAX_RESULT and len(data) % RESULT_CHUNK == 0,
+                    'unexpected result chunk')
+            check(row, 'kernel.console_loader.output', index=self.index, offset=len(data), hex=text)
+            data.extend(bytes.fromhex(text))
+            row = read()
+        check(row, 'kernel.console_loader.output_ready', index=self.index, recipient=recipient.hex(),
+              bytes=len(data), sha256=sha256(data).hexdigest())
+        self.result = bytes(data)
+        return read()
+
     def decode(self):
+        if self.result is not None:
+            return self.result
         positions = [i for i, w in enumerate(self.writes) if w.startswith(OUTPUT_PREFIXES)]
         require(positions, 'missing file output')
         first, last = positions[0], positions[-1]
@@ -251,7 +279,7 @@ class LaunchInputs:
 
     def encode(self, program):
         startup, _, writable = program_profile(program)
-        require(self.output is None or writable, 'file output requires a program linked with --writable')
+        require(self.output is None or writable, 'file output requires a program linked with --writable or --writable-64k')
         if not (self.arguments or self.environment or self.files or self.output):
             return None
         if not startup:
@@ -272,7 +300,7 @@ class LaunchInputs:
             remaining = MAX_INPUT - len(data) - len(name) - 5
             require(remaining >= 0, 'startup data exceeds 65536 bytes')
             if self.output and name == self.output.name:
-                remaining = min(remaining, MAX_OUTPUT)
+                remaining = min(remaining, writable)
             contents = snapshot(path, 0, 'input file', remaining)
             data.extend(name + b'\0' + struct.pack('<I', len(contents)) + contents)
         if flags == 1:
@@ -283,6 +311,8 @@ class LaunchInputs:
 
 def exchange(read, send, programs, inputs=None, *, capture=None):
     """Send only on request, after checking the preceding boot or task."""
+    if capture is not None:
+        capture.reset()
     require(1 <= len(programs) <= MAX_PROGRAMS, 'expected 1..8 programs')
     if inputs is None:
         inputs = [None] * len(programs)
@@ -312,13 +342,19 @@ def exchange(read, send, programs, inputs=None, *, capture=None):
         check(read(), 'kernel.console_loader.request', index=index)
         blob = inputs[index - 1]
         recipient = sha256(data).digest()
+        selected = capture is not None and index == capture.index
+        direct = selected and program_profile(data)[2] == MAX_RESULT
         prefix = b'ELF1' if blob is None else b'ELF2'
+        if direct:
+            require(blob is not None and len(blob) >= 12, 'result requires a startup snapshot')
+            prefix = b'ELF3'
         send(prefix + struct.pack('<I', len(data)) + data + b'END1')
         if blob is not None:
             # A trusted guest must confirm this particular approved ELF
             # before it receives even the first byte of the selected file.
             check(read(), 'kernel.console_loader.input_requested', index=index,
-                  max_bytes=MAX_INPUT, recipient=recipient.hex())
+                  max_bytes=MAX_INPUT, recipient=recipient.hex(),
+                  **({'max_output_bytes': MAX_RESULT} if direct else {}))
             digest = sha256(blob).digest()
             send(b'INP1' + struct.pack('<II', len(blob), index) + recipient + digest + blob + b'END1')
         check(read(), 'kernel.console_loader.accepted', index=index, input_bytes=len(data),
@@ -330,14 +366,18 @@ def exchange(read, send, programs, inputs=None, *, capture=None):
         task = [read(), read()]
         for _ in range(MAX_WRITES + 1):
             row = read()
-            task.append(row)
             if row.get('event') != 'kernel.console_vessel.write':
                 break
+            task.append(row)
         else:
             raise ValueError('too many console writes')
-        task.append(read())
+        if direct and row.get('event') in ('kernel.console_loader.output', 'kernel.console_loader.output_ready'):
+            row = capture.receive_result(row, read, recipient)
+        task.extend((row, read()))
         text, code = verify_task(task, rx_size, initial, layout=layouts[index - 1])
-        if capture and index == capture.index:
+        if direct:
+            require((capture.result is not None) == (code == 0), 'result does not match task status')
+        elif selected:
             text = capture.collect(task[2:-2])
         output.extend(text)
         status = status or code
@@ -414,6 +454,8 @@ def session(stage, programs, inputs=None, *, capture=None):
     # A full expanded batch can move 2.5 MiB over an emulated COM1.
     # Charge only locally selected bytes, once. No receipt resets the clock.
     payload = sum(map(len, programs)) + sum(len(blob) for blob in inputs or () if blob)
+    if capture and program_profile(programs[capture.index - 1])[2] == MAX_RESULT:
+        payload += (MAX_RESULT // RESULT_CHUNK + 1) * MAX_LINE
     timeout = max(75, 30 + (payload + 8191) // 8192)
     return run_serial(stage, interact, 33, timeout=timeout, fp=uses_fp(programs))
 
