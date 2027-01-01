@@ -31,6 +31,12 @@ done
 for name in port_declare endpoint_send endpoint_receive; do
     [[ $(./dimension reach anomalous.rite "$name") == proven ]]
 done
+[[ $(./dimension reach anomalous.tutor request_tutor) == proven ]]
+./dimension json anomalous.tutor | jq -e '
+    (.languages | sort) == ["matrix","ny"] and
+    (.reach.proven | sort) == ["cancel_tutor", "complete_tutor_step", "present_tutor_step",
+        "request_tutor", "retire_tutor_library", "seal_tutor_library", "tutor_catalog", "tutor_prompt"]
+' >/dev/null
 [[ $(./dimension reach anomalous.rite input_read) == specified ]]
 # C-only declarations have a separate reach record. Its names do not
 # become operations on the native vessel host.
@@ -172,6 +178,9 @@ expect_error unknown ./dimension reach anomalous.network firewall_write
 expect_error 'requires the hosted' ./dimension build code/examples/hello.matrix "$work/network.o" anomalous.network
 [[ ! -e $work/network.o ]]
 expect_error 'requires the hosted' ./dimension build code/examples/reflect.ny "$work/rejected.o" --reflect
+expect_error unknown ./dimension reach anomalous.tutor execute_action
+expect_error 'requires the hosted' ./dimension build code/examples/tutor.matrix "$work/tutor.o" anomalous.tutor
+[[ ! -e $work/tutor.o ]]
 expect_error 'invalid dimension name' ./dimension show anomalous.../oops
 expect_error 'unknown dimension' ./dimension show anomalous.absent
 

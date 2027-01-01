@@ -1,0 +1,43 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.tutor
+
+read everything from nil.std.core
+read everything from anomalous.tutor
+
+!!! A host fixture. A suggestion contains only the guide ID and version.
+!!! The control and activation below stand in for separate trusted UI callbacks.
+main returns number begin paragraph
+    value lesson is build tutor-step with id being "open", version being 1,
+        action-id being "library.open", instruction being "Choose Open in the library."
+    value tutorial is build tutor-guide with id being "first.book", version being 2,
+        title being "Open your first book", steps being [lesson]
+    value login is build tutor-session with principal-id being "ada", session-id being "login-1", generation being 12
+    value result is seal-tutor-library with login, ["library.open"], [tutorial]
+    when result.status does not equal "sealed" then give 1 end when
+    value host is result.library
+    value cards is tutor-catalog with host
+    when (the length of cards) does not equal 1 then give 2 end when
+    value suggestion is request-tutor with host, login, "first.book", 2
+    when suggestion.is-error with nothing then give 3 end when
+    value waiting is suggestion.unwrap with nothing
+    value button is build tutor-control with principal-id being "ada",
+        session-id being "login-1", action-id being "library.open",
+        instance-id being "open-7", instance-generation being 2, revision being 0, visible being true, enabled being true
+    value prompt is present-tutor-step with host, waiting.ticket, button
+    when prompt.is-error with nothing then give 4 end when
+    value shown is prompt.unwrap with nothing
+    say shown.instruction
+    value observed is build tutor-activation with ticket being shown.ticket,
+        principal-id being "ada", session-id being "login-1", origin being "person",
+        action-id being "library.open", instance-id being "open-7", instance-generation being 2, revision being 0
+    value finished is complete-tutor-step with host, button, observed
+    when finished.is-error with nothing then give 5 end when
+    value progress is finished.unwrap with nothing
+    when progress.phase does not equal "complete" then give 6 end when
+    value replay is complete-tutor-step with host, button, observed
+    when replay.is-ok with nothing then give 7 end when
+    say "The person completed the guide once."
+    give 0
+end paragraph

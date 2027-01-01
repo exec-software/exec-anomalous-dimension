@@ -1,0 +1,35 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.tutor"
+  title is "Discover guides and match each step to a current user action"
+  version is "v1-rc.1"
+  opens is an array
+    item is "tutor"
+  end array
+  reach is an object
+    comment is "Hosted Ny and Matrix consumers exercise a sealed guide library and one active guide per live session. Each presentation has a fresh ticket."
+    proven is an array
+      item is "seal_tutor_library"
+      item is "tutor_catalog"
+      item is "request_tutor"
+      item is "tutor_prompt"
+      item is "present_tutor_step"
+      item is "complete_tutor_step"
+      item is "cancel_tutor"
+      item is "retire_tutor_library"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "A trusted host supplies identity, nonreused generations, registered actions, current controls and genuine person-origin events."
+      item is "Tutor provides no action execution, input injection, drawing, live event transport or permission grants."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

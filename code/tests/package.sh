@@ -98,6 +98,7 @@ trap 'rm -rf -- "$stage"' EXIT
         code/anomalous.html/{readme.md,dimension.nildata,open.ny,sources.sh} \
         code/anomalous.html/examples/{local.matrix,status.nyhtml} \
         code/anomalous.html/tests/{browser.ny,browser.sh,consumer.ny,consumer.matrix,consumer.sh,contract.sh,loopback.py} \
+        docs/adr/0096-hosted-tutor-guides.md code/anomalous.tutor/tests/{contract.sh,tutor.ny} code/examples/tutor.{ny,matrix} \
         code/tests/hivemind.sh code/tests/hivemind/{main.ny,author.py,review.hvb} \
         code/interop/darwin/{open.h,reach.nildata,dynamic-reach.nildata,startup-reach.nildata,discovery-reach.nildata,main-reach.nildata,writes-reach.nildata,readme.md} code/tests/darwin.{c,sh} code/tests/darwin_{discovery,main,writes}.c \
         docs/adr/0071-darwin-process-guest.md code/interop/darwin/process-reach.nildata \
