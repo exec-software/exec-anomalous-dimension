@@ -392,6 +392,8 @@ For [C++ exception handling](docs/integrations.md#catch-c-exceptions)
 use `--exceptions --x87-sse2` and link with `--expanded`.
 With GNU 13 or 14 headers, the [inventory example](docs/integrations.md#recover-from-container-errors)
 catches invalid indexes and continues processing the batch.
+[Measure stack writes](docs/integrations.md#measure-stack-writes) during
+initialization, execution and shutdown with the linker’s `--stack-usage` option.
 Hosted I/O and the full C and C++ standard libraries remain outside this profile. See
 [ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation

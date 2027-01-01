@@ -96,6 +96,12 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-stack-usage cc-checked-usage
+cc-stack-usage:
+	./code/tests/cc-stack-usage.sh
+cc-checked-usage:
+	./code/tests/cc-checked.sh --stack-usage
+
 .PHONY: cc-checked
 cc-checked:
 	./code/tests/cc-checked.sh

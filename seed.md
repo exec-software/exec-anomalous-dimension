@@ -213,6 +213,8 @@ information and dynamic casts across archives.
 libc++abi to unwind through C and C++ frames and run destructors.
 [ADR 0074](docs/adr/0074-checked-errors.md) keeps checked container
 errors catchable across GNU and bundled header profiles.
+[ADR 0075](docs/adr/0075-stack-usage.md) reports observed stack write
+depth from the Ny entry through normal shutdown on all three layouts.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 

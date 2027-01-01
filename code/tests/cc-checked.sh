@@ -4,8 +4,8 @@
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/../.."
-if (( $# > 1 )) || [[ $# == 1 && $1 != --link-only ]]; then
-    echo 'Usage: cc-checked.sh [--link-only]' >&2
+if (( $# > 1 )) || [[ $# == 1 && $1 != --link-only && $1 != --stack-usage ]]; then
+    echo 'Usage: cc-checked.sh [--link-only|--stack-usage]' >&2
     exit 2
 fi
 mkdir -p build
@@ -39,17 +39,44 @@ grep -Fq '/code/kit/cxx/stdexcept:' "$stage/lib.d"
 nm -u "$stage/library.o" > "$stage/imports"
 grep -q ' U __cxa_rethrow$' "$stage/imports"
 ar rcs "$stage/librequests.a" "$stage/library.o"
-app=$stage/inventory.elf
-./dimension vessel-link --expanded --main-void -o "$app" "$stage/app.o" "$stage/librequests.a"
-nm -u "$app" > "$stage/imports"
-test ! -s "$stage/imports"
+catalog=()
+launch=()
+patterns=(plain)
+if [[ ${1:-} == --stack-usage ]]; then patterns=(0xa5 0x5a); fi
+for pattern in "${patterns[@]}"; do
+    flags=()
+    if [[ $pattern != plain ]]; then flags=(--stack-usage "$pattern"); fi
+    app=$stage/inventory-$pattern.elf
+    ./dimension vessel-link --expanded --main-void "${flags[@]}" -o "$app" "$stage/app.o" "$stage/librequests.a"
+    nm -u "$app" > "$stage/imports"
+    test ! -s "$stage/imports"
+    catalog+=(--sha256 "$(sha256sum < "$app" | cut -c1-64)" "$app")
+    launch+=(--input "$stage/input" "$app")
+done
 echo 'GNU containers linked with the bundled exception headers across a static archive.'
 if [[ ${1:-} == --link-only ]]; then exit 0; fi
 
 : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to an expanded console loader checkout}"
 disk=$stage/inventory.img
-pin=$(./dimension vessel-loader -o "$disk" --sha256 "$(sha256sum < "$app" | cut -c1-64)" "$app")
+pin=$(./dimension vessel-loader -o "$disk" "${catalog[@]}")
 unset ANOMALOUS_ROOT NILCC NIL_SDK
-./dimension vessel-launch --sha256 "$pin" "$disk" --input "$stage/input" "$app" > "$stage/actual"
-cmp "$stage/expected" "$stage/actual"
+./dimension vessel-launch --sha256 "$pin" "$disk" "${launch[@]}" > "$stage/actual"
+if [[ ${1:-} == --stack-usage ]]; then
+    python3 -B - "$stage" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+stage = Path(sys.argv[1])
+expected = re.escape((stage / 'expected').read_bytes())
+result = re.fullmatch((expected + rb'stack write depth >= ([0-9]{5}) bytes\n') * 2,
+                      (stage / 'actual').read_bytes())
+if not result or any(not 16 <= int(n) <= 65536 for n in result.groups()):
+    raise SystemExit('invalid checked-access stack report or program output')
+depths = list(map(int, result.groups()))
+print(f'Inventory stack write depth in bytes for 0xa5 and 0x5a: {depths}. Lower bound {max(depths)}.')
+PY
+else
+    cmp "$stage/expected" "$stage/actual"
+fi
 echo 'Checked access, oversized reservations and copied exception messages matched Linux.'

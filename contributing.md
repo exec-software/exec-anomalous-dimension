@@ -104,6 +104,10 @@ git diff --check
 - `make cc-assert` verifies C and C++ assertion diagnostics, repeated
   inclusion, disabled checks and task cleanup. See
   [ADR 0047](docs/adr/0047-assertions.md).
+- `make cc-stack-usage` observes known writes across all three layouts,
+  from initialization through destruction. `make cc-checked-usage` adds
+  a GNU container application with exception handling on the expanded
+  x87/SSE2 loader. See [ADR 0075](docs/adr/0075-stack-usage.md).
 - `make cc-checked` compares a GNU container caller and a bundled-header
   archive with Linux on the expanded x87/SSE2 console. It needs NIL with
   exception support and matching GNU 13 or 14 headers. See

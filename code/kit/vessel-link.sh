@@ -10,6 +10,7 @@ entry=()
 cxx_entry=
 layout=()
 startup=()
+pattern=
 # Resolve names ourselves, never passing search paths or library options
 # to the host linker. Each -L applies to the whole link, including earlier
 # -l operands. Preserve directory order and the position of each archive.
@@ -35,6 +36,10 @@ while (( $# )); do
                 entry=(-DANOMALOUS_MAIN_VOID=1)
                 cxx_entry=_Z4mainv
             fi ;;
+        --stack-usage)
+            [[ -z $pattern && ( ${1:-} == 0xa5 || ${1:-} == 0x5a ) ]] ||
+                fail 'expected one --stack-usage 0xa5 or --stack-usage 0x5a'
+            pattern=$1; shift ;;
         --startup)
             (( ! ${#startup[@]} )) || fail 'duplicate --startup'
             startup=("$input") ;;
@@ -146,6 +151,19 @@ fi
 # The launcher checks every matching symbol, including local definitions.
 # Inspect only selected members, before adding the kit's own marker.
 nm -P -- "${objects[@]}" > "$work/user.nm"
+if [[ -n $pattern ]]; then
+    if grep -q '^__dimension_measured_entry ' "$work/user.nm"; then
+        fail 'application uses a reserved stack measurement symbol'
+    fi
+    stack=4096
+    if [[ $profile == expanded ]]; then stack=65536; fi
+    # Renaming only the freshly generated Ny object leaves the original
+    # binding and the optional data-copy wrapper on the normal entry path.
+    objcopy --redefine-sym __ny_entry=__dimension_measured_entry "$work/ny.o"
+    as --64 --fatal-warnings --defsym "stack_bytes=$stack" --defsym "stack_pattern=$pattern" \
+        -o "$work/stack.o" "$root/code/kit/vessel-stack.S"
+    objects+=("$work/stack.o")
+fi
 rtti=()
 if grep -q '^__dimension_rtti ' "$work/user.nm"; then
     awk '$1 == "__dimension_rtti" && ($2 != "a" || $3 != "1" || NF != 3) { exit 1 }' "$work/user.nm" ||
