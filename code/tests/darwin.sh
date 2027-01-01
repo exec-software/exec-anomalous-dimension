@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 usage() {
-    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest | --main | --main-guest | --writes | --writes-guest]' >&2
+    echo 'usage: darwin.sh [--guest | --dynamic-guest | --startup-guest | --discovery-guest | --main | --main-guest | --writes | --writes-guest | --process | --process-guest]' >&2
     exit 2
 }
 (( $# <= 1 )) || usage
 profile=all
-if [[ ${1:-} == --main || ${1:-} == --writes ]]; then
+if [[ ${1:-} == --main || ${1:-} == --writes || ${1:-} == --process ]]; then
     profile=${1#--}
 elif (( $# )); then
     case $1 in
@@ -18,6 +18,7 @@ elif (( $# )); then
         --discovery-guest) profile=discovery; record=startup-reach.nildata ;;
         --main-guest) profile=main; record=main-reach.nildata ;;
         --writes-guest) profile=writes; record=writes-reach.nildata ;;
+        --process-guest) profile=process; record=process-reach.nildata ;;
         *) usage ;;
     esac
     : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a trusted Anomalous checkout with the pinned guest SDK}"
@@ -90,13 +91,9 @@ check_runs() {
 # The C object imports only write. The runtime adds _exit when linking
 # the entry that translates main's ordinary return into the exit status.
 check_main_guest() {
-    local out="$PWD/$work/linked" image size log chunks
-    local -a buffers
-    chunks=48656c6c6f2c2044617277696e210a
-    if [[ $profile == writes ]]; then
-        chunks='48656c6c6f2c20 44617277696e 210a'
-        jq -e '.write_counts == [7, 6, 2]' "$work/reach.json" >/dev/null
-    fi
+    local out="$PWD/$work/linked" image
+    local single=48656c6c6f2c2044617277696e210a split='48656c6c6f2c20 44617277696e 210a'
+    local full="$PWD/code/tests/darwin_process.txt" short="$PWD/code/tests/darwin_process_short.txt"
     image="$out/consumer.macho"
     check_pin header_sha256 code/interop/darwin/open.h
     check_pin source_sha256 "code/tests/darwin_$profile.c"
@@ -108,16 +105,66 @@ check_main_guest() {
     check_pin reply_sha256 "$out/libanomalous_reply.dylib"
     "$reader" --undefined-only --just-symbol-name "$image" | sort > "$work/image-imports"
     printf '%s\n' __exit _write | diff -u - "$work/image-imports"
+    case $profile in
+        process)
+            check_pin full_sha256 "$full"
+            check_pin short_sha256 "$short"
+            # A same-length change must also fail replay, even with
+            # the right number of arguments and environment entries.
+            sed 's/NAME=Darwin/NAME=darwin/' "$full" > "$out/changed.txt"
+            check_main_run "$image" "$split" full "$full" "$short" "$out/changed.txt"
+            check_main_run "$image" "$single" short "$short" "$full"
+            echo 'Darwin main checked both launch files and chose three writes or one at 96 and 320 MiB.'
+            ;;
+        writes)
+            jq -e '.write_counts == [7, 6, 2]' "$work/reach.json" >/dev/null
+            check_main_run "$image" "$split"
+            echo 'Darwin main wrote 7, 6 and 2 bytes in order and returned zero at 96 and 320 MiB.'
+            ;;
+        main)
+            check_main_run "$image" "$single"
+            echo 'Darwin main wrote 15 bytes and returned zero at 96 and 320 MiB.'
+            ;;
+    esac
+}
+
+check_main_run() {
+    local image=$1 chunks=$2 name=${3:-} input=${4:-} size log other
+    local -a buffers
+    local pins="$PWD/$work/reach.json"
     (
         cd "$host"
-        ./djinn run -- darwin-discovery-run "$image"
+        if [[ -n $input ]]; then
+            ./djinn run -- darwin-process-run "$image" "$input"
+        else
+            ./djinn run -- darwin-discovery-run "$image"
+        fi
         for size in 96M 320M; do
             log="build/qemu_darwin_discovery_external_${size}.log"
-            ./djinn run -- verify-darwin-discovery-log "$image" "$log"
             # Building the discovery disk also links the two-import client.
-            expect_rejection 'Darwin discovery client digest mismatch' \
-                verify-darwin-discovery-log build/darwin-discovery/consumer.macho "$log"
-            expect_rejection 'extra or oversized Darwin record' verify-darwin-startup-log "$log"
+            if [[ -n $input ]]; then
+                ./djinn run -- verify-darwin-process-log "$image" "$input" "$log"
+                for other in "${@:5}"; do
+                    expect_rejection 'Darwin process input mismatch' \
+                        verify-darwin-process-log "$image" "$other" "$log"
+                done
+                expect_rejection 'unexpected Darwin process evidence' verify-darwin-discovery-log "$image" "$log"
+                expect_rejection 'Darwin discovery client digest mismatch' \
+                    verify-darwin-process-log build/darwin-discovery/consumer.macho "$input" "$log"
+                jq -se --slurpfile pins "$pins" --arg name "$name" \
+                    --argjson bytes "$(wc -c < "$input")" --arg chunks "$chunks" '
+                    $pins[0] as $record |
+                    (map(select(.event == "kernel.darwin_application_test.process") |
+                         [.argc, .envc, .bytes, .sha256])) ==
+                        [[$record[$name].argc, $record[$name].envc, $bytes, $record.evidence[$name + "_sha256"]]] and
+                    ($chunks | split(" ") | map(length / 2)) == $record[$name].write_counts
+                ' "$log" >/dev/null
+            else
+                ./djinn run -- verify-darwin-discovery-log "$image" "$log"
+                expect_rejection 'Darwin discovery client digest mismatch' \
+                    verify-darwin-discovery-log build/darwin-discovery/consumer.macho "$log"
+                expect_rejection 'extra or oversized Darwin record' verify-darwin-startup-log "$log"
+            fi
             jq -se --arg chunks "$chunks" '
                 def events($suffix):
                     map(select(.event == ("kernel.darwin_application_test." + $suffix)));
@@ -140,7 +187,7 @@ check_main_guest() {
                 (events("passed") | map([.traps, .replies, .exits, .resources_restored])) ==
                     [[($writes + 1), $writes, 1, 1]]
             ' "$log" >/dev/null
-            if [[ $profile == writes ]]; then
+            if [[ $chunks == *" "* ]]; then
                 # Check the observed addresses without assuming either slide.
                 mapfile -t buffers < <(jq -r 'select(.event == "kernel.darwin_application_test.held") | .buffer' "$log")
                 [[ ${#buffers[@]} == 3 && ${buffers[0]} =~ ^0x[1-9a-f][0-9a-f]{0,11}$ ]]
@@ -150,11 +197,6 @@ check_main_guest() {
         done
     )
     check_runs external "$work/reach.json" 1 "$chunks"
-    if [[ $profile == writes ]]; then
-        echo 'Darwin main wrote 7, 6 and 2 bytes in order and returned zero at 96 and 320 MiB.'
-    else
-        echo 'Darwin main wrote 15 bytes and returned zero at 96 and 320 MiB.'
-    fi
 }
 
 if [[ $profile == all || $profile == main ]]; then
@@ -167,7 +209,12 @@ if [[ $profile == all || $profile == writes ]]; then
     echo 'The Darwin C11 three-write object exports _main and imports only _write.'
     [[ ${1:-} != --writes ]] || exit 0
 fi
-if [[ $profile != main && $profile != writes ]]; then
+if [[ $profile == all || $profile == process ]]; then
+    compile_client code/tests/darwin_process.c process _main _write
+    echo 'The Darwin C11 argument and environment object exports _main and imports only _write.'
+    [[ ${1:-} != --process ]] || exit 0
+fi
+if [[ $profile != main && $profile != writes && $profile != process ]]; then
     compile_client code/tests/darwin.c client _darwin_consumer ___error __exit _write
     if [[ $profile == all || $profile == discovery ]]; then
         compile_client code/tests/darwin_discovery.c indirect _darwin_consumer __exit _write
@@ -193,7 +240,7 @@ fi
 [[ $profile != all ]] || exit 0
 export ANOMALOUS_DARWIN_DIMENSION="$PWD"
 "$host/runtime/nilcompiler" --to-json "code/interop/darwin/$record" > "$work/reach.json"
-if [[ $profile == main || $profile == writes ]]; then
+if [[ $profile == main || $profile == writes || $profile == process ]]; then
     check_main_guest
     exit 0
 fi

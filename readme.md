@@ -22,10 +22,11 @@ the remaining C and C++ work and the [CPython C ABI checks](docs/integrations.md
 
 The Darwin C11 consumer exercises three
 calls with a static archive, one dynamic library and two dynamic
-libraries that initialize in dependency order. One disk runs four
+libraries that initialize in dependency order. One disk runs five
 separately supplied Darwin programs at different addresses. The loader
-resolves an indirect dependency for three of them. Two return from
-`main` after writing `Hello, Darwin!` in either one call or three.
+resolves an indirect dependency for four of them. Three return from
+`main` after writing `Hello, Darwin!`. One chooses its write pattern
+by checking the arguments and environment supplied at launch.
 These tests cover specific programs. There is no general application
 installer or production host.
 
@@ -657,8 +658,10 @@ to boot both the original consumer and a second program that imports
 only `write` and `_exit`. To try a C program that imports only `write`,
 run [`make darwin-main-guest`](code/interop/darwin/readme.md#return-from-main).
 Run [`make darwin-writes-guest`](code/interop/darwin/readme.md#write-the-greeting-in-three-calls)
-to check three consecutive writes of 7, 6 and 2 bytes. In both cases
-the runtime passes the return value of `main` to `_exit`.
+to check three consecutive writes of 7, 6 and 2 bytes.
+Run [`make darwin-process-guest`](code/interop/darwin/readme.md#read-arguments-and-environment-entries)
+to pass two sets of arguments and environment entries to one executable.
+In all three cases the runtime passes the return value of `main` to `_exit`.
 
 Ny and Matrix import the same public module. The [C example](code/examples/hello.c)
 uses a local console callback and needs only a C11 compiler.

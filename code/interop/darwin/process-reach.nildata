@@ -1,0 +1,56 @@
+nildata 1
+object
+  target is "x86_64-apple-macos11"
+  linkage is "dynamic"
+  minimum_os is "12.0"
+  install_names is an array
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  indirect is an array
+    item is "@rpath/libanomalous_reply.dylib"
+  end array
+  initializer_order is an array
+    item is "@rpath/libanomalous_reply.dylib"
+    item is "@rpath/libanomalous_darwin.dylib"
+  end array
+  threads is 1
+  client_entry is "main"
+  full is an object
+    argc is 3
+    envc is 2
+    write_counts is an array
+      item is 7
+      item is 6
+      item is 2
+    end array
+  end object
+  short is an object
+    argc is 1
+    envc is 0
+    write_counts is an array
+      item is 15
+    end array
+  end object
+  evidence is an object
+    header_sha256 is "4eef41a9c406656da71d504a502eacfb6cb3f69f46bc07bfb9aec1bf638830fa"
+    source_sha256 is "de21048c26dbb1edc31b7e1b39776b64dc9406cbde6147f7194de9722ab072b2"
+    full_sha256 is "feb1911bba64348d11f56d5fbe7abb8291510ba2122a7a534ae29540f6c24959"
+    short_sha256 is "4a611e3f3da8efbd76b15f1c7d04e37f2b7a6d9a8fc167ecb9de70452fe162cd"
+    object_sha256 is "05cdbac9143fd6fb80d7530d458f2e393d2f391365cc26639710521453ce0788"
+    image_sha256 is "2207584e9989d381dcb60d99ffea0f71027e8f5a7c4fb9b96729c73fd965e78b"
+    library_sha256 is "288691ab88d038f5ae2f319d445d894874e63e4fe6a91311225bdd07b5c2fe2e"
+    reply_sha256 is "f8534e61563c52db10e1bd27bf3f594cde5484a8021a4ac82f0fe38dca19122c"
+  end object
+  reach is an object
+    comment is "One program checks argc, argv, envp and both null pointers before writing the greeting. The full input selects three writes. One argument and no environment select one write."
+    proven is an array
+      item is "write"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The client checks only the two supplied launch files. It does not call getenv or use environ."
+      item is "The greeting comes from a constant array. Writing arbitrary argument buffers and inheriting host variables remain open."
+    end array
+  end object
+end object

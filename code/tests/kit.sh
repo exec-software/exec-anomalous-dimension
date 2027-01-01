@@ -129,6 +129,26 @@ jq -e --slurpfile single "$work/main.json" --slurpfile other "$work/discovery.js
       .evidence.library_sha256, .evidence.reply_sha256] |
         all(test("^[0-9a-f]{64}$")) and (unique | length == 8))
 ' "$work/writes.json" >/dev/null
+# One process image accepts two launch files. Pin both records even
+# when testing the published kit without a guest checkout.
+"$NIL_SDK/nilcompiler" --to-json code/interop/darwin/process-reach.nildata > "$work/process.json"
+jq -e --slurpfile writes "$work/writes.json" --slurpfile single "$work/main.json" \
+      --arg source "$(sha256sum code/tests/darwin_process.c | cut -d' ' -f1)" \
+      --arg full "$(sha256sum code/tests/darwin_process.txt | cut -d' ' -f1)" \
+      --arg short "$(sha256sum code/tests/darwin_process_short.txt | cut -d' ' -f1)" '
+    def contract: [.target, .threads, .client_entry, .linkage, .minimum_os, .install_names,
+                   .indirect, .initializer_order, .reach.proven, .reach.specified,
+                   .evidence.header_sha256, .evidence.library_sha256, .evidence.reply_sha256];
+    (contract == ($writes[0] | contract)) and
+    .full == {argc:3, envc:2, write_counts:[7, 6, 2]} and
+    .short == {argc:1, envc:0, write_counts:[15]} and
+    .evidence.source_sha256 == $source and
+    .evidence.full_sha256 == $full and .evidence.short_sha256 == $short and
+    ([.evidence.object_sha256, .evidence.image_sha256, $single[0].evidence.object_sha256,
+      $single[0].evidence.image_sha256, $writes[0].evidence.object_sha256, $writes[0].evidence.image_sha256,
+      .evidence.library_sha256, .evidence.reply_sha256, $full, $short] |
+        all(test("^[0-9a-f]{64}$")) and (unique | length == 10))
+' "$work/process.json" >/dev/null
 jq -e '([.reach.proven[], .reach.specified[]] | all(. != "write" and . != "__error" and . != "_exit"))' \
     "$work/rite.json" >/dev/null
 ./dimension show anomalous.warrant > "$work/warrant"
