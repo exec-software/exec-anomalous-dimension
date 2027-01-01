@@ -63,7 +63,7 @@ For a project-local header choice, first run
 `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
 select the GNU profile for all C++ builds in that environment.
 From the kit root, install the
-[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/12a7ab669c9357ac46f907dbdef0cb810af482fe)
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/f8aad674c2c5302700dec29c5b915a2421f23286)
 once from an assembled checkout. Skip this step if it is already installed.
 
 ```sh
@@ -71,7 +71,9 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
 ```
 
 The installation contains only the entry assembly, linker script and
-licence. Each offline link verifies the pinned files. You can also set
+licence. Each offline link verifies the pinned files. The [current
+binding](adr/0087-offline-binding.md) takes precedence over an existing
+`12a7ab6` install. Both support all three memory layouts. You can also set
 `ANOMALOUS_ROOT` to link directly against a different trusted checkout.
 Keep the SDK location available at configure and build time.
 

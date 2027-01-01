@@ -21,7 +21,7 @@ cmp "$archive" "$stage/first.tar.gz"
 tar -xzf "$archive" -C "$stage"
 (
     cd "$stage/exec-anomalous-dimension-$(<VERSION)"
-    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 ]]
+    [[ ! -e .git && ! -e .execute/project.nildata && ! -e build && ! -e .execute/toolchain/nil-sdk && ! -e .execute/toolchain/ny-vessel && ! -e .execute/toolchain/ny-vessel-5c64ec0 && ! -e .execute/toolchain/ny-vessel-12a7ab6 && ! -e .execute/toolchain/ny-vessel-f8aad67 ]]
     unset NIL_SDK NILCC ANOMALOUS_ROOT
     # Any attempt to fetch during either setup must fail.
     export GIT_ALLOW_PROTOCOL=''
@@ -43,7 +43,7 @@ tar -xzf "$archive" -C "$stage"
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
-            if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
+            if [[ -d .execute/toolchain/ny-vessel-12a7ab6 || -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
                 if [[ $driver_help == *--static-lifetimes* && $driver_help == *-gline-tables-only* ]]; then
                     ./code/tests/cc-stack-usage.sh --link-only
                 fi
