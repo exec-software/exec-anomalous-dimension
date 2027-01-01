@@ -55,6 +55,7 @@ tar -xzf "$archive" -C "$stage"
                 if [[ $driver_help == *--rtti* ]]; then
                     ./code/tests/cc-rtti.sh --link-only
                 fi
+                ./code/tests/cc-arena.sh --link-only
                 ./code/tests/cc-expanded.sh --link-only
                 ./code/tests/cc-expanded-limits.sh --link-only
                 if [[ $driver_help == *--x87-sse2* ]]; then

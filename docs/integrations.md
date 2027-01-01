@@ -287,6 +287,13 @@ hosted C and an independent Python calculation. It exercises a full
 64 KiB input, a 60 KiB stack buffer, 512 KiB of counters and the entire
 256 KiB arena. Allow 64 KiB of state for the expanded allocator table.
 
+Run `make cc-arena` to exercise the same C allocator workload with
+4 KiB, 16 KiB and 256 KiB of storage. Each boot starts three tasks on
+one layout. They refill a full arena one slot at a time, reclaim
+alignment padding and move a C allocation across live Ny storage.
+[ADR 0077](adr/0077-arena-search.md) describes the search cost and the
+limits of the measurement.
+
 For a larger example, export `HAG_ROOT` as described in the
 [HAG instructions](#compile-an-existing-c-application) and run
 `make cc-hag-words`. The [C++23 example](../code/tests/hag/words)
