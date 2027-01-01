@@ -15,6 +15,8 @@ namespace {
 struct local : root {};
 }
 
+struct record { int value; };
+
 static bool same(const std::type_info &a, const std::type_info &b) {
     return a == b && !a.before(b) && !b.before(a) && a.hash_code() == b.hash_code()
         && std::strcmp(a.name(), b.name()) == 0;
@@ -23,6 +25,13 @@ static bool same(const std::type_info &a, const std::type_info &b) {
 static int records() {
     if (!same(typeid(int), integer_type()))
         return 10;
+    // Incomplete pointees can produce separate descriptors for one type.
+    if (!same(typeid(record *), record_pointer()))
+        return 16;
+    if (!same(typeid(int record::*), record_member()))
+        return 17;
+    if (!same(typeid(handle *), handle_pointer()))
+        return 18;
     const std::type_info *types[] = {
         &typeid(void), &typeid(int), &typeid(float), &typeid(double), &typeid(direction),
         &typeid(int *), &typeid(const int *), &typeid(root *), &typeid(root), &typeid(branch)
@@ -44,6 +53,10 @@ static int records() {
     const auto &theirs = describe(*other);
     if (mine == theirs || mine.before(theirs) == theirs.before(mine) || dynamic_cast<local *>(other))
         return 14;
+    const auto &a = typeid(local *);
+    const auto &b = local_pointer();
+    if (a == b || a.before(b) == b.before(a))
+        return 19;
 #endif
     return std::printf("types %s %s %s %s\n", typeid(int).name(), typeid(const int *).name(),
                        typeid(direction).name(), typeid(root).name()) < 0 ? 15 : 0;

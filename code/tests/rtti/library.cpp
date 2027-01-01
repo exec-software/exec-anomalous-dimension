@@ -13,6 +13,11 @@ namespace {
 struct local : root {};
 }
 
+const std::type_info &record_pointer() { return typeid(record *); }
+const std::type_info &record_member() { return typeid(int record::*); }
+const std::type_info &handle_pointer() { return typeid(handle *); }
+const std::type_info &local_pointer() { return typeid(local *); }
+
 root *archive_local() {
     static local value;
     return &value;

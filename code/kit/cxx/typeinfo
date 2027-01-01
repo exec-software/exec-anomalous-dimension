@@ -7,18 +7,22 @@
 #include <exception>
 
 namespace std {
-    // The static link coalesces external type descriptors across translation
-    // units. Local types with identical spellings keep distinct identities.
+    // Most types have one descriptor per image. Clang may emit additional
+    // private descriptors for pointers involving forward-declared classes.
     class type_info {
         const char *type_name;
+        bool same_incomplete_pointer(const type_info &) const noexcept;
     public:
         virtual ~type_info();
         type_info(const type_info &) = delete;
         type_info &operator=(const type_info &) = delete;
         const char *name() const noexcept { return type_name; }
-        size_t hash_code() const noexcept { return reinterpret_cast<size_t>(this); }
-        bool before(const type_info &other) const noexcept { return hash_code() < other.hash_code(); }
-        constexpr bool operator==(const type_info &other) const noexcept { return this == &other; }
+        size_t hash_code() const noexcept;
+        bool before(const type_info &other) const noexcept;
+        constexpr bool operator==(const type_info &other) const noexcept {
+            return this == &other ||
+                   (!__builtin_is_constant_evaluated() && same_incomplete_pointer(other));
+        }
 #if __cplusplus < 202002L
         constexpr bool operator!=(const type_info &other) const noexcept { return !(*this == other); }
 #endif

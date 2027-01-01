@@ -334,7 +334,8 @@ makes the released slots available to subsequent C and C++ allocations.
 Ny keeps its own live objects until the context ends. Requests use 16-byte
 slots, so fragmentation and alignment can limit the largest available
 block. On exhaustion, C allocation and `new (std::nothrow)` return null.
-Ordinary `new` invokes the NIL failure hook.
+On exhaustion, ordinary `new` throws `std::bad_alloc` with `--exceptions`.
+Otherwise it invokes the NIL failure hook.
 
 The [C storage example](code/examples/storage.c) copies a fixed-width
 reading with `strndup`, grows the string with `realloc` and frees it

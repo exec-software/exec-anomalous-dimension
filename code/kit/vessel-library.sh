@@ -35,7 +35,8 @@ sources=$root/code/kit/freestanding
 "$root/dimension" cc "${cpu[@]}" -ffunction-sections -c "$sources/stdio.c" -o "$work/stdio.o"
 "$root/dimension" cc -ffunction-sections "${layout[@]}" -c "$sources/alloc.c" -o "$work/alloc.o"
 "$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/new.cpp" -o "$work/new.o"
-"$root/dimension" c++ "${exceptions[@]}" -ffunction-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
+env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ \
+    "${rtti[@]}" "${exceptions[@]}" -ffunction-sections -fdata-sections -c "$sources/terminate.cpp" -o "$work/terminate.o"
 "$root/dimension" cc -ffunction-sections -c "$sources/integer.c" -o "$work/integer.o"
 # A comparator can throw through the C sorting and searching routines.
 "$root/dimension" cc "${callbacks[@]}" -ffunction-sections -c "$sources/sort.c" -o "$work/sort.o"
@@ -75,7 +76,7 @@ if (( ${#rtti[@]} )); then
         name=${source##*/}
         object=$work/${name%.cpp}.o
         env -u ANOMALOUS_GXX_INCLUDE -u ANOMALOUS_GXX_CONFIG "$root/dimension" c++ "${rtti[@]}" \
-            "-ffile-prefix-map=$abi=/llvm/libcxxabi" -I "$abi/include" -DNDEBUG -Os -ffunction-sections -fdata-sections -c "$source" -o "$object"
+            "-ffile-prefix-map=$abi=/llvm/libcxxabi" -I "$abi/include" -I "$abi/src" -DNDEBUG -Os -ffunction-sections -fdata-sections -c "$source" -o "$object"
         library+=("$object")
     done
 fi

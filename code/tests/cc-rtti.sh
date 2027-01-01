@@ -112,7 +112,11 @@ extern "C" int value();
 #include <typeinfo>
 int main() { return value() != typeid(int).name()[0]; }
 #else
-int main() { return value() != 'i'; }
+#include <exception>
+int main() {
+    std::exception error;
+    return !error.what()[0] || value() != 'i';
+}
 #endif
 CPP
 if ./dimension cc --rtti -fsyntax-only "$stage/value.c" > "$stage/error" 2>&1; then exit 1; fi
