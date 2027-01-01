@@ -69,13 +69,17 @@ def run():
         send(cancel, "key", "--clearmodifiers", "Escape")
         for title in ("Dimension select folder", "Dimension late folder"):
             select = focus(app, title)
-            # Paste the whole absolute path on this private display. Typing
-            # slowly races GTK's automatic expansion of matching filenames.
-            subprocess.run(["xsel", "--clipboard", "--input"], input=str(folder), text=True, check=True, timeout=5)
+            if title == "Dimension late folder":
+                # Reopen a populated notebook after first selecting it empty.
+                (folder / "notebook.ny").write_bytes(b"one file")
+            # GTK can append the sole child to a pasted directory name.
+            # Finish with a temporary nonmatching character, then remove
+            # that character and submit the exact directory name.
+            subprocess.run(["xsel", "--clipboard", "--input"], input=str(folder) + "!",
+                           text=True, check=True, timeout=5)
             send(select, "key", "--clearmodifiers", "--delay", "100", "ctrl+l", "ctrl+a", "ctrl+v")
-            # Let the GTK chooser finish matching the entered location.
             time.sleep(0.5)
-            send(select, "key", "--clearmodifiers", "Return")
+            send(select, "key", "--clearmodifiers", "--delay", "15", "BackSpace", "Return")
         output, _ = app.communicate(timeout=30)
         if app.returncode or output != "Mounted WebView and GTK folder checks passed\n":
             raise RuntimeError(f"Folder client exited with {app.returncode}, output {output!r}")

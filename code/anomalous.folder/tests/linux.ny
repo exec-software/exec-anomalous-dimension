@@ -60,10 +60,16 @@ fn main() -> i32
     if nil.std.system::arg_count() != 2 then return 2 end if
     let provider = nil.std.system::arg(0)
     let expected = nil.std.system::arg(1)
-    let surface = nil.std.ui::create_window("Dimension folder test", 640, 480).unwrap()
-    let slot = create_column(window_root(surface)).unwrap()
+    let open_surface = nil.std.ui::create_window("Dimension folder test", 640, 480)
+    if open_surface.is_error() then panic("Failed to open surface: " + open_surface.unwrap_error()) end if
+    let surface = open_surface.unwrap()
+    let open_slot = create_column(window_root(surface))
+    if open_slot.is_error() then panic("Failed to open slot: " + open_slot.unwrap_error()) end if
+    let slot = open_slot.unwrap()
     check(set_expansion(slot, true, true).unwrap(), "expand WebView")
-    let view = mount_html(provider, slot).unwrap()
+    let open_view = mount_html(provider, slot)
+    if open_view.is_error() then panic("Failed to open view: " + open_view.unwrap_error()) end if
+    let view = open_view.unwrap()
     let ready = web_event(view)
     match ready.kind
         nilwebview::EventKind.Ready -> check(view.ready, "WebView not ready")
@@ -74,7 +80,9 @@ fn main() -> i32
     check(nil.std.ui::show_window(surface).unwrap(), "show window")
 
     # Escape on a real picker supplies a stale event for the next dialog.
-    let first = request_folder(surface, "Dimension cancel folder").unwrap()
+    let open_first = request_folder(surface, "Dimension cancel folder")
+    if open_first.is_error() then panic("Failed to open first: " + open_first.unwrap_error()) end if
+    let first = open_first.unwrap()
     let old = dialog_event(surface, view)
     check(not old.checked and old.content == "", "GTK cancellation flag")
     let cancelled = finish_folder(first, old).unwrap()

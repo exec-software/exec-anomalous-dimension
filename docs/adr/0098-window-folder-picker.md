@@ -67,5 +67,9 @@ for the real native chooser attached to the host of a mounted HTML control,
 with separate strict VM and native runs on an isolated virtual display.
 Check the X11 transient parent, the exact absolute path with spaces and
 Unicode, immediate dismissal and withdrawal after native acceptance.
-Verify that the mounted control remains usable. Repeat the ordinary kit checks with an
+Verify that the mounted control remains usable. Test both an empty folder
+and the same folder containing a single file. The GTK location entry can
+append the sole child's name. The isolated keyboard fixture first pastes
+a nonmatching suffix, then removes it before submitting. The consumer
+still requires the exact original directory. Repeat the ordinary kit checks with an
 older SDK to confirm that unrelated consumers remain usable.
