@@ -219,6 +219,13 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-zpipe
+cc-zpipe:
+	./code/tests/cc-zpipe.sh
+ifeq ($(ANOMALOUS_TEST_ZPIPE),1)
+cc-ports: cc-zpipe
+endif
+
 .PHONY: cc-result
 cc-result:
 	python3 -B code/tests/console/startup.py

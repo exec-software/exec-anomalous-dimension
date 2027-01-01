@@ -690,6 +690,36 @@ The host replaces the destination only after a verified session with
 all tasks exiting zero. A saved transcript includes the encoded bytes.
 Run `make cc-result` to compare a sparse update and binary stdout with Linux.
 
+## Compress and recover a file
+
+Use the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93)
+and a checkout of Nibz at `88b13703cde0c6ec8789b9a5533dd33d2a2934d0`.
+The [build](../code/tests/cc-zpipe.sh) reads zlib 1.3.2 from
+`engine/thirdparty/zlib`. It also needs Mark Adler's zpipe 1.4.
+The example supplied with Ubuntu's `zlib1g-dev` is the default.
+Set `ZPIPE_SOURCE` for another path to the same file. The test
+[checks every source and header](../code/tests/zpipe/SHA256SUMS)
+before compiling anything.
+
+```sh
+export NIBZ_ROOT=/path/to/exec-nibz
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+make cc-zpipe
+```
+
+The script builds an eight-object static archive with `MAX_MEM_LEVEL=7`
+and keeps zlib's full 32 KiB history window. It links the unmodified
+filter with `--expanded --startup --writable-64k --main zpipe --arena-usage`.
+The Linux build uses the same sources and configuration. The first guest
+boot compresses 65,280 bytes. The next boot runs `zpipe -d` with that saved
+stream as input. The test compares both files byte for byte with Linux,
+then decodes a 65,536-byte result and checks that an overflow and a
+truncated stream preserve that file.
+
+With an installed Ny binding, run `code/tests/cc-zpipe.sh --link-only`
+for the archive, Linux comparisons and unresolved import check without
+booting a guest. See [ADR 0088](adr/0088-zpipe.md) for memory limits.
+
 ## Use floating-point arithmetic
 
 Use a [NIL driver with floating-point support](https://github.com/exec-software/exec-nilf/pull/147)

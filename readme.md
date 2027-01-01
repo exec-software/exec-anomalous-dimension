@@ -264,6 +264,12 @@ with `--env ANOMALOUS_UTC=1609459200.123`. The console has no live clock.
 
 ### Existing C programs
 
+Run [the zpipe compression test](docs/integrations.md#compress-and-recover-a-file)
+with the zlib sources from Nibz. An unchanged C filter compresses a
+65,280-byte file on Anomalous and restores it during the next boot.
+The test compares both files with Linux, then checks a full 64 KiB
+result, an oversized result and a damaged input stream.
+
 Use `make cc-hag` to compile the original HAG Info C utility and compare
 the output with a hosted build. Run `make cc-hag-vessel` to boot its
 ELF under the [dedicated OS test profile](docs/adr/0023-hag-info-vessel.md).
