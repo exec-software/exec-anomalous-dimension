@@ -210,6 +210,10 @@ and change the order without rebuilding the disk. Every task gets a fresh
 address space. The command releases output only after the last task has
 exited and the kernel has accounted for all memory.
 
+For a small program close to its code limit, try
+[`--compact-headers`](docs/integrations.md#reduce-the-code-used-by-ny-requests)
+at link time. It shares the code for preparing Ny requests.
+
 For larger ports, choose [a memory layout](docs/integrations.md#link-a-larger-program)
 at link time. `--large` provides 32 KiB for code and constants, 8 KiB of
 state and a 16 KiB arena. `--expanded` provides 128 KiB for code and

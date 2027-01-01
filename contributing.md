@@ -215,6 +215,10 @@ git diff --check
   See [ADR 0060](docs/adr/0060-console-startup.md).
 - `make cc-descriptors` checks [descriptor I/O](docs/integrations.md#use-file-descriptors)
   on launch snapshots and the granted output with mixed C and C++.
+- `make cc-compact-headers` checks [shared Ny request headers](docs/adr/0089-compact-headers.md)
+  with the current binding. Set `HAG_ROOT` to include the compact HAG
+  Info guest and `ANOMALOUS_TEST_COMPACT_HEADERS=1` to include the target
+  in `cc-ports`.
 - `make cc-zpipe` runs [zpipe with the Nibz zlib archive](docs/integrations.md#compress-and-recover-a-file)
   on Linux and in five guest boots. Set `NIBZ_ROOT` and optionally
   `ZPIPE_SOURCE`. Set `ANOMALOUS_TEST_ZPIPE=1` for `cc-ports` and

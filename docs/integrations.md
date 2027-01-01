@@ -244,6 +244,29 @@ same console transcript as `vessel-run`. The guest reports its executable
 size within the 8 KiB limit. There is no independent ELF comparison during
 replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
 
+## Reduce the code used by Ny requests
+
+If a program barely exceeds its code limit, try `--compact-headers` at
+the final link. It shares the code that prepares request headers for
+eight Ny calls. It works with any of the three layouts and leaves the
+data, arena and stack limits unchanged. Each request makes an extra
+call and return. Install [Ny binding f8aad67](adr/0087-offline-binding.md)
+or use a matching checkout. Older bindings reject the option.
+
+```sh
+mkdir -p build
+./dimension c++ --make --native code/examples/inspect.cpp -o build/inline.elf
+./dimension c++ --make --native --compact-headers code/examples/inspect.cpp -o build/shared.elf
+size build/inline.elf build/shared.elf
+```
+
+For a split build, add `--compact-headers` to `vessel-link`, Make's
+`LDFLAGS` or CMake's `target_link_options`. Leave compilation flags alone.
+Use `readelf -lW` to check the actual executable segment including
+alignment gaps. On the compact layout its limit is 8,192 bytes.
+Recompute the approval digest after linking. See
+[ADR 0089](adr/0089-compact-headers.md).
+
 ## Link a larger program
 
 Use [Anomalous eb16dd4](https://github.com/exec-software/exec-anomalous/tree/eb16dd407033509d17db5471acd778db2eb9043f)

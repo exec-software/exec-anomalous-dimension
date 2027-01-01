@@ -45,6 +45,9 @@ tar -xzf "$archive" -C "$stage"
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
+            if [[ -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
+                ./code/tests/cc-compact-headers.sh --link-only
+            fi
             if [[ -d .execute/toolchain/ny-vessel-12a7ab6 || -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
                 if [[ $driver_help == *--static-lifetimes* && $driver_help == *-gline-tables-only* ]]; then
                     ./code/tests/cc-stack-usage.sh --link-only
