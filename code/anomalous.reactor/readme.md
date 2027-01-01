@@ -30,8 +30,9 @@ sequence also works with a host that manages its own installations.
 ## Build the menu
 
 Keep the catalogue and palette objects inside the trusted Ny host.
-Their fields are ordinary mutable data. An untrusted client receives
-detached rows and returns only a command ID to the host.
+Their fields are ordinary mutable data. Give the client only detached
+rows. Accept the action kind and its stable ID, then resolve them against
+the trusted host state. Never rely on a client-supplied title or position.
 
 1. Call `open_catalogue()`. For each allowed installation, verify the
    executable separately and call `register_application` with its
@@ -62,6 +63,59 @@ packages without cards fail registration. The catalogue holds at most
 `remove_application` with the exact installation generation on withdrawal
 and `close_catalogue` at session end.
 
+## Browse an application toolbox
+
+Use the same live palette for the command list and the toolbox. Pass only
+desk tabs the requester may see. For example, a trusted host that already
+filtered its strip can render one section per installed application.
+
+```ny
+let palette = open_palette(catalogue, target)
+let sections = palette_toolbox(palette, strip.tabs, query)
+```
+
+Each `reactor_section` keeps its package ID, title, `create_profile`
+command and default action while search filters these child lists.
+
+| Field | What the host receives | Selection |
+| --- | --- | --- |
+| `shipped` | `reactor_view` with title, view ID, command ID and enabled flag | Use the default action for `default_view_id` and the placement command for other views |
+| `personal` | `reactor_profile` with desk ID, view ID and title | Close the palette and recheck the desk with the host's desk manager before switching |
+| `tools` | A `desk_command` for each exposed card | Use its placement command |
+
+Sections follow registration order. The default comes first, then other
+views in declaration order. Cards and personal desks retain their input
+order. Search uses the desk command word matching rules across package
+IDs and titles, view names, tags and descriptions, personal desk names
+and IDs, and card discovery terms. An empty query shows everything.
+A retired palette returns no sections. The rows are detached snapshots.
+Refresh the visible tabs for each query and dismiss the menu if visibility
+changes.
+
+For a package drop or **Return to default**, take the selected package ID,
+obtain its freshly verified edition, and call
+`resolve_default(palette, current, target)` under the same lock as other
+placements. It consumes the palette and returns a `placement_plan` for
+the marked default, or the first view if none is marked. A one-card
+default shares its `default_command_id` with its card. Only the default
+action preserves the shipped view ID and arrangement in this case.
+A package with no shipped views has empty default IDs and
+`default_enabled == false`. A layout that cannot fit retains its IDs
+with a disabled action.
+
+For a header drop into an existing Lambda tile, call
+`place_lambda_default(palette, current, target, layout, prefix)` directly.
+This optional adapter consumes the palette, resolves the default and
+returns a candidate page and names table. The tile must match the shipped
+arrangement even for one card. Dropping the card tool through
+`place_lambda` can still place that card on a free field. A host that
+wants the complete layout on a field must first provide a compatible
+tile and a fresh target.
+
+Both paths append cards. The host owns removal of any previous layout,
+authorization, atomic publication and undo. A return to default that
+replaces existing content needs a separate host transaction.
+
 ## Dispatch once
 
 Authorize the requester separately. Under the host's desk lock, read
@@ -73,9 +127,9 @@ requires a fresh menu. Capacity and availability must allow the command
 at both checks. A plan describes the change for immediate use inside
 that transaction. Never accept a plan supplied by a client.
 
-For an existing Lambda page, call the optional
-[placement adapter](../bridges/placement.ny) **instead of** resolving
-the menu first. It performs the same check and returns the entire
+For a tool or alternate view on an existing Lambda page, call
+`place_lambda` in the optional [placement adapter](../bridges/placement.ny)
+without resolving the menu first. It performs the same check and returns the entire
 replacement layout. Publish that result as a single undoable edit.
 The original page and names survive a failure on any card. Supply
 a fresh prefix that produces valid application instance IDs such as

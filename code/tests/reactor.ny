@@ -193,6 +193,101 @@ fn check_collision(source: text)
     require(register_application(shelf, other).is_error(), "two providers for one module")
 end fn
 
+fn check_toolbox(shelf: reactor_catalogue, app: reactor_package)
+    let live = target()
+    let palette = open_palette(shelf, live)
+    let mine = desk_tab { id: "workbench-4", title: "Printing proofs", package_id: app.package_id,
+        application: "Studio", view_id: "edit", personal: true, action_id: "custom", action_title: "Mine" }
+    let packaged = desk_tab { id: "original", title: "Shipped desk", package_id: app.package_id,
+        application: "Studio", view_id: "focus", personal: false, action_id: "", action_title: "" }
+    let tabs = [mine, live.desk.tab, packaged]
+    let groups = palette_toolbox(palette, tabs, "")
+    require(groups.len() == 1, "unregistered tabs created sections")
+    let section = groups[0]
+    require(section.package_id == app.package_id and section.title == "Studio" and
+        section.create_profile.id == profile and section.default_view_id == "edit" and
+        section.default_command_id == preset and section.default_enabled, "application header")
+    require(section.shipped.len() == 2 and section.shipped[0].title == "Write and preview" and
+        section.shipped[0].command_id == preset and section.shipped[1].command_id == focus and
+        section.shipped[1].view_id == "focus", "shipped view identity")
+    require(section.personal.len() == 1 and section.personal[0].desk_id == mine.id and
+        section.personal[0].view_id == "edit", "personal link mixed with shipped names")
+    require(section.tools.len() == 2 and section.tools[0].id == "place." + editor and
+        section.tools[1].id == "place." + preview, "headless tool leaked")
+    let notes = palette_toolbox(palette, tabs, "  PROOFS studio  ")[0]
+    require(notes.personal.len() == 1 and notes.shipped.len() == 0 and notes.tools.len() == 0 and
+        notes.default_command_id == preset, "personal search lost its application action")
+    let views = palette_toolbox(palette, tabs, "writing")[0]
+    require(views.shipped.len() == 1 and views.shipped[0].view_id == "edit", "shipped tag search")
+    let cards = palette_toolbox(palette, tabs, "PROOFREAD")[0]
+    require(cards.tools.len() == 1 and cards.tools[0].id == "place." + preview, "tool keyword search")
+    require(palette_toolbox(palette, [], "Printing").len() == 0 and
+        palette_toolbox(palette, tabs, "export-text").len() == 0, "hidden result")
+    section.create_profile.enabled = false
+    section.default_command_id = "place." + editor
+    section.shipped[0].title = "Changed"
+    section.tools[0].id = "other"
+    section.personal[0].title = "Changed"
+    let fresh = palette_toolbox(palette, tabs, "")[0]
+    require(fresh.create_profile.enabled and fresh.tools[0].id == "place." + editor and
+        fresh.shipped[0].title == "Write and preview" and mine.title == "Printing proofs", "aliased rows")
+    let restored = resolve_default(palette, app, live).unwrap()
+    require(restored.command_id == preset and restored.view_id == "edit" and restored.arrangement == "columns"
+        and restored.modules.len() == 2 and restored.modules[1] == preview, "default from private edition")
+    require(palette_toolbox(palette, tabs, "").len() == 0 and
+        resolve_default(palette, app, live).is_error(), "consumed toolbox")
+    refused(open_palette(shelf, live), mine.id, app, live)
+    live.unavailable.push(preview)
+    let blocked = open_palette(shelf, live)
+    let limited = palette_toolbox(blocked, tabs, "")[0]
+    require(not limited.default_enabled and not limited.shipped[0].enabled and limited.shipped[1].enabled and
+        not limited.tools[1].enabled, "default bypassed unavailable tool")
+    require(resolve_default(blocked, app, target()).is_error() and not close_palette(blocked), "disabled at open")
+    require(resolve_default(open_palette(shelf, target()), app, live).is_error(), "unavailable at dispatch")
+end fn
+
+fn check_defaults(source: text)
+    let live = target()
+    let shelf = open_catalogue()
+    let fallback = replace_first(source, "default is true", "default is false")
+    let app = studio(replace_first(fallback, "title is \"Focus\"", "title is \"Focus\"\n      default is true"))
+    require(register_application(shelf, app).is_ok(), "one-card default")
+    let cards = split(source, "  views is an array").get(0).unwrap() + "end object\n"
+    let other = studio(replace(cards, "example.studio", "example.second"))
+    other.package_id = "example.second"
+    require(register_application(shelf, other).is_ok(), "tool-only package")
+    let palette = open_palette(shelf, live)
+    let groups = palette_toolbox(palette, [], "")
+    require(groups.len() == 2 and groups[0].title == groups[1].title and
+        groups[1].package_id == other.package_id, "same title merged two applications")
+    require(groups[0].default_view_id == "focus" and groups[0].default_command_id == "place." + editor and
+        groups[0].shipped.len() == 2 and groups[0].shipped[1].command_id == "view.example.studio:edit" and
+        palette_commands(palette, "").len() == 7, "single card duplicated or selected first view")
+    require(groups[1].shipped.len() == 0 and groups[1].default_command_id == "" and
+        not groups[1].default_enabled and groups[1].tools.len() == 2, "invented a default view")
+    require(palette_toolbox(palette, [], "example.second")[0].package_id == other.package_id, "package search")
+    let plan = resolve_default(palette, app, live).unwrap()
+    require(plan.view_id == "focus" and plan.arrangement == "stack" and plan.modules.len() == 1 and
+        plan.modules[0] == editor and plan.command_id == "place." + editor, "lost single-card view")
+    let tool = resolve_placement(open_palette(shelf, live), "place." + editor, app, live).unwrap()
+    require(tool.view_id == "" and tool.arrangement == "", "tool unexpectedly restored a view")
+    let empty = open_palette(shelf, live)
+    require(resolve_default(empty, other, live).is_error() and not close_palette(empty), "no default reused menu")
+    let stale = open_palette(shelf, live)
+    require(remove_application(shelf, app.package_id, app.generation), "withdraw default")
+    let next = studio(fallback)
+    next.generation = "next"
+    require(register_application(shelf, next).is_ok(), "fallback edition")
+    require(palette_toolbox(stale, [], "").len() == 0 and resolve_default(stale, next, live).is_error(),
+        "old package drop selected replacement")
+    let changed = open_palette(shelf, live)
+    require(resolve_default(changed, app, live).is_error() and not close_palette(changed), "stale edition")
+    let before = open_palette(shelf, live)
+    live.desk.revision = live.desk.revision + 1
+    require(resolve_default(before, next, live).is_error(), "stale desk")
+    require(resolve_default(open_palette(shelf, live), next, live).unwrap().view_id == "edit", "first view fallback")
+end fn
+
 fn main() -> i32
     let source = read_text("code/examples/studio.nildata").unwrap()
     check_collision(source)
@@ -217,6 +312,8 @@ fn main() -> i32
     require(not remove_application(shelf, app.package_id, "unknown"), "wrong generation")
     require(enabled(original, preset), "failed change invalidated catalogue")
     check_commands(shelf, app)
+    check_toolbox(shelf, app)
+    check_defaults(source)
     check_limits(shelf, app)
     check_removed_desk(shelf, app)
     check_stale(shelf, source)

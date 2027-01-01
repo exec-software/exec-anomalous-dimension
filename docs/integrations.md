@@ -1235,6 +1235,7 @@ LAMBDA_ROOT=/path/to/exec-lambda ANTIMATTER_ROOT=/path/to/exec-antimatter-next m
 export LAMBDA_ROOT=/path/to/exec-lambda
 export FISSION_ROOT=/path/to/exec-anomalous-reliquary-fission
 export ANOMALOUS_ROOT=/path/to/exec-anomalous
+export OCULUS_ROOT="$ANOMALOUS_ROOT/oculus"
 ./dimension palette "$FISSION_ROOT/code/fission.nildata"
 make reactor fission-placement
 # With a compatible Linux LLVM SDK in NIL_SDK
@@ -1256,9 +1257,19 @@ status and lifecycle cards. Its headless host stays out of the placement
 list. The Lambda adapter appends both cards to an existing Studio desk
 or leaves the page and names unchanged. No VM is started by this check.
 
-The Oculus check exports Anomalous `519a097` and Lambda `0285106` from
-local Git history. Override `OCULUS_REVISION` and `LAMBDA_REVISION` to
-test another pair. It compares the IDs, order and availability of six
+Run `DIMENSION_LAMBDA_NATIVE=1 make lambda` with only `LAMBDA_ROOT` and
+the SDK to test the package header drop. The bridge appends the default
+view to a matching tile, preserves a one-card stack and rejects a field
+or mismatched arrangement. The host owns replacement and undo.
+
+With `OCULUS_ROOT` set, the Oculus check exports the Anomalous and Lambda
+heads from local Git history. It reads the Oculus and Cleanup revisions
+from the OS gitlinks and the desk source list from the OS Djinn driver.
+Supply a separate Oculus checkout if it contains the pinned commit.
+Initialize `vessels/cleanup` in the OS checkout. Leave `OCULUS_ROOT` unset
+to use the legacy monorepo pins Anomalous `519a097` and Lambda `0285106`.
+Override `OCULUS_REVISION` (the OS commit) and `LAMBDA_REVISION` to test
+another pair. The check compares the IDs, order and availability of six
 commands, creates a profile and places Monitor on Signal's desk. Undo
 and redo must each cover the entire change. The test runs in memory
 with a temporary home and no connection to the running desktop.

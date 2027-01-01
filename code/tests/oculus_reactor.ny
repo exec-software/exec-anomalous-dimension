@@ -105,6 +105,16 @@ fn main() -> i32
     check_commands(s, catalogue)
     let prior = open_palette(catalogue, current_target(s))
     create(s, catalogue, signal)
+    let active = current_target(s)
+    let menu = open_palette(catalogue, active)
+    let sections = palette_toolbox(menu, [active.desk.tab], "")
+    require(sections.len() == 2 and sections[0].package_id == monitor.package_id and
+        sections[0].default_command_id == "preset.org.anomalous.monitor" and sections[0].tools.len() == 2 and
+        sections[1].package_id == signal.package_id and sections[1].personal.len() == 1 and
+        sections[1].personal[0].desk_id == active.desk.tab.id, "real toolbox and active Signal profile")
+    let signal_default = resolve_default(menu, signal, active).unwrap()
+    require(signal_default.view_id == "overview" and signal_default.arrangement == "stack" and
+        signal_default.command_id == "place.org.anomalous.signal.peak", "Signal package drop lost its view")
     let id = "preset.org.anomalous.monitor"
     require(resolve_placement(prior, id, monitor, current_target(s)).is_error(), "old desk target")
     let layout = run(s, catalogue, monitor, id)

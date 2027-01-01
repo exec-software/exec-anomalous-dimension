@@ -14,7 +14,7 @@ work=$(mktemp -d "$PWD/build/test-lambda.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
 "$sdk/nilcompiler" -q --no-bundle -I "$sdk" -o "$work/test.nil" \
-    code/tests/lambda.ny code/bridges/lambda.ny code/anomalous.application/open.ny \
+    code/tests/lambda.ny code/bridges/{lambda,placement}.ny code/anomalous.{application,desk,reactor}/open.ny \
     "$lambda/src/lattice/document.ny" "$lambda/src/lattice/operation.ny" \
     "$lambda/src/host/manifest.ny" "$lambda/src/host/catalogue.ny"
 inputs=()
