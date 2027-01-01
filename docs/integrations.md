@@ -899,6 +899,29 @@ maximum size. The final `q2` must still succeed.
 See [ADR 0074](adr/0074-checked-errors.md) for message ownership and
 the behavior of exception-disabled programs.
 
+### Measure stack writes
+
+Pass `--stack-usage` to `vessel-link` or to the final `--make` command.
+Build both patterns from the same source and launch each with the same input.
+The [test program](../code/tests/stack-usage/probe.cpp) deliberately uses
+a 1,536-byte local buffer and returns 17.
+
+```sh
+mkdir -p build
+for pattern in 0xa5 0x5a; do
+  ./dimension c++ --make --large --stack-usage "$pattern" -Os \
+    code/tests/stack-usage/probe.cpp -o "build/stack-$pattern.elf"
+done
+make cc-stack-usage
+```
+
+A normal return appends `stack write depth >= NNNNN bytes` as a separate
+console record. Keep the higher reading. It includes the measurement frame
+and can miss unwritten or restored stack space. Fatal task failures bypass
+reporting. See [ADR 0075](adr/0075-stack-usage.md) for the exact interval.
+Run `make cc-checked-usage` to measure the same inventory input with
+both patterns and verify the application output against Linux.
+
 ### Check the CPython built-in table
 
 Use x86-64 Linux with CPython 3 and the matching development headers and

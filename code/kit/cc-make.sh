@@ -17,11 +17,11 @@ if (( $# == 1 )); then
 fi
 cxxflags=()
 phase= output= deps= depfile=
-layout=() startup=() entry=() flags=() inputs=() sources=()
+layout=() usage=() startup=() entry=() flags=() inputs=() sources=()
 while (( $# )); do
     arg=$1; shift
     case $arg in
-        -o|-I|-isystem|-D|-U|-MF|-MT|-MQ|-L|-l|--main)
+        -o|-I|-isystem|-D|-U|-MF|-MT|-MQ|-L|-l|--main|--stack-usage)
             [[ -n ${1:-} && $1 != @* && ( $1 != -* || $1 == - ) ]] || fail "missing argument for $arg"
             value=$1; shift ;;
     esac
@@ -32,6 +32,9 @@ while (( $# )); do
         -o)
             [[ -z $output ]] || fail 'duplicate -o'
             output=$value ;;
+        --stack-usage)
+            (( ! ${#usage[@]} )) || fail 'duplicate --stack-usage'
+            usage=("$arg" "$value") ;;
         --startup)
             (( ! ${#startup[@]} )) || fail 'duplicate --startup'
             startup=("$arg") ;;
@@ -65,7 +68,7 @@ while (( $# )); do
 done
 
 if [[ -n $phase ]]; then
-    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} && ! ${#layout[@]} && ! ${#startup[@]} )) || fail 'compile one source without link options'
+    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} && ! ${#layout[@]} && ! ${#startup[@]} && ! ${#usage[@]} )) || fail 'compile one source without link options'
     if [[ -z $output && ( $phase == -c || $phase == -S ) ]]; then
         name=${inputs[0]##*/}
         [[ $name != - ]] || fail 'specify -o for standard input'
@@ -110,4 +113,4 @@ if (( ${#sources[@]} )); then
         inputs[index]=$stage/$index.o
     done
 fi
-"$kit" vessel-link "${entry[@]}" "${layout[@]}" "${startup[@]}" -o "$output" "${inputs[@]}"
+"$kit" vessel-link "${entry[@]}" "${layout[@]}" "${startup[@]}" "${usage[@]}" -o "$output" "${inputs[@]}"
