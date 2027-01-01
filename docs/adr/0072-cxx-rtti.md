@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0071 · Resolve C++ runtime types across translation units
+# 0072 · Resolve C++ runtime types across translation units
 
 Accepted on 2026-12-31. Extends [the Clang driver](0025-clang-vessel-builds.md)
 and [C++ lifetimes](0063-cxx-lifetimes.md).

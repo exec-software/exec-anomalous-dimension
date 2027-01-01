@@ -842,7 +842,7 @@ Both the bundled and GNU header profiles provide `<typeinfo>`.
 A failed pointer cast returns null. In this profile a failed reference
 cast ends the task with `C++ bad_cast`, and applying `typeid` to a null
 polymorphic dereference ends it with `C++ bad_typeid`. Both return 70.
-See [ADR 0071](adr/0071-cxx-rtti.md) for identity and linking rules.
+See [ADR 0072](adr/0072-cxx-rtti.md) for identity and linking rules.
 
 ### Check the CPython built-in table
 
