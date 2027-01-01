@@ -111,6 +111,12 @@ git diff --check
   from initialization through destruction. `make cc-checked-usage` adds
   a GNU container application with exception handling on the expanded
   x87/SSE2 loader. See [ADR 0075](docs/adr/0075-stack-usage.md).
+- `make cc-a2e-pattern` compares the [A2E adapter](docs/integrations.md#run-the-a2e-pattern-adapter)
+  with the upstream SDK and Linux on 39 requests. Set `A2E_ROOT` and
+  `NIL_COMPILER_ROOT` to the pinned source trees. Include it in `cc-ports`
+  with `ANOMALOUS_TEST_A2E_PATTERN=1`.
+- `make cc-deque` checks GNU deque block reuse, insertions and erasure
+  on the plain and exception profiles. See [ADR 0082](docs/adr/0082-gnu-deque.md).
 - `make cc-ostream` compares an application and archive built with
   different C++ header profiles and checks failures on the console.
   `make cc-nil-contracts` runs the two [upstream NIL C++ suites](docs/integrations.md#run-the-nil-compiler-contract-tests)

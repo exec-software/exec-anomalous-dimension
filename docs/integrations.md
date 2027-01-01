@@ -411,6 +411,31 @@ Each suite runs once uninstrumented and twice with different stack
 fill bytes. The greater depth is a lower bound for those runs.
 See [ADR 0081](adr/0081-console-streams.md) for the scope of the comparison.
 
+## Run the A2E pattern adapter
+
+The [Linux A2E adapter](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/blob/a899f1f0e4ea65fed5324fd650f2f28a3923b63f/native/probe_pattern.cpp)
+accepts a single binary request. Four signed little-endian 64-bit words
+give the pattern length, input length, byte offset and full-match flag.
+The pattern and input follow and together occupy up to 1,024 bytes.
+A successful process writes a status word and any capture offset/length
+pairs. The longest reply in the test is 1,016 bytes.
+
+Set `A2E_ROOT` to the [A2E checkout](https://github.com/exec-software/exec-anomalous-linux-a2eruntime/tree/a899f1f0e4ea65fed5324fd650f2f28a3923b63f)
+and `NIL_COMPILER_ROOT` to the [NIL compiler checkout](https://github.com/exec-software/exec-nilf-compiler/tree/2c30cc51d24512f23c487a613764e8f16df15182)
+with the single-use pattern engine and instruction preflight. Use the
+[expanded floating-point loader](#use-floating-point-arithmetic), a NIL
+SDK supporting `--exceptions`, GNU 13 or 14 headers and Linux `cc` and
+`c++` for the reference build.
+
+Run `make cc-a2e-pattern`. The [test](../code/tests/cc-a2e-pattern.sh)
+checks all nine source digests before invoking A2E's own search suite.
+It cross-compiles the original adapter and matcher with C++23. Only
+the guest matcher gets `-DNIL_PATTERN_NO_CACHE=1`. The Linux run checks
+the SDK API and the adapter's wire format. The guest must reproduce
+all 30 replies and the exit codes of nine rejected requests. Six more
+launches measure stack writes. See [ADR 0083](adr/0083-a2e-pattern.md)
+for the limits of this comparison.
+
 ## Build the NIL binding classifier
 
 The [classifier](../code/tests/bindings.cpp) calls the NIL compiler's
@@ -981,7 +1006,7 @@ the emergency allocation reserve and verification steps.
 ### Recover from container errors
 
 With GNU 13 or 14 headers and the [exception profile](#catch-c-exceptions),
-`at()` on an array, vector, string or string view can throw
+`at()` on an array, deque, vector, string or string view can throw
 `std::out_of_range`. An excessive vector or string reservation can throw
 `std::length_error`. The [inventory caller](../code/tests/checked/main.cpp)
 catches individual errors after a [separate archive](../code/tests/checked/library.cpp)

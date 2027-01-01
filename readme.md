@@ -308,7 +308,7 @@ output. This path compiles its source without an Android runtime.
 | [Floating-point ABI](docs/adr/0065-x87-sse2.md) | Opt in to scalar float, double and extended-precision long double arithmetic, including `difftime`, square roots, rounding, classification, signs and extrema. [Numeric input](docs/adr/0068-floating-input.md) supports `strtod`, `strtof` and `atof`. |
 | Freestanding C++ | `<cstddef>`, `<cstdint>`, `<cstring>`, allocation in `<cstdlib>`, and `<new>` with ordinary, nonthrowing, aligned and placement forms. |
 | [C++ console output](docs/integrations.md#write-to-the-console-in-c) | C++17 and later support narrow text, decimal integers and flushing with `std::cout`, `std::cerr` and `std::clog`. The GNU profile also accepts strings and string views. |
-| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, `std::vector`, `std::unique_ptr` and `std::make_unique`. |
+| Optional GNU C++ | Tested libstdc++ 13 and 14 with arrays, spans, sorting, integer limits, accumulation, tuples, `std::byteswap`, `optional::transform`, narrow `std::string_view` and `std::string`, integer `std::to_string`, [`std::deque`](docs/adr/0082-gnu-deque.md), `std::vector`, `std::unique_ptr` and `std::make_unique`. |
 
 One console call can send up to 511 bytes of NUL-free UTF-8 to a
 host that has granted the console right. On failure, character, string
@@ -367,7 +367,9 @@ make cc-gnu
 
 The [C++23 log reader](docs/integrations.md#parse-log-records-with-gnu-string-views)
 uses the same profile and the large layout. Run `make cc-string-view`
-with the matching OS checkout to test it. The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
+with the matching OS checkout to test it. The [A2E pattern adapter](docs/integrations.md#run-the-a2e-pattern-adapter)
+runs the original C++ application with GNU deque support and binary output.
+The [percentile reader](docs/integrations.md#calculate-percentiles-with-a-gnu-vector)
 sorts up to 4,096 readings in a vector. Run `make cc-vector` to test it.
 
 For text that must survive a change to its input, use `<string>` with

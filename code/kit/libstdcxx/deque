@@ -1,0 +1,46 @@
+// Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+// Select GNU's deque implementation for this target. Keep hosted-only
+// resources and the default hosted container entry point out of the build.
+#pragma once
+#include <bits/c++config.h>
+#if (_GLIBCXX_RELEASE == 13 || _GLIBCXX_RELEASE == 14) && __cplusplus >= 201103L && !_GLIBCXX_HOSTED \
+    && defined(__ANOMALOUS__) && !defined(_GLIBCXX_DEBUG)
+#include <bits/dimension_allocator.h>
+#include <bits/stl_construct.h>
+#include <bits/stl_uninitialized.h>
+#include <bits/stringfwd.h>
+#include <bits/stl_deque.h>
+#include <bits/refwrap.h>
+#include <bits/range_access.h>
+// GNU's internal copy overloads name this type even without stream input.
+namespace std { template<class C, class T> class istreambuf_iterator; }
+#include <bits/deque.tcc>
+
+#if __cplusplus >= 202002L
+// Use the freestanding algorithms, then destroy the removed suffix.
+// Keep the predicate by reference so a move-only callable still works.
+#include <algorithm>
+namespace std {
+#if __cplusplus > 202302L
+    template<class T, class A, class U = T>
+#else
+    template<class T, class A, class U>
+#endif
+    constexpr typename deque<T, A>::size_type erase(deque<T, A> &v, const U &value) {
+        const auto before = v.size();
+        v.erase(std::remove(v.begin(), v.end(), value), v.end());
+        return before - v.size();
+    }
+
+    template<class T, class A, class Predicate>
+    constexpr typename deque<T, A>::size_type erase_if(deque<T, A> &v, Predicate pred) {
+        const auto before = v.size();
+        v.erase(std::remove_if(v.begin(), v.end(), std::ref(pred)), v.end());
+        return before - v.size();
+    }
+}
+#endif
+#else
+#include_next <deque>
+#endif
