@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0077 · Skip occupied slots when allocating C storage
+# 0079 · Skip occupied slots when allocating C storage
 
 Accepted on 2026-12-31. Extends [arena reuse](0021-vessel-storage-reuse.md)
 to workloads with many live objects on the [expanded layout](0056-expanded-console.md).

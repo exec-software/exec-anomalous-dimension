@@ -1,15 +1,15 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0082 · Report the shared arena reservation at application exit
+# 0084 · Report the shared arena reservation at application exit
 
 Accepted on 2027-01-01. Extends [stack measurement](0075-stack-usage.md)
-and [arena reuse](0077-arena-search.md).
+and [arena reuse](0079-arena-search.md).
 
 ## Problem
 
 A guest can have plenty of stack space and still exhaust the shared
-arena. For example, the [A2E matcher](0081-a2e-pattern.md) initially ran
+arena. For example, the [A2E matcher](0083-a2e-pattern.md) initially ran
 out of space before it could report the instruction limit. Inspecting
 only C allocation calls would miss direct Ny allocations. Sampling from
 the host after Ny context teardown would always report zero.

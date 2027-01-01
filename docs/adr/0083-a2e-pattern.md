@@ -1,10 +1,10 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0081 · Qualify the A2E binary pattern adapter
+# 0083 · Qualify the A2E binary pattern adapter
 
-Accepted on 2027-01-01. Extends [binary output](0078-writable-streams.md)
-and [GNU deque support](0080-gnu-deque.md).
+Accepted on 2027-01-01. Extends [binary output](0080-writable-streams.md)
+and [GNU deque support](0082-gnu-deque.md).
 
 ## Problem
 

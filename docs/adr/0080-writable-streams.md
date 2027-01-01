@@ -1,7 +1,7 @@
 <!-- Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
 SPDX-License-Identifier: MIT -->
 
-# 0078 · Save one binary result from a console program
+# 0080 · Save one binary result from a console program
 
 Accepted on 2027-01-01. Extends [launch inputs](0060-console-startup.md)
 and [standard streams](0035-standard-streams.md).
