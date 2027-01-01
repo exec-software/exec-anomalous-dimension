@@ -373,7 +373,138 @@ fn check_defaults(source: text)
     require(resolve_default(open_palette(shelf, live), next, live).unwrap().view_id == "edit", "first view fallback")
 end fn
 
+fn workbench_tab(id: text, title: text, application: text, action: text) -> desk_tab
+    return desk_tab { id: id, title: title, package_id: "host." + application, application: application,
+        view_id: "view." + id, personal: true, action_id: "action." + id, action_title: action }
+end fn
+
+fn workbench_fixture() -> desk_strip
+    # A child can precede its parent in the host strip. Personal views can
+    # draw on different applications, and their titles can repeat.
+    let tabs = [workbench_tab("rig", "Rigging", "Animate", "Inspect joints"),
+        workbench_tab("studio", "Genhenna", "Studio", "Render image"),
+        workbench_tab("review", "Genhenna", "Review", "Approve"),
+        workbench_tab("shots", "Shots", "Viewer", "Compare takes")]
+    return desk_strip { tabs: tabs, active: "review", generation: 12 }
+end fn
+
+fn child_of(id: text, root: text) -> workbench_link
+    return workbench_link { child_id: id, parent_id: root }
+end fn
+
+fn check_workbench_topology()
+    let strip = workbench_fixture()
+    let rig = child_of("rig", "studio")
+    let deep = child_of("shots", "rig")
+    let cycle = child_of("studio", "rig")
+    require(open_workbenches(strip, [rig, deep], "review").is_error() and
+        open_workbenches(strip, [deep, rig], "").is_error(), "third level escaped filtering")
+    require(open_workbenches(strip, [rig, cycle], "").is_error() and
+        open_workbenches(strip, [child_of("studio", "studio")], "").is_error(), "cycle in workbenches")
+    require(open_workbenches(strip, [rig, rig], "").is_error() and
+        open_workbenches(strip, [rig, child_of("rig", "review")], "").is_error(), "duplicate child")
+    require(open_workbenches(strip, [child_of("rig", "hidden")], "").is_error() and
+        open_workbenches(strip, [child_of("hidden", "studio")], "").is_error(), "hidden link endpoint")
+    let malformed = workbench_fixture()
+    malformed.tabs[0].id = "studio"
+    require(open_workbenches(malformed, [], "").is_error(), "duplicate ID")
+    malformed.tabs[0].id = "rig"
+    malformed.tabs[0].action_id = ""
+    require(open_workbenches(malformed, [], "").is_error(), "invalid UNIBAR action")
+    strip.active = "hidden"
+    require(open_workbenches(strip, [], "").is_error(), "hidden active desk")
+    let empty = open_workbenches(empty_strip(), [], "").unwrap()
+    require(workbench_rows(empty).len() == 0 and close_workbenches(empty) and
+        not close_workbenches(empty), "empty strip and dismissal")
+end fn
+
+fn check_workbench_selection()
+    let strip = workbench_fixture()
+    let rig = child_of("rig", "studio")
+    let shots = child_of("shots", "studio")
+    let above = drawer_setting { edge: "left", anchor: 499 }
+    let menu = open_workbenches(strip, [shots, rig], "").unwrap()
+    let nodes = workbench_rows(menu)
+    require(nodes.len() == 4 and nodes[0].tab.id == "studio" and nodes[0].has_children and
+        nodes[1].tab.id == "rig" and nodes[2].tab.id == "shots" and nodes[3].selected,
+        "strip order and active workbench")
+    require(nodes[1].parent_id == "studio" and not nodes[1].has_children and
+        nodes[3].parent_id == "" and not nodes[3].has_children, "two levels")
+    nodes[0].tab.action_title = "Forged"
+    nodes[1].parent_id = "review"
+    require(workbench_rows(menu)[1].parent_id == "studio", "row alias changed a link")
+    let alias = menu
+    let root = resolve_workbench(menu, "studio", strip, [rig, shots], above, "wiring").unwrap()
+    require(root.strip.active == "studio" and root.root_id == "studio" and root.unibar.drawer_in_menu and
+        root.unibar.tab.action_title == "Render image" and root.unibar.layer == "wiring" and
+        root.unibar.generation == 13, "select root with its own UNIBAR")
+    require(workbench_rows(alias).len() == 0 and
+        resolve_workbench(alias, "rig", strip, [rig, shots], above, "desktop").is_error(), "replayed workbench")
+    let search = open_workbenches(root.strip, [rig, shots], "GENHENNA joints").unwrap()
+    let hits = workbench_rows(search)
+    require(hits.len() == 2 and hits[0].selected and hits[0].tab.id == "studio" and
+        hits[1].tab.id == "rig", "search retained the correct parent")
+    let below = drawer_setting { edge: "right", anchor: 500 }
+    let child = resolve_workbench(search, "rig", root.strip, [shots, rig], below, "desktop").unwrap()
+    require(child.root_id == "studio" and child.strip.active == "rig" and not child.unibar.drawer_in_menu and
+        child.unibar.tab.application == "Animate" and child.unibar.tab.action_id == "action.rig" and
+        child.unibar.tab.view_id == "view.rig" and child.unibar.generation == 14, "child context")
+    require(strip.active == "review" and root.strip.active == "studio", "navigation mutated an older strip")
+    let again = open_workbenches(child.strip, [rig, shots], "").unwrap()
+    let same = resolve_workbench(again, "rig", child.strip, [rig, shots], above, "desktop").unwrap()
+    same.strip.tabs[0].title = "Edited copy"
+    require(same.strip.generation == 14 and child.strip.tabs[0].title == "Rigging" and
+        same.unibar.tab.title == "Rigging", "idempotent selection leaked an alias")
+end fn
+
+fn check_workbench_freshness()
+    let above = drawer_setting { edge: "top", anchor: 500 }
+    let rig = child_of("rig", "studio")
+    let links = [rig, child_of("shots", "studio")]
+    let strip = workbench_fixture()
+    let group = open_workbenches(strip, links, "render image").unwrap()
+    require(workbench_rows(group).len() == 3, "root search lost its children")
+    require(close_workbenches(group) and
+        resolve_workbench(group, "studio", strip, links, above, "desktop").is_error(), "dismissed strip selected")
+    let reordered = open_workbenches(strip, links, "").unwrap()
+    let moved_strip = move_desk(strip, "shots", 0).unwrap()
+    let reordered_rows = workbench_rows(open_workbenches(moved_strip, links, "").unwrap())
+    require(reordered_rows[0].tab.id == "studio" and reordered_rows[1].tab.id == "shots" and
+        reordered_rows[2].tab.id == "rig", "sibling identity lost on reorder")
+    moved_strip.generation = strip.generation
+    require(resolve_workbench(reordered, "shots", moved_strip, links, above, "desktop").is_error(),
+        "changed strip order accepted")
+    let filtered = open_workbenches(strip, links, "joints").unwrap()
+    require(resolve_workbench(filtered, "shots", strip, links, above, "desktop").is_error() and
+        not close_workbenches(filtered), "filtered sibling or stale handle")
+    let hidden = open_workbenches(strip, links, "").unwrap()
+    let removed = remove_desk(strip, "rig").unwrap()
+    removed.generation = strip.generation
+    require(resolve_workbench(hidden, "rig", removed, [links[1]], above, "desktop").is_error(),
+        "hidden desk selected with unchanged generation")
+    let moved = open_workbenches(strip, links, "").unwrap()
+    rig.parent_id = "review"
+    require(resolve_workbench(moved, "rig", strip, links, above, "desktop").is_error(), "changed parent accepted")
+    let before = open_workbenches(strip, links, "").unwrap()
+    strip.tabs[0].action_id = "changed"
+    require(resolve_workbench(before, "rig", strip, links, above, "desktop").is_error(), "stale action accepted")
+    let stale = open_workbenches(strip, links, "").unwrap()
+    strip.generation = strip.generation + 1
+    require(resolve_workbench(stale, "rig", strip, links, above, "desktop").is_error(), "old generation accepted")
+    let bad = open_workbenches(strip, links, "").unwrap()
+    require(resolve_workbench(bad, "rig", strip, links, above, "other").is_error() and
+        not close_workbenches(bad), "invalid layer did not spend menu")
+    strip.generation = 9223372036854775807
+    let last = open_workbenches(strip, links, "").unwrap()
+    require(resolve_workbench(last, "studio", strip, links, above, "desktop").is_error(), "generation wrapped")
+    strip.generation = -1
+    require(open_workbenches(strip, links, "").is_error(), "negative generation")
+end fn
+
 fn main() -> i32
+    check_workbench_topology()
+    check_workbench_selection()
+    check_workbench_freshness()
     let source = read_text("code/examples/studio.nildata").unwrap()
     check_collision(source)
     let shelf = open_catalogue()

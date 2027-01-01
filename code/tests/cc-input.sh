@@ -5,6 +5,10 @@ set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/../.."
 : "${ANOMALOUS_ROOT:?set ANOMALOUS_ROOT to a snapshot-enabled OS checkout}"
+if (( $# > 1 )) || [[ $# == 1 && $1 != --compact-headers ]]; then
+    echo 'Usage: cc-input.sh [--compact-headers]' >&2
+    exit 2
+fi
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/cc-input.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -18,10 +22,10 @@ digest() {
 unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG
 ./dimension c++ -c -Wall -Wextra -Werror -pedantic-errors code/examples/inspect.cpp -o "$stage/inspect.o"
 reader="$stage/inspect.elf"
-./dimension vessel-link -o "$reader" "$stage/inspect.o"
+./dimension vessel-link "$@" -o "$reader" "$stage/inspect.o"
 total="$stage/total.elf"
 ./dimension c++ -c -Wall -Wextra -Werror -pedantic-errors code/examples/total.cpp -o "$stage/total.o"
-./dimension vessel-link -o "$total" "$stage/total.o"
+./dimension vessel-link "$@" -o "$total" "$stage/total.o"
 approvals=(--sha256 "$(digest "$reader")" "$reader" --sha256 "$(digest "$total")" "$total")
 if [[ -n ${HAG_ROOT:-} ]]; then
     # Keep the chosen snapshot and its hosted reference in a private kit.
@@ -35,7 +39,7 @@ if [[ -n ${HAG_ROOT:-} ]]; then
     fi
     NIL_SDK=$(realpath "${NIL_SDK:-.execute/toolchain/nil-sdk/bin}") \
         ANOMALOUS_ROOT=$(realpath "$ANOMALOUS_ROOT") HAG_ROOT=$(realpath "$HAG_ROOT") \
-        "$stage/code/tests/hag-snapshot.sh"
+        "$stage/code/tests/hag-snapshot.sh" "$@"
     hag="$stage/build/hag-snapshot"
     approvals+=(--sha256 "$(digest "$hag.elf")" "$hag.elf")
 fi

@@ -76,6 +76,10 @@ application host has been qualified.
 - `anomalous.document` validates bounded text and checks the identity and
   version of an acknowledged save. The service connection belongs to the
   caller.
+- [`anomalous.editor`](code/anomalous.editor/readme.md) checks local UTF-8
+  edits and saves against a snapshot in a host-selected Linux directory.
+  [ADR 0093](docs/adr/0093-hosted-editor-documents.md) covers the hosted
+  scope. Run `make editor` for the Ny and Matrix checks.
 - `anomalous.application` previews composable packages and their context.
   The [Lambda adapter](code/bridges/lambda.ny) constructs a real host
   catalogue and layout. It does not install an image or run a desktop.
@@ -99,6 +103,10 @@ application host has been qualified.
   session. `anomalous.properties` binds a declared preference to the same
   session. [ADR 0006](docs/adr/0006-application-properties.md) explains the
   Linux process checks and the remaining authentication boundary.
+- [`anomalous.permissions`](code/anomalous.permissions/readme.md) shows
+  known requests and current grants and resolves separate review and
+  revocation destinations. [ADR 0097](docs/adr/0097-permissions-hub.md)
+  covers the host boundary. Run `make permissions` for both languages.
 - `anomalous.cleanup` checks explicit preview and attended apply
   approvals. [ADR 0013](docs/adr/0013-cleanup-approval.md) describes
   the provider's ticket ownership and the limits of the hosted checks.
@@ -108,6 +116,14 @@ application host has been qualified.
 - `anomalous.network` decodes one host-supplied device report, address
   exchange or ordered firewall observation. [ADR 0050](docs/adr/0050-network-observations.md)
   documents the three read permissions and the missing live channel.
+- [`anomalous.presentation`](code/anomalous.presentation/readme.md)
+  separates placement, paint and input for Atom controls. Run
+  `./dimension presentation` for a hosted example.
+  [ADR 0092](docs/adr/0092-atom-presentation.md) covers its limits.
+- [`anomalous.tutor`](code/anomalous.tutor/readme.md) binds a reviewed
+  guide to one host session and checks the person's activation against
+  the current control. [ADR 0096](docs/adr/0096-hosted-tutor-guides.md)
+  covers ticket retirement and limits. Run `make tutor` for both languages.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and
@@ -116,6 +132,8 @@ application host has been qualified.
   checks selections against the live desk. [ADR 0016](docs/adr/0016-reactor-placement.md)
   covers whole-view placement, the Fission and Oculus checks and the
   remaining platform work for installation and launch.
+  [ADR 0085](docs/adr/0085-workbench-strip.md) adds two-level workbench
+  navigation over visible desk tabs and restores the selected UNIBAR context.
 - `anomalous.inventory` remembers reviewed editions in a private Linux
   directory. Restart requires fresh verification. Replacement retires
   the old menu and installation-bound approvals. [ADR 0009](docs/adr/0009-application-inventory.md)
@@ -149,7 +167,9 @@ application host has been qualified.
 
 ## Remaining work
 
-The kit passes against a clean SDK at NIL Framework revision `167ae3a`.
+The original checks run on a clean SDK at NIL Framework revision `167ae3a`.
+That SDK skips editor reflection and consumers because it predates verified
+rooted I/O. Use `7666887` or a compatible SDK to include the editor checks.
 The OS pins a different runtime, built with uncommitted inputs. Replacing
 and qualifying that pin is separate work in the OS repository.
 
@@ -176,7 +196,9 @@ conversion and verifies the lifetime of the task's C and C++ error state.
 per selected launch. The original HAG Info entry can report a captured
 render node. [ADR 0080](docs/adr/0080-writable-streams.md) adds task-local
 temporary files and a single caller-selected result saved after a successful
-boot session. A general filesystem and live device access remain open.
+boot session. [ADR 0086](docs/adr/0086-console-result.md) raises the
+optional result limit to 64 KiB on the expanded loader. A general
+filesystem and live device access remain open.
 [ADR 0030](docs/adr/0030-integer-ranges.md) adds C locale byte operations
 and C++ integer conversions over bounded character ranges.
 [ADR 0031](docs/adr/0031-descriptor-output.md) lets the unchanged NDK

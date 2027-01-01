@@ -45,6 +45,18 @@ pub struct invocation
     needs_port: bool
 end struct
 
+pub struct card_settings_plan
+    title: text
+    route: text
+    package_version: text
+    action: invocation
+end struct
+
+pub struct card_launch
+    disposition: text
+    owner: module_plan
+end struct
+
 fn member(row: Value, key: text) -> Value
     let slot = object_get(row, key)
     if slot.is_error() then return null_value().unwrap() end if
@@ -170,7 +182,7 @@ fn properties(row: Value, key: text) -> bool
 end fn
 
 fn describe_block(block: Value) -> text
-    if not fields(block, ["id", "kind", "discovery", "ports", "verbs", "requires", "repeatable", "properties"]) then
+    if not fields(block, ["id", "kind", "discovery", "ports", "verbs", "requires", "repeatable", "properties", "settings"]) then
         return "unsupported module field"
     end if
     if has(block, "kind") and not among(["card", "bar", "backdrop", "buffer"], string_at(block, "kind")) then
@@ -206,6 +218,18 @@ fn describe_block(block: Value) -> text
         if not properties(verb, "takes") then return "invalid verb arguments" end if
         if has(verb, "gives") and not readable(string_at(verb, "gives")) then return "invalid return type" end if
     end for
+    if has(block, "settings") then
+        let panel = member(block, "settings")
+        if string_at(block, "kind") != "card" or not fields(panel, ["title", "route", "action"]) or
+           not readable(string_at(panel, "title")) or
+           not among(["inline", "overlay", "uniscreen"], string_at(panel, "route")) then
+            return "invalid card settings"
+        end if
+        let action = named(block, "verbs", string_at(panel, "action"))
+        if string_at(action, "id") == "" or size(member(action, "takes")).unwrap_or(0) != 0 then
+            return "card settings need a local verb without arguments"
+        end if
+    end if
     for port in ports
         if not fields(port, ["id", "title", "direction", "accepts"]) or not readable(string_at(port, "title")) or
            not among(["in", "out"], string_at(port, "direction")) or not words(port, "accepts", false) or
@@ -295,6 +319,7 @@ end fn
 
 fn block_hit(block: Value, query: text) -> bool
     let info = member(block, "discovery")
+    if hit(member(block, "settings"), ["title"], query) then return true end if
     if hit(block, ["id"], query) or hit(info, ["title", "description", "category"], query) then return true end if
     for word in texts(info, "keywords")
         if contains(to_lower(word), query) then return true end if
@@ -348,6 +373,12 @@ pub fn plan_module(application: Value, module_id: text, context_id: text,
                    instance_id: text) -> Result<module_plan, text>
     let issue = check_package(application)
     if issue != "" then return Result.Error(issue) end if
+    return checked_module(application, module_id, context_id, instance_id)
+end fn
+
+# Internal only. Callers must have validated the entire declaration.
+fn checked_module(application: Value, module_id: text, context_id: text,
+                  instance_id: text) -> Result<module_plan, text>
     if not identifier(context_id) or not identifier(instance_id) then return Result.Error("invalid context or instance") end if
     let block = named(application, "modules", module_id)
     if string_at(block, "id") == "" then return Result.Error("unknown module") end if
@@ -393,8 +424,11 @@ pub fn plan_invocation(application: Value, module_id: text, verb_id: text,
                        context_id: text, instance_id: text) -> Result<invocation, text>
     let planned = plan_module(application, module_id, context_id, instance_id)
     if planned.is_error() then return Result.Error(planned.unwrap_error()) end if
-    let owner = planned.unwrap()
-    let verb = named(named(application, "modules", module_id), "verbs", verb_id)
+    return checked_invocation(planned.unwrap(), named(application, "modules", module_id), verb_id)
+end fn
+
+fn checked_invocation(owner: module_plan, block: Value, verb_id: text) -> Result<invocation, text>
+    let verb = named(block, "verbs", verb_id)
     if string_at(verb, "id") == "" then return Result.Error("unknown module or verb") end if
     let mut claims = owner.requires
     for claim in texts(verb, "requires")
@@ -402,9 +436,52 @@ pub fn plan_invocation(application: Value, module_id: text, verb_id: text,
     end for
     return Result.Ok(invocation {
         package_id: owner.package_id, module_id: owner.module_id, verb_id: verb_id,
-        context_id: context_id, instance_id: instance_id, requires: claims,
+        context_id: owner.context_id, instance_id: owner.instance_id, requires: claims,
         gives: string_at(verb, "gives"), needs_port: owner.needs_port
     })
+end fn
+
+# Reuse the entire invocation plan, including module and verb requirements.
+# Neither the declaration nor this plan carries permission to invoke it.
+pub fn plan_card_settings(application: Value, module_id: text, context_id: text,
+                          instance_id: text) -> Result<card_settings_plan, text>
+    let planned = plan_module(application, module_id, context_id, instance_id)
+    if planned.is_error() then return Result.Error(planned.unwrap_error()) end if
+    let block = named(application, "modules", module_id)
+    let panel = member(block, "settings")
+    if not has(panel, "action") then return Result.Error("card settings unavailable") end if
+    let action = checked_invocation(planned.unwrap(), block, string_at(panel, "action"))
+    if action.is_error() then return Result.Error(action.unwrap_error()) end if
+    return Result.Ok(card_settings_plan {
+        title: string_at(panel, "title"), route: string_at(panel, "route"),
+        package_version: string_at(application, "version"), action: action.unwrap()
+    })
+end fn
+
+# The host supplies its current instance in this context (empty if absent)
+# and a fresh candidate for starts. Only the host can authorize an alternate.
+pub fn plan_card_launch(application: Value, module_id: text, context_id: text,
+                        current_id: text, fresh_id: text, alternate: bool) -> Result<card_launch, text>
+    let issue = check_package(application)
+    if issue != "" then return Result.Error(issue) end if
+    let block = named(application, "modules", module_id)
+    if string_at(block, "kind") != "card" then return Result.Error("expected a card") end if
+    if current_id != "" and not identifier(current_id) then return Result.Error("invalid live instance") end if
+    let single = not bool_value(member(block, "repeatable")).unwrap_or(true)
+    let mut disposition = "start"
+    let mut chosen = fresh_id
+    if current_id != "" then
+        if single and not alternate then
+            disposition = "focus"
+            chosen = current_id
+        else
+            if current_id == fresh_id then return Result.Error("expected a fresh instance") end if
+            if alternate then disposition = "alternate" end if
+        end if
+    end if
+    let owner = checked_module(application, module_id, context_id, chosen)
+    if owner.is_error() then return Result.Error(owner.unwrap_error()) end if
+    return Result.Ok(card_launch { disposition: disposition, owner: owner.unwrap() })
 end fn
 
 # A structural check only. The host must authorize the operation separately.

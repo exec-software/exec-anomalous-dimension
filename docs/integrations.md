@@ -63,7 +63,7 @@ For a project-local header choice, first run
 `unset ANOMALOUS_GXX_INCLUDE ANOMALOUS_GXX_CONFIG`. Explicit roots
 select the GNU profile for all C++ builds in that environment.
 From the kit root, install the
-[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/12a7ab669c9357ac46f907dbdef0cb810af482fe)
+[Ny vessel binding](https://github.com/exec-software/exec-anomalous-vessels-ny-vessel/tree/f8aad674c2c5302700dec29c5b915a2421f23286)
 once from an assembled checkout. Skip this step if it is already installed.
 
 ```sh
@@ -71,7 +71,9 @@ ANOMALOUS_ROOT=/path/to/exec-anomalous ./dimension vessel-install
 ```
 
 The installation contains only the entry assembly, linker script and
-licence. Each offline link verifies the pinned files. You can also set
+licence. Each offline link verifies the pinned files. The [current
+binding](adr/0087-offline-binding.md) takes precedence over an existing
+`12a7ab6` install. Both support all three memory layouts. You can also set
 `ANOMALOUS_ROOT` to link directly against a different trusted checkout.
 Keep the SDK location available at configure and build time.
 
@@ -241,6 +243,29 @@ digest of a private 16 MiB snapshot, boots it under QEMU and verifies the
 same console transcript as `vessel-run`. The guest reports its executable
 size within the 8 KiB limit. There is no independent ELF comparison during
 replay. The OS source tree, Cargo, NIL SDK and compiler are unnecessary.
+
+## Reduce the code used by Ny requests
+
+If a program barely exceeds its code limit, try `--compact-headers` at
+the final link. It shares the code that prepares request headers for
+eight Ny calls. It works with any of the three layouts and leaves the
+data, arena and stack limits unchanged. Each request makes an extra
+call and return. Install [Ny binding f8aad67](adr/0087-offline-binding.md)
+or use a matching checkout. Older bindings reject the option.
+
+```sh
+mkdir -p build
+./dimension c++ --make --native code/examples/inspect.cpp -o build/inline.elf
+./dimension c++ --make --native --compact-headers code/examples/inspect.cpp -o build/shared.elf
+size build/inline.elf build/shared.elf
+```
+
+For a split build, add `--compact-headers` to `vessel-link`, Make's
+`LDFLAGS` or CMake's `target_link_options`. Leave compilation flags alone.
+Use `readelf -lW` to check the actual executable segment including
+alignment gaps. On the compact layout its limit is 8,192 bytes.
+Recompute the approval digest after linking. See
+[ADR 0089](adr/0089-compact-headers.md).
 
 ## Link a larger program
 
@@ -600,6 +625,33 @@ toolchain, configure with
 the default `--main-void`. For a no-argument entry, keep the default
 and use `target_link_options(myapp PRIVATE --startup)`.
 
+## Use file descriptors
+
+Include `<fcntl.h>` and `<unistd.h>` to open the names supplied at launch.
+A program without structured startup can still open `"input"`. Include
+`<stdio.h>` for `fileno`. Read from a separate handle to preserve stdin's
+position, for example when inspecting the last byte of a nonempty input.
+
+```c
+int last_byte(void) {
+    int fd = open("input", O_RDONLY);
+    if (fd < 0)
+        return -1;
+    unsigned char c;
+    int ok = lseek(fd, -1, SEEK_END) >= 0 && read(fd, &c, 1) == 1;
+    close(fd);
+    return ok ? c : -1;
+}
+```
+
+For the granted output use `O_WRONLY` or `O_RDWR` and select `O_CREAT`,
+`O_TRUNC`, `O_EXCL` with `O_CREAT`, or `O_APPEND` as needed. Supply a
+creation mode with `O_CREAT`. Private files have no permission bits.
+`O_CLOEXEC` is accepted. A descriptor and its associated stream share
+one cursor. Each independent open takes one of four available slots,
+including temporary files. Closing either handle releases its slot.
+See [ADR 0090](adr/0090-file-descriptors.md) and `make cc-descriptors`.
+
 ## Save a binary result
 
 Use `--startup --expanded --writable` at the final link. A program can
@@ -639,15 +691,59 @@ to the following executable. The destination must be a regular file or
 a new name in an existing directory, separate from the inputs, disk,
 executables and transcript. Do not use symlinks.
 
-Both options can save up to 4,096 bytes. Check every write for failure.
-An oversized write fails with `ENOSPC` and leaves the file unchanged.
-A full result leaves two of the task's 15 records for other console
-writes, including any stack report. Avoid console records starting with
-`DMO1+` or `DMO1=` in the selected program. A saved transcript includes
-the encoded bytes. The host replaces the destination only after a
-verified session with all tasks exiting zero. Return from main or call
-`exit` to include normal shutdown callbacks. See
-[ADR 0080](adr/0080-writable-streams.md) for the protocol and failure cases.
+Select the result size when linking the executable. Both launch options
+support either size.
+
+| Final link with `--expanded --startup` | Maximum result | Console capacity |
+| --- | ---: | --- |
+| [`--writable`](adr/0080-writable-streams.md) | 4,096 bytes | A full result leaves two writes. Reserve the prefixes `DMO1+` and `DMO1=` for the runtime. |
+| [`--writable-64k`](adr/0086-console-result.md) | 65,536 bytes | All 15 writes remain available. Requires the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93). |
+
+For the larger result, change the link option above and rebuild the
+approved disk with the matching OS. Use the same launch commands.
+The larger buffer costs 60 KiB more task state. Input still shares
+a separate 65,536-byte limit with the startup header, arguments,
+environment and file names. A single `--input` with `--stdout-file`
+and no other options can supply 65,514 bytes.
+
+Check every write. An oversized write fails with `ENOSPC` and leaves
+the file unchanged. Return a nonzero status to discard a partial result.
+Return from main or use `exit` to include normal shutdown callbacks.
+The host replaces the destination only after a verified session with
+all tasks exiting zero. A saved transcript includes the encoded bytes.
+Run `make cc-result` to compare a sparse update and binary stdout with Linux.
+
+## Compress and recover a file
+
+Use the [ELF3 loader](https://github.com/exec-software/exec-anomalous/pull/93)
+and a checkout of Nibz at `88b13703cde0c6ec8789b9a5533dd33d2a2934d0`.
+The [build](../code/tests/cc-zpipe.sh) reads zlib 1.3.2 from
+`engine/thirdparty/zlib`. It also needs Mark Adler's zpipe 1.4.
+The example supplied with Ubuntu's `zlib1g-dev` is the default.
+Set `ZPIPE_SOURCE` for another path to the same file. The test
+[checks every source and header](../code/tests/zpipe/SHA256SUMS)
+before compiling anything.
+
+```sh
+export NIBZ_ROOT=/path/to/exec-nibz
+export ANOMALOUS_ROOT=/path/to/exec-anomalous
+make cc-zpipe
+```
+
+The script builds an eight-object static archive with `MAX_MEM_LEVEL=7`
+and keeps zlib's full 32 KiB history window. It links the unmodified
+filter with `--expanded --startup --writable-64k --main zpipe --heap-usage --arena-usage`.
+The Linux build uses the same sources and configuration. The first guest
+boot compresses 65,280 bytes. The next boot runs `zpipe -d` with that saved
+stream as input. The test compares both files byte for byte with Linux,
+then decodes a 65,536-byte result and checks that an overflow and a
+truncated stream preserve that file. The guest must have zero live
+C heap bytes on all five exits. Peak payload is 202,576 bytes for
+compression and 39,928 for decompression.
+
+With an installed Ny binding, run `code/tests/cc-zpipe.sh --link-only`
+for the archive, Linux comparisons and unresolved import check without
+booting a guest. See [ADR 0088](adr/0088-zpipe.md) for memory limits.
 
 ## Use floating-point arithmetic
 
@@ -1029,6 +1125,41 @@ maximum size. The final `q2` must still succeed.
 See [ADR 0074](adr/0074-checked-errors.md) for message ownership and
 the behavior of exception-disabled programs.
 
+### Measure live and peak heap use
+
+Add `--heap-usage` at the final link to measure the payload of live
+allocations served by the Dimension allocator. This includes C++ objects
+and arrays allocated through the supplied `new` operators. Link with
+`--arena-usage` as well to compare payload with the shared Ny cursor.
+
+```sh
+mkdir -p build
+./dimension cc --make --large --heap-usage --arena-usage -Os \
+  code/tests/arena-usage/holes.c -o build/holes.elf
+pin=$(./dimension vessel-loader -o build/holes.img \
+  --sha256 "$(sha256sum < build/holes.elf | cut -c1-64)" build/holes.elf)
+./dimension vessel-launch --sha256 "$pin" build/holes.img build/holes.elf
+```
+
+Expect these two lines.
+
+```text
+heap live = 000000 bytes, peak = 008226 bytes
+arena reserved = 008256 bytes
+```
+
+At the peak the program holds 33 and 8,193 bytes. It releases both
+before returning. The arena still contains alignment gaps and reusable
+slots. A moving `realloc` counts the old and new blocks during the copy.
+An in-place resize replaces just the old size. A successful zero-size
+allocation counts as one byte. A failed allocation adds nothing.
+
+The sample follows the callbacks and destructors for the selected exit
+path. Remaining bytes can include deliberately retained storage.
+Direct Ny allocations and replacement allocators that bypass the
+Dimension allocator are excluded. A region reset starts both counters
+over. See [ADR 0091](adr/0091-heap-usage.md) and `make cc-heap-usage`.
+
 ### Measure arena reservations
 
 Pass `--arena-usage` to `vessel-link` or to the final `--make` command.
@@ -1047,10 +1178,10 @@ padding and space available for reuse. It measures the active region at
 application exit. A reset starts a new count. Fatal failures can prevent
 reporting. See [ADR 0084](adr/0084-arena-usage.md).
 
-Use both measurements together to compare workloads. Reserve one console
-record for each report. The arena count comes first, after any file
-output, and its formatting can contribute to the observed stack depth.
-Both reports go to the console even when `--stdout-file` saves a binary reply.
+Reserve one console record per measurement. After file writeback, the
+heap report comes first, then the arena report, then the stack report.
+Formatting can contribute to the observed stack depth. The reports go
+to the console even when `--stdout-file` saves a binary reply.
 
 ### Measure stack writes
 
@@ -1342,6 +1473,28 @@ make cleanup
 
 See [the host sequence](../code/anomalous.cleanup/readme.md) for the
 approval boundary and the provider's responsibilities.
+
+## Atom presentation
+
+Run the [hosted example](../code/examples/presentation.ny) or stage the
+[contract](../code/anomalous.presentation/readme.md) for a Ny or Matrix
+client. Choose an unused path for the include directory.
+
+```sh
+./dimension presentation
+./dimension show anomalous.presentation
+./dimension reach anomalous.presentation resolve_control
+./dimension stage build/atom-include anomalous.presentation
+make presentation
+DIMENSION_PRESENTATION_NATIVE=1 make presentation
+```
+
+The example prints `Atom presentation ready.` after checking the sample
+controls. The last command requires a Linux LLVM SDK with `nilassembler`
+and `nillinker`. It compares the two staged clients with the strict VM.
+The [presentation decision](adr/0092-atom-presentation.md) describes
+the host's role. This API does not grant input, draw a surface or execute
+the selected command.
 
 ## Lambda, desk and profiles
 

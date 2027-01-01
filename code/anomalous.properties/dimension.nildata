@@ -11,6 +11,7 @@ object
     comment is "A trusted host authorizes one declared property per binding and checks the live caller at each operation."
     proven is an array
       item is "open_property"
+      item is "resolve_card_settings"
       item is "read_property"
       item is "write_property"
       item is "close_property"

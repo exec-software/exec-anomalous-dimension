@@ -10,12 +10,24 @@ runtime and prevents freestanding object builds.
 The CLI checks, stages and builds `anomalous.admission` with the
 catalogued editions of `anomalous.application` and `anomalous.warrant`.
 `anomalous.properties` adds settings and admission. `anomalous.wiring`
-adds desk and admission. `anomalous.cleanup`, `anomalous.covenant` and
-`anomalous.network` each use admission. Staging includes admission's
-dependencies in all five cases.
+adds desk and admission. `anomalous.cleanup`, `anomalous.covenant`,
+[`anomalous.hardware`](anomalous.hardware/readme.md) and `anomalous.network`
+each use admission. Staging includes admission's dependencies in all six cases.
 `anomalous.reactor` uses application and desk. Staging `anomalous.inventory`
 brings in Reactor and admission with their dependencies, six modules in
 all. The compiler resolves these checked sources ahead of project imports.
+
+The [hosted editor](anomalous.editor/readme.md) uses the NIL standard
+library directly. Staging `anomalous.editor` supplies the same Ny source
+to Ny and Matrix consumers. The host must authorize the directory and
+file before use. The original clean NIL `167ae3a` SDK can list and inspect
+the manifest. On that SDK, `check` reports that it skips editor reflection,
+and `stage` and `build` refuse the editor because verified rooted I/O is
+unavailable. See [ADR 0093](../docs/adr/0093-hosted-editor-documents.md).
+
+[Atom presentation](anomalous.presentation/readme.md) stages independently.
+It needs only the hosted NIL standard library. Run `./dimension presentation`
+to check the [example](examples/presentation.ny) without a display.
 
 When the compiler advertises `--reflection-primary`, the CLI requests
 it for hosted analysis. The primary scope and every declaration's
@@ -25,6 +37,11 @@ source path and retries truncation with identical sources and standard
 library under a short private path. Both paths require successful,
 semantically checked and complete reflection. A failed primary report
 cannot trigger the legacy fallback.
+
+The [Tutor module](anomalous.tutor/readme.md) uses standard NIL types
+and the host's semantic action registry. Stage `anomalous.tutor` for
+either Ny or Matrix. The registry, input source and presentation stay
+with the host. See [ADR 0096](../docs/adr/0096-hosted-tutor-guides.md).
 
 The catalog controls `list` and `check`. Name the optional
 [HTML module](anomalous.html/readme.md) explicitly to inspect, build or
@@ -60,6 +77,11 @@ separately describes a package that a host can discover and arrange.
 Use `./dimension reactor PACKAGE.nildata` to inspect that declaration.
 Use `./dimension palette PACKAGE.nildata [SEARCH]` to preview the
 [placement commands](anomalous.reactor/readme.md) an empty desk would offer.
+
+The [permission hub](anomalous.permissions/readme.md) uses the NIL
+standard library. Stage `anomalous.permissions` for Ny or Matrix to
+inspect host-provided requests and grants. The review and revocation
+links carry no authority. See [ADR 0097](../docs/adr/0097-permissions-hub.md).
 
 ## Manifest v1
 

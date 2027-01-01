@@ -156,6 +156,51 @@ Retrieve a fresh edition and target for the chosen action and use the
 existing one-shot resolvers. Close the menu on navigation or dismissal.
 Retired palettes return no nodes, including desk links.
 
+## Select a workbench
+
+A root workbench has its own view. Give its disclosure control a separate
+hit target so selecting the title opens that view. Each named child can
+carry its own application, action and view in a normal
+[`desk_tab`](../anomalous.desk/readme.md#unibar-snapshot).
+
+Give the trusted host a [visible strip](../anomalous.desk/readme.md) and
+links between desk IDs. For example, `studio` can open a render view while
+`rig` opens its animation tools.
+
+```ny
+let links = [workbench_link { child_id: "rig", parent_id: "studio" }]
+let menu = open_workbenches(visible, links, query).unwrap()
+let rows = workbench_rows(menu)
+
+# After the user selects a row, recheck visibility under the desk lock.
+let result = resolve_workbench(menu, "rig", current, current_links, drawer, layer)
+if result.is_ok() then
+    let selection = result.unwrap()
+    # Publish selection.strip and selection.unibar together.
+    # selection.root_id is "studio", selection.strip.active is "rig".
+end if
+```
+
+An unlinked desk is a root. Every child must link to one visible root.
+IDs must be unique. Missing endpoints, repeated links, cycles and third
+levels fail before filtering. Roots and siblings follow the order of
+the strip. Matching children keep their parent, and a matching root
+includes its children. Use `row.tab.id` as the stable identity, even when
+titles repeat. Each detached row also has `parent_id`, `has_children` and
+`selected`. The empty parent ID identifies a root.
+
+Keep the menu inside the host. Call `close_workbenches(menu)` to dismiss
+it or before changing the query. A resolution attempt spends it even on
+failure. Only shown IDs can be selected. Supply the latest visible strip
+and links under the same lock as publication. Advance the generation
+whenever visibility, identity, links or context change, including a
+withdrawal followed by restoration. An invalid layer or drawer setting
+also refuses navigation. The host owns authorization and layout storage.
+This API only proposes selection and UNIBAR metadata.
+
+See [ADR 0085](../../docs/adr/0085-workbench-strip.md) and
+[the staged client](../tests/reactor.ny) for checks of both levels.
+
 ## Dispatch once
 
 Authorize the requester separately. Under the host's desk lock, read

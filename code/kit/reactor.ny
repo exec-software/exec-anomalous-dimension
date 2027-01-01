@@ -44,6 +44,13 @@ fn main() -> i32
             let form = if appearance == "" then "headless" else appearance end if
             let discovery = field(block, "discovery")
             writeln("  " + form + "  " + id + "  " + label(discovery, "description"))
+            let panel = field(block, "settings")
+            if label(panel, "action") != "" then
+                writeln("    settings  " + label(panel, "route") + "  " + label(panel, "action") + "  " + label(panel, "title"))
+            end if
+            if appearance == "card" and not bool_value(field(block, "repeatable")).unwrap_or(true) then
+                writeln("    launch  single")
+            end if
             let specs = field(block, "properties")
             let mut i: i64 = 0
             while i < nil.std.nildata::size(specs).unwrap_or(0)

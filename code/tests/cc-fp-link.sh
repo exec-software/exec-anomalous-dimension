@@ -48,7 +48,8 @@ check() {
 # Both entry objects are general-register builds. Only a selected
 # archive member can change the CPU requirements of either executable.
 layouts=(large)
-if [[ -n ${ANOMALOUS_ROOT:-} || -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
+if [[ -n ${ANOMALOUS_ROOT:-} || -d .execute/toolchain/ny-vessel-12a7ab6 ||
+      -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
     layouts+=(expanded)
 fi
 for layout in "${layouts[@]}"; do

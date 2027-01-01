@@ -88,6 +88,34 @@ pub struct reactor_node
     kind: reactor_item
 end struct
 
+# The host supplies visible desks and links to their parent workbenches.
+# Each unlinked desk is a selectable root. There is no synthetic folder.
+pub struct workbench_link
+    child_id: text
+    parent_id: text
+end struct
+
+pub struct workbench_node
+    tab: desk_tab
+    parent_id: text
+    has_children: bool
+    selected: bool
+end struct
+
+pub struct workbench_selection
+    root_id: text
+    strip: desk_strip
+    unibar: unibar_frame
+end struct
+
+# Retain this one-shot snapshot in the host, never in a rendered row.
+pub class reactor_workbenches
+    active: bool
+    generation: i64
+    source: array<workbench_node>
+    shown: array<i64>
+end class
+
 # Host-private state. Only detached discovery rows go to the caller.
 struct entry
     row: desk_command
@@ -212,8 +240,10 @@ fn project(app: Value, edition: reactor_package, names: array<text>) -> registra
         if word(block, "kind") == "card" then
             let key = word(block, "id")
             let info = field(block, "discovery")
-            let terms = "add atom " + key + " " + word(info, "category") +
+            let mut terms = "add atom " + key + " " + word(info, "category") +
                 keywords(info, "keywords") + " " + word(info, "description")
+            let panel = field(block, "settings")
+            if kind(panel).unwrap_or("") == "object" then terms = terms + " " + word(panel, "title") end if
             rows.push(choice("place." + key, "Place " + word(info, "title"), title, terms, "", "", [key]))
         end if
     end for
@@ -478,6 +508,159 @@ pub fn palette_tree(palette: reactor_palette, visible_tabs: array<desk_tab>, inc
         end for
     end if
     return rows
+end fn
+
+fn workbench_index(nodes: array<workbench_node>, id: text) -> i64
+    let mut i: i64 = 0
+    while i < nodes.len()
+        if nodes[i].tab.id == id then return i end if
+        i = i + 1
+    end while
+    return -1
+end fn
+
+# Validate the entire visible topology before filtering. References to
+# hidden desks fail closed. A child cannot become a parent or link twice.
+fn workbench_source(strip: desk_strip, links: array<workbench_link>) -> Result<array<workbench_node>, text>
+    if strip.generation < 0 then return Result.Error("Invalid workbench generation") end if
+    let nodes: array<workbench_node> = []
+    for tab in strip.tabs
+        if workbench_index(nodes, tab.id) >= 0 then return Result.Error("Duplicate workbench ID") end if
+        # Use the desk contract for both metadata validation and ownership.
+        let checked = add_desk(empty_strip(), tab)
+        if checked.is_error() then return Result.Error(checked.unwrap_error()) end if
+        nodes.push(workbench_node { tab: checked.unwrap().tabs[0], parent_id: "",
+            has_children: false, selected: strip.active == tab.id })
+    end for
+    if nodes.len() == 0 then
+        if strip.active != "" then return Result.Error("Empty strip has an active workbench") end if
+    else if workbench_index(nodes, strip.active) < 0 then
+        return Result.Error("No active workbench")
+    end if
+    for link in links
+        let child = workbench_index(nodes, link.child_id)
+        let parent = workbench_index(nodes, link.parent_id)
+        if child < 0 or parent < 0 then return Result.Error("Unknown workbench link") end if
+        if child == parent or nodes[child].parent_id != "" or nodes[child].has_children or
+           nodes[parent].parent_id != "" then
+            return Result.Error("A view needs exactly one top-level workbench")
+        end if
+        nodes[child].parent_id = link.parent_id
+        nodes[parent].has_children = true
+    end for
+    return Result.Ok(nodes)
+end fn
+
+fn workbench_matches(tab: desk_tab, owner: text, query: text) -> bool
+    let terms = "workbenches " + owner + " " + tab.id + " " + tab.package_id + " " + tab.view_id +
+        " " + tab.action_title
+    return matches_row(tab.title, tab.application, terms, query)
+end fn
+
+# Keep root and sibling order from the strip, regardless of link order.
+# A matching child keeps the selectable parent in the results.
+pub fn open_workbenches(visible: desk_strip, links: array<workbench_link>, query: text)
+        -> Result<reactor_workbenches, text>
+    let source = workbench_source(visible, links)
+    if source.is_error() then return Result.Error(source.unwrap_error()) end if
+    let nodes = source.unwrap()
+    let shown: array<i64> = []
+    let mut i: i64 = 0
+    while i < nodes.len()
+        let root = nodes[i]
+        if root.parent_id == "" then
+            let whole = workbench_matches(root.tab, "", query)
+            let children: array<i64> = []
+            if root.has_children then
+                let mut j: i64 = 0
+                while j < nodes.len()
+                    let child = nodes[j]
+                    if child.parent_id == root.tab.id and
+                       (whole or workbench_matches(child.tab, root.tab.title, query)) then
+                        children.push(j)
+                    end if
+                    j = j + 1
+                end while
+            end if
+            if whole or children.len() > 0 then shown.push(i) end if
+            for child in children
+                shown.push(child)
+            end for
+        end if
+        i = i + 1
+    end while
+    return Result.Ok(reactor_workbenches {
+        active: true, generation: visible.generation, source: nodes, shown: shown })
+end fn
+
+pub fn workbench_rows(menu: reactor_workbenches) -> array<workbench_node>
+    let rows: array<workbench_node> = []
+    if not menu.active then return rows end if
+    for index in menu.shown
+        let node = menu.source[index]
+        let tab = add_desk(empty_strip(), node.tab).unwrap().tabs[0]
+        rows.push(workbench_node { tab: tab, parent_id: node.parent_id,
+            has_children: node.has_children, selected: node.selected })
+    end for
+    return rows
+end fn
+
+pub fn close_workbenches(menu: reactor_workbenches) -> bool
+    let mut held = menu
+    let active = held.active
+    held.active = false
+    held.source = []
+    held.shown = []
+    return active
+end fn
+
+fn workbench_unchanged(before: workbench_node, after: workbench_node) -> bool
+    let a = before.tab
+    let b = after.tab
+    return before.parent_id == after.parent_id and before.selected == after.selected and
+        a.id == b.id and a.title == b.title and a.package_id == b.package_id and
+        a.view_id == b.view_id and a.application == b.application and a.personal == b.personal and
+        a.action_id == b.action_id and a.action_title == b.action_title
+end fn
+
+# Spend the snapshot even on refusal. The host supplies the currently
+# visible strip and links under its desk lock. No action is dispatched.
+pub fn resolve_workbench(menu: reactor_workbenches, id: text, visible: desk_strip,
+                         links: array<workbench_link>, drawer: drawer_setting, layer: text)
+        -> Result<workbench_selection, text>
+    let source = menu.source
+    let shown = menu.shown
+    if not close_workbenches(menu) or menu.generation != visible.generation then
+        return Result.Error("Reopen the workbench strip")
+    end if
+    let checked = workbench_source(visible, links)
+    if checked.is_error() then return Result.Error(checked.unwrap_error()) end if
+    let current = checked.unwrap()
+    if current.len() != source.len() then return Result.Error("Workbench visibility changed") end if
+    let tabs: array<desk_tab> = []
+    let mut i: i64 = 0
+    while i < current.len()
+        if not workbench_unchanged(source[i], current[i]) then
+            return Result.Error("Workbench context changed")
+        end if
+        tabs.push(current[i].tab)
+        i = i + 1
+    end while
+    let mut root = ""
+    for index in shown
+        let item = current[index]
+        if item.tab.id == id then
+            root = if item.parent_id == "" then id else item.parent_id end if
+        end if
+    end for
+    if root == "" then return Result.Error("Workbench is not visible") end if
+    let strip = desk_strip { tabs: tabs, active: visible.active, generation: visible.generation }
+    let selected = select_desk(strip, id)
+    if selected.is_error() then return Result.Error(selected.unwrap_error()) end if
+    let frame = describe_unibar(selected.unwrap(), drawer, layer)
+    if frame.is_error() then return Result.Error(frame.unwrap_error()) end if
+    return Result.Ok(workbench_selection {
+        root_id: root, strip: selected.unwrap(), unibar: frame.unwrap() })
 end fn
 
 pub fn close_palette(palette: reactor_palette) -> bool

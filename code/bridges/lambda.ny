@@ -89,6 +89,12 @@ pub fn open_lambda(source: text) -> Result<lambda_package, text>
                 end if
                 shelf = add_atom(shelf, names, key, label, description, category)
                 let atom = atom_named(shelf, names, word(block, "id"))
+                let panel = member(block, "settings")
+                if kind(panel).unwrap_or("") == "object" then
+                    let (term, extended) = intern(names, word(panel, "title"))
+                    names = extended
+                    shelf = add_keyword(shelf, atom, term)
+                end if
                 let keywords = member(discovery, "keywords")
                 let words = size(keywords).unwrap()
                 let mut k: i64 = 0
