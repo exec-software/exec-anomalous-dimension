@@ -40,7 +40,7 @@ done
 ar rcs "$stage/libz.a" "${objects[@]}"
 ./dimension cc "${flags[@]}" -c "$src/zpipe.c" -o "$stage/zpipe.o"
 app=$stage/zpipe.elf
-./dimension vessel-link --expanded --startup --writable-64k --main zpipe --arena-usage \
+./dimension vessel-link --expanded --startup --writable-64k --main zpipe --heap-usage --arena-usage \
     "$stage/zpipe.o" "$stage/libz.a" -o "$app"
 nm -u "$app" > "$stage/imports"
 test ! -s "$stage/imports"
@@ -51,4 +51,4 @@ if [[ ${1:-} != --link-only ]]; then
     pin=$(./dimension vessel-loader -o "$stage/disk.img" --sha256 "$(sha256sum < "$app" | cut -c1-64)" "$app")
 fi
 unset ANOMALOUS_ROOT NILCC NIL_SDK
-python3 -IB code/tests/zpipe/replay.py "$stage" "$pin"
+python3 -IB code/tests/zpipe/replay.py "$stage" "$pin" --heap-usage

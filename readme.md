@@ -416,6 +416,8 @@ With GNU 13 or 14 headers, the [inventory example](docs/integrations.md#recover-
 catches invalid indexes and continues processing the batch.
 [Measure stack writes](docs/integrations.md#measure-stack-writes) during
 initialization, execution and shutdown with the linker’s `--stack-usage` option.
+Use [`--heap-usage`](docs/integrations.md#measure-live-and-peak-heap-use)
+to measure the bytes still allocated at exit and the most held at once.
 Use [`--arena-usage`](docs/integrations.md#measure-arena-reservations) to
 report bytes reserved in the shared Ny region at application exit.
 Hosted I/O and the full C and C++ standard libraries remain outside this profile. See

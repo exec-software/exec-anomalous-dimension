@@ -41,16 +41,17 @@ tar -xzf "$archive" -C "$stage"
     python3 -B code/tests/console/startup.py
     if [[ -x $NIL_SDK/nilcc ]] && command -v "${NIL_CLANG:-clang}" >/dev/null; then
         driver_help=$("$NIL_SDK/nilcc" --help)
-        make cc cc-file cc-exit cc-streams cc-charconv cc-sort cc-calendar
+        make cc cc-file cc-exit cc-streams cc-charconv cc-sort cc-calendar cc-heap-model
         if [[ -n $checkout ]]; then
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
-            if [[ -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
+            if [[ -d .execute/toolchain/ny-vessel-f8aad67 && $driver_help == *-gline-tables-only* ]]; then
                 ./code/tests/cc-compact-headers.sh --link-only
             fi
             if [[ -d .execute/toolchain/ny-vessel-12a7ab6 || -d .execute/toolchain/ny-vessel-f8aad67 ]]; then
                 if [[ $driver_help == *--static-lifetimes* && $driver_help == *-gline-tables-only* ]]; then
                     ./code/tests/cc-stack-usage.sh --link-only
+                    ./code/tests/cc-heap-usage.sh --link-only
                 fi
                 if [[ $driver_help == *--exceptions* ]]; then
                     ./code/tests/cc-exceptions-link.sh

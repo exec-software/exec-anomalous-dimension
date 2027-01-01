@@ -96,6 +96,13 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-heap-model cc-heap-usage
+cc-heap-model:
+	./code/tests/cc-heap-model.sh
+cc-heap-usage: cc-heap-model
+	./code/tests/cc-heap-usage.sh
+cc-ports: cc-heap-model
+
 .PHONY: cc-arena-usage
 cc-arena-usage:
 	./code/tests/cc-arena-usage.sh
@@ -203,7 +210,10 @@ cc-ports: cc-bindings
 endif
 cc-ports:
 	@help=$$("$${NILCC:-$$NIL_SDK/nilcc}" --help) || exit $$?; \
-	case "$$help" in *--static-lifetimes*) ./code/tests/cc-lifetimes.sh ;; esac
+	case "$$help" in *--static-lifetimes*) \
+		./code/tests/cc-lifetimes.sh || exit $$?; \
+		case "$$help" in *-gline-tables-only*) ./code/tests/cc-heap-usage.sh ;; esac ;; \
+	esac
 .PHONY: cc-lifetimes
 cc-lifetimes:
 	./code/tests/cc-lifetimes.sh

@@ -47,6 +47,8 @@ trap 'rm -rf -- "$stage"' EXIT
         docs/adr/0080-writable-streams.md code/kit/freestanding/writable.c \
         code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
         docs/adr/0079-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
+        docs/adr/0091-heap-usage.md code/tests/cc-heap-{model,usage}.sh code/tests/heap-model.c \
+        code/tests/heap-usage/{resize.c,lifetime.cpp} \
         docs/adr/0089-compact-headers.md code/tests/cc-compact-headers.sh \
         docs/adr/0088-zpipe.md code/tests/cc-zpipe.sh code/tests/zpipe/{SHA256SUMS,replay.py} \
         docs/adr/0087-offline-binding.md \

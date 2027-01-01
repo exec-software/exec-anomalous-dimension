@@ -19,7 +19,7 @@ Usage: dimension list
        dimension cc|c++ [--host|--make] [options] INPUT...
        dimension c++ --libstdc++ [options] INPUT
        dimension vessel-install
-       dimension vessel-link [--main NAME|--main-void] [--startup [--writable|--writable-64k]] [--compact-headers] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
+       dimension vessel-link [--main NAME|--main-void] [--startup [--writable|--writable-64k]] [--compact-headers] [--heap-usage] [--arena-usage] [--stack-usage 0xa5|0x5a] [--large|--expanded] [-L DIR] -o OUTPUT.elf INPUT.o|LIBRARY.a|-lNAME [...]
        dimension vessel-addr2line PROGRAM.elf HEX [HEX ...]
        dimension vessel-run --sha256 HEX PROGRAM.elf
        dimension vessel-replay --sha256 HEX DISK.img
@@ -37,6 +37,7 @@ when a C++ exception can cross its frames.
 Compile with --x87-sse2 for floating-point arithmetic. Link such objects
 with --large or --expanded and use a matching post-boot console loader.
 Use --compact-headers at link time to share Ny request code on any layout.
+Use --heap-usage at link time to report live and peak C/C++ allocation bytes.
 Use --arena-usage at link time to report the shared Ny arena cursor before teardown.
 Use --stack-usage at link time to append the observed stack write depth
 to the console on normal Ny return. Compare both fill patterns.

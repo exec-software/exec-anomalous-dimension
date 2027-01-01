@@ -732,12 +732,14 @@ make cc-zpipe
 
 The script builds an eight-object static archive with `MAX_MEM_LEVEL=7`
 and keeps zlib's full 32 KiB history window. It links the unmodified
-filter with `--expanded --startup --writable-64k --main zpipe --arena-usage`.
+filter with `--expanded --startup --writable-64k --main zpipe --heap-usage --arena-usage`.
 The Linux build uses the same sources and configuration. The first guest
 boot compresses 65,280 bytes. The next boot runs `zpipe -d` with that saved
 stream as input. The test compares both files byte for byte with Linux,
 then decodes a 65,536-byte result and checks that an overflow and a
-truncated stream preserve that file.
+truncated stream preserve that file. The guest must have zero live
+C heap bytes on all five exits. Peak payload is 202,576 bytes for
+compression and 39,928 for decompression.
 
 With an installed Ny binding, run `code/tests/cc-zpipe.sh --link-only`
 for the archive, Linux comparisons and unresolved import check without
@@ -1123,6 +1125,41 @@ maximum size. The final `q2` must still succeed.
 See [ADR 0074](adr/0074-checked-errors.md) for message ownership and
 the behavior of exception-disabled programs.
 
+### Measure live and peak heap use
+
+Add `--heap-usage` at the final link to measure the payload of live
+allocations served by the Dimension allocator. This includes C++ objects
+and arrays allocated through the supplied `new` operators. Link with
+`--arena-usage` as well to compare payload with the shared Ny cursor.
+
+```sh
+mkdir -p build
+./dimension cc --make --large --heap-usage --arena-usage -Os \
+  code/tests/arena-usage/holes.c -o build/holes.elf
+pin=$(./dimension vessel-loader -o build/holes.img \
+  --sha256 "$(sha256sum < build/holes.elf | cut -c1-64)" build/holes.elf)
+./dimension vessel-launch --sha256 "$pin" build/holes.img build/holes.elf
+```
+
+Expect these two lines.
+
+```text
+heap live = 000000 bytes, peak = 008226 bytes
+arena reserved = 008256 bytes
+```
+
+At the peak the program holds 33 and 8,193 bytes. It releases both
+before returning. The arena still contains alignment gaps and reusable
+slots. A moving `realloc` counts the old and new blocks during the copy.
+An in-place resize replaces just the old size. A successful zero-size
+allocation counts as one byte. A failed allocation adds nothing.
+
+The sample follows the callbacks and destructors for the selected exit
+path. Remaining bytes can include deliberately retained storage.
+Direct Ny allocations and replacement allocators that bypass the
+Dimension allocator are excluded. A region reset starts both counters
+over. See [ADR 0091](adr/0091-heap-usage.md) and `make cc-heap-usage`.
+
 ### Measure arena reservations
 
 Pass `--arena-usage` to `vessel-link` or to the final `--make` command.
@@ -1141,10 +1178,10 @@ padding and space available for reuse. It measures the active region at
 application exit. A reset starts a new count. Fatal failures can prevent
 reporting. See [ADR 0084](adr/0084-arena-usage.md).
 
-Use both measurements together to compare workloads. Reserve one console
-record for each report. The arena count comes first, after any file
-output, and its formatting can contribute to the observed stack depth.
-Both reports go to the console even when `--stdout-file` saves a binary reply.
+Reserve one console record per measurement. After file writeback, the
+heap report comes first, then the arena report, then the stack report.
+Formatting can contribute to the observed stack depth. The reports go
+to the console even when `--stdout-file` saves a binary reply.
 
 ### Measure stack writes
 
