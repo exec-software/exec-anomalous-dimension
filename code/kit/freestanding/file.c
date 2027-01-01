@@ -158,21 +158,16 @@ static inline size_t file_length(FILE *stream) {
     return stream->length;
 }
 
-static FILE *open_snapshot(const char *name, int flags) {
-    size_t length;
+static const unsigned char *find_snapshot(const char *name, size_t *length) {
 #ifdef ANOMALOUS_STARTUP
-    const unsigned char *data = __dimension_file(name, &length);
+    return __dimension_file(name, length);
 #else
-    const unsigned char *data = !strcmp(name, "input") ? anomalous_file_input(&length) : NULL;
+    return !strcmp(name, "input") ? anomalous_file_input(length) : NULL;
 #endif
-    if (!data) {
-        errno = flags & O_CREAT ? EROFS : ENOENT;
-        return NULL;
-    }
-    if (flags & O_EXCL) {
-        errno = EEXIST;
-        return NULL;
-    }
+}
+
+// Let compact stdio readers discard open's flag and descriptor handling.
+static inline FILE *snapshot_stream(const unsigned char *data, size_t length) {
     FILE *stream = free_stream();
     if (stream)
         *stream = (FILE){.data = data, .length = length};
@@ -197,9 +192,19 @@ int open(const char *path, int flags, ...) {
         stream = output_stream(flags);
     else
 #endif
-    if (access == O_RDONLY)
-        stream = open_snapshot(path, flags);
-    else {
+    if (access == O_RDONLY) {
+        size_t length;
+        const unsigned char *data = find_snapshot(path, &length);
+        if (!data) {
+            errno = flags & O_CREAT ? EROFS : ENOENT;
+            return -1;
+        }
+        if (flags & O_EXCL) {
+            errno = EEXIST;
+            return -1;
+        }
+        stream = snapshot_stream(data, length);
+    } else {
         errno = EROFS;
         return -1;
     }
@@ -228,7 +233,12 @@ FILE *fopen(const char *name, const char *mode) {
         goto failed;
     }
 
-    return open_snapshot(name, 0);
+    error = ENOENT;
+    size_t length;
+    const unsigned char *data = find_snapshot(name, &length);
+    if (!data)
+        goto failed;
+    return snapshot_stream(data, length);
 failed:
     errno = error;
     return NULL;

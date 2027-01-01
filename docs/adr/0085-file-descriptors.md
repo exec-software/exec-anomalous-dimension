@@ -26,6 +26,11 @@ offset arithmetic before moving a cursor. Continue to restrict writes
 to a granted result or a private temporary file. No path is resolved on
 the host. Temporary streams have no public name.
 
+Keep flag checks local to `open`. Share snapshot lookup and stream
+initialization with `fopen` so a compact stdio reader can discard descriptor
+flag handling. The HAG Info reader reaches the end of its compact code
+extent with Clang 21.
+
 ## Tradeoffs
 
 The four slots are shared. Closing the descriptor also closes the stream.
@@ -41,4 +46,6 @@ Run `make cc-descriptors` with an expanded loader, or
 Exercise raw input, sparse output, shared cursors, append and truncation,
 recovery after descriptor errors and a launch without an output grant.
 Compare with Linux. Run `make cc-file cc-streams cc-writable` to check
-the original stream interfaces.
+the original stream interfaces. Set `HAG_ROOT` and run `make cc-input` to
+link the original HAG Info utility within the compact extent and compare
+both guest reports with Linux.
