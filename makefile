@@ -111,6 +111,10 @@ cc-nil-contracts:
 	./code/tests/cc-nil-contracts.sh
 cc-ports: cc-ostream
 
+.PHONY: cc-deque
+cc-deque:
+	./code/tests/cc-deque.sh
+
 .PHONY: cc-checked
 cc-checked:
 	./code/tests/cc-checked.sh
@@ -121,6 +125,7 @@ cc-exceptions-link:
 cc-exceptions: cc-exceptions-link
 	./code/tests/cc-exceptions.sh
 ifeq ($(ANOMALOUS_TEST_EXCEPTIONS),1)
+cc-ports: cc-deque
 cc-ports: cc-exceptions cc-checked
 ifneq ($(strip $(NIL_FRAMEWORK_ROOT)),)
 cc-ports: cc-nil-contracts

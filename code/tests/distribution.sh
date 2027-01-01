@@ -50,6 +50,7 @@ tar -xzf "$archive" -C "$stage"
                     ./code/tests/cc-exceptions-link.sh
                     ./code/tests/cc-exceptions.sh --link-only
                     if [[ ${ANOMALOUS_TEST_GXX:-} == 1 ]]; then
+                        ./code/tests/cc-deque.sh --link-only
                         ./code/tests/cc-checked.sh --link-only
                         if [[ -n ${NIL_FRAMEWORK_ROOT:-} ]]; then
                             ./code/tests/cc-nil-contracts.sh --link-only

@@ -981,7 +981,7 @@ the emergency allocation reserve and verification steps.
 ### Recover from container errors
 
 With GNU 13 or 14 headers and the [exception profile](#catch-c-exceptions),
-`at()` on an array, vector, string or string view can throw
+`at()` on an array, deque, vector, string or string view can throw
 `std::out_of_range`. An excessive vector or string reservation can throw
 `std::length_error`. The [inventory caller](../code/tests/checked/main.cpp)
 catches individual errors after a [separate archive](../code/tests/checked/library.cpp)

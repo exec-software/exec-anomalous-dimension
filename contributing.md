@@ -111,6 +111,8 @@ git diff --check
   from initialization through destruction. `make cc-checked-usage` adds
   a GNU container application with exception handling on the expanded
   x87/SSE2 loader. See [ADR 0075](docs/adr/0075-stack-usage.md).
+- `make cc-deque` checks GNU deque block reuse, insertions and erasure
+  on the plain and exception profiles. See [ADR 0080](docs/adr/0080-gnu-deque.md).
 - `make cc-ostream` compares an application and archive built with
   different C++ header profiles and checks failures on the console.
   `make cc-nil-contracts` runs the two [upstream NIL C++ suites](docs/integrations.md#run-the-nil-compiler-contract-tests)
