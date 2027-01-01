@@ -8,7 +8,7 @@ object
     item is "reactor"
   end array
   reach is an object
-    comment is "A trusted host registers selected package editions and checks a placement against the active desk."
+    comment is "A trusted host checks package placement and selects visible workbench views with their UNIBAR context."
     proven is an array
       item is "open_catalogue"
       item is "close_catalogue"
@@ -18,6 +18,10 @@ object
       item is "palette_commands"
       item is "palette_toolbox"
       item is "palette_tree"
+      item is "open_workbenches"
+      item is "workbench_rows"
+      item is "resolve_workbench"
+      item is "close_workbenches"
       item is "resolve_default"
       item is "resolve_placement"
       item is "close_palette"

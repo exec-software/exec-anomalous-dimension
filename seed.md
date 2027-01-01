@@ -112,6 +112,8 @@ application host has been qualified.
   checks selections against the live desk. [ADR 0016](docs/adr/0016-reactor-placement.md)
   covers whole-view placement, the Fission and Oculus checks and the
   remaining platform work for installation and launch.
+  [ADR 0085](docs/adr/0085-workbench-strip.md) adds two-level workbench
+  navigation over visible desk tabs and restores the selected UNIBAR context.
 - `anomalous.inventory` remembers reviewed editions in a private Linux
   directory. Restart requires fresh verification. Replacement retires
   the old menu and installation-bound approvals. [ADR 0009](docs/adr/0009-application-inventory.md)
