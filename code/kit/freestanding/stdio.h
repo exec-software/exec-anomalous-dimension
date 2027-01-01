@@ -1,7 +1,7 @@
 /* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  *
- * A vessel has one text console. Each nonempty write uses one rite and
+ * A vessel has one text console. Each nonempty console write uses one rite and
  * accepts up to 511 NUL-free UTF-8 bytes, including the newline from puts.
  * Formatting supports %% c s d i u x X, decimal field widths, integer
  * zero padding and integer lengths l, ll and z. The x87/SSE2 profile
@@ -23,7 +23,9 @@
 
 /* The name "input" denotes the optional standard input snapshot.
  * Startup-enabled tasks can also open explicitly named, read-only files.
- * Modes r and rb both expose exact bytes. Each open has its own cursor. */
+ * Modes r and rb both expose exact bytes. Each open has its own cursor.
+ * With --startup --expanded --writable one explicit output can also be
+ * opened for writing. tmpfile creates a private 64 KiB update stream. */
 typedef struct anomalous_file FILE;
 
 #ifdef __cplusplus
@@ -31,7 +33,8 @@ extern "C" {
 #endif
 
 /* Standard input and descriptor 0 share one cursor. Standard output and
- * error are independent unbuffered streams to the same text console. */
+ * error normally write to the same unbuffered console. --stdout-file
+ * redirects stdout and descriptor 1 to a single binary result. */
 FILE *anomalous_standard_input(void);
 FILE *anomalous_standard_output(void);
 FILE *anomalous_standard_error(void);
@@ -40,6 +43,7 @@ FILE *anomalous_standard_error(void);
 #define stderr (anomalous_standard_error())
 
 FILE *fopen(const char *name, const char *mode);
+FILE *tmpfile(void);
 int fclose(FILE *stream);
 size_t fread(void *out, size_t size, size_t count, FILE *stream);
 int fgetc(FILE *stream);

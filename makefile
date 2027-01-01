@@ -174,7 +174,7 @@ ifeq ($(ANOMALOUS_TEST_FP),1)
 cc-ports: cc-fp
 endif
 cc-ports: export ANOMALOUS_TEST_GXX := 1
-cc-ports: cc-large cc-expanded cc-arena cc-startup cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
+cc-ports: cc-large cc-expanded cc-arena cc-startup cc-writable cc-stdout-file cc-time cc-string cc-data-guest cc-assert cc-hag-registry cc-hag-standalone cc-hag-words cc-hag-usage
 ifeq ($(ANOMALOUS_TEST_PYTHON),1)
 cc-ports: cc-python-table
 endif
@@ -202,6 +202,12 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-writable cc-stdout-file
+cc-writable:
+	python3 -B code/tests/console/startup.py
+	./code/tests/cc-writable.sh
+cc-stdout-file:
+	./code/tests/cc-stdout-file.sh
 .PHONY: cc-startup
 cc-startup:
 	python3 -B code/tests/console/startup.py

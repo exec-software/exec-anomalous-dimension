@@ -23,10 +23,101 @@ FILE *anomalous_standard_input(void) {
 
 static FILE streams[FOPEN_MAX];
 
+static FILE *free_stream(void) {
+    for (FILE *stream = streams; stream != streams + FOPEN_MAX; ++stream) {
+        if (!stream->data)
+            return stream;
+    }
+    errno = EMFILE;
+    return NULL;
+}
+
+#ifdef ANOMALOUS_WRITABLE
+FILE *tmpfile(void) {
+    /* Index by open stream. Closing and reopening the same slot creates
+     * an empty file. No stale bytes can be read, even after a seek. */
+    static unsigned char scratch[FOPEN_MAX][temporary_capacity];
+    static struct storage buffers[FOPEN_MAX];
+    FILE *stream = free_stream();
+    if (!stream)
+        return NULL;
+    size_t slot = (size_t)(stream - streams);
+    buffers[slot] = (struct storage){scratch[slot], 0, temporary_capacity};
+    *stream = (FILE){.data = scratch[slot], .storage = &buffers[slot], .writable = true};
+    return stream;
+}
+
+static FILE *open_output(const char *mode) {
+    char operation = *mode++;
+    if (operation != 'r' && operation != 'w' && operation != 'a')
+        goto invalid;
+    bool update = *mode == '+';
+    if (update)
+        ++mode;
+    if (*mode == 'b')
+        ++mode;
+    if (!update && *mode == '+') {
+        update = true;
+        ++mode;
+    }
+    bool exclusive = operation == 'w' && *mode == 'x';
+    if (exclusive)
+        ++mode;
+    if (*mode)
+        goto invalid;
+
+    struct named_output *file = &__dimension_output;
+    if (exclusive && file->exists) {
+        errno = EEXIST;
+        return NULL;
+    }
+    if (!file->exists && operation == 'r') {
+        errno = ENOENT;
+        return NULL;
+    }
+    FILE *stream = free_stream();
+    if (!stream)
+        return NULL;
+    file->exists = true;
+    if (operation == 'w')
+        file->storage.length = 0;
+    *stream = (FILE){
+        .data = file->storage.bytes, .storage = &file->storage,
+        .write_only = operation != 'r' && !update,
+        .writable = operation != 'r' || update, .append = operation == 'a',
+        .position = operation == 'a' && !update ? (long)file->storage.length : 0
+    };
+    return stream;
+invalid:
+    errno = EINVAL;
+    return NULL;
+}
+#endif
+
+static inline bool readable(FILE *stream) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stream->write_only)
+        return false;
+#endif
+    return stream->data != NULL;
+}
+
+static inline size_t file_length(FILE *stream) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stream->storage)
+        return stream->storage->length;
+#endif
+    return stream->length;
+}
+
 FILE *fopen(const char *name, const char *mode) {
     int error = EINVAL;
     if (!name || !mode)
         goto failed;
+#ifdef ANOMALOUS_WRITABLE
+    if (__dimension_output.name && !strcmp(name, __dimension_output.name))
+        return open_output(mode);
+#endif
     if (*mode == 'w' || *mode == 'a') {
         error = EROFS;
         goto failed;
@@ -52,13 +143,10 @@ FILE *fopen(const char *name, const char *mode) {
 #endif
     if (!data)
         goto failed;
-    for (FILE *stream = streams; stream != streams + FOPEN_MAX; ++stream) {
-        if (!stream->data) {
-            *stream = (FILE){.data = data, .length = length};
-            return stream;
-        }
-    }
-    error = EMFILE;
+    FILE *stream = free_stream();
+    if (stream)
+        *stream = (FILE){.data = data, .length = length};
+    return stream;
 failed:
     errno = error;
     return NULL;
@@ -79,9 +167,9 @@ int getchar(void) {
 }
 
 int fgetc(FILE *stream) {
-    if (!stream->data)
+    if (!readable(stream))
         return file_error(stream, EBADF);
-    if ((size_t)stream->position >= stream->length) {
+    if ((size_t)stream->position >= file_length(stream)) {
         stream->eof = true;
         return EOF;
     }
@@ -95,7 +183,7 @@ int getc(FILE *stream) {
 size_t fread(void *out, size_t size, size_t count, FILE *stream) {
     if (!size || !count)
         return 0;
-    if (!stream->data) {
+    if (!readable(stream)) {
         file_error(stream, EBADF);
         return 0;
     }
@@ -106,7 +194,8 @@ size_t fread(void *out, size_t size, size_t count, FILE *stream) {
         return 0;
     }
     size_t start = (size_t)stream->position;
-    size_t left = start < stream->length ? stream->length - start : 0;
+    size_t end = file_length(stream);
+    size_t left = start < end ? end - start : 0;
     if (bytes > left) {
         stream->eof = true;
         bytes = left;
@@ -131,7 +220,7 @@ ssize_t read(int descriptor, void *buffer, size_t count) {
 }
 
 char *fgets(char *out, int size, FILE *stream) {
-    if (!stream->data) {
+    if (!readable(stream)) {
         file_error(stream, EBADF);
         return NULL;
     }
@@ -165,7 +254,7 @@ int fseek(FILE *stream, long offset, int origin) {
     switch (origin) {
         case SEEK_SET: base = 0; break;
         case SEEK_CUR: base = stream->position; break;
-        case SEEK_END: base = (long)stream->length; break;
+        case SEEK_END: base = (long)file_length(stream); break;
         default: errno = EINVAL; return -1;
     }
     if (ckd_add(&position, base, offset)) {

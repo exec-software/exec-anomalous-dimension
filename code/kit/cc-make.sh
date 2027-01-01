@@ -17,7 +17,7 @@ if (( $# == 1 )); then
 fi
 cxxflags=()
 phase= output= deps= depfile=
-layout=() usage=() startup=() entry=() flags=() inputs=() sources=()
+layout=() usage=() startup=() writable=() entry=() flags=() inputs=() sources=()
 while (( $# )); do
     arg=$1; shift
     case $arg in
@@ -35,6 +35,9 @@ while (( $# )); do
         --stack-usage)
             (( ! ${#usage[@]} )) || fail 'duplicate --stack-usage'
             usage=("$arg" "$value") ;;
+        --writable)
+            (( ! ${#writable[@]} )) || fail 'duplicate --writable'
+            writable=("$arg") ;;
         --startup)
             (( ! ${#startup[@]} )) || fail 'duplicate --startup'
             startup=("$arg") ;;
@@ -68,7 +71,7 @@ while (( $# )); do
 done
 
 if [[ -n $phase ]]; then
-    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} && ! ${#layout[@]} && ! ${#startup[@]} && ! ${#usage[@]} )) || fail 'compile one source without link options'
+    (( ${#sources[@]} == 1 && ${#inputs[@]} == 1 && ! ${#entry[@]} && ! ${#layout[@]} && ! ${#startup[@]} && ! ${#writable[@]} && ! ${#usage[@]} )) || fail 'compile one source without link options'
     if [[ -z $output && ( $phase == -c || $phase == -S ) ]]; then
         name=${inputs[0]##*/}
         [[ $name != - ]] || fail 'specify -o for standard input'
@@ -113,4 +116,4 @@ if (( ${#sources[@]} )); then
         inputs[index]=$stage/$index.o
     done
 fi
-"$kit" vessel-link "${entry[@]}" "${layout[@]}" "${startup[@]}" "${usage[@]}" -o "$output" "${inputs[@]}"
+"$kit" vessel-link "${entry[@]}" "${layout[@]}" "${startup[@]}" "${writable[@]}" "${usage[@]}" -o "$output" "${inputs[@]}"

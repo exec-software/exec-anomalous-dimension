@@ -251,6 +251,11 @@ uses a C++ entry point, a C routine that reads `TOLERANCE` with `getenv`
 and an exit handler that reports the result. Run `make cc-startup` to
 compare it with Linux.
 
+With `--expanded --startup --writable`, use `tmpfile()` for scratch space.
+[Save a binary result](docs/integrations.md#save-a-binary-result) of up to
+4,096 bytes using `--output NAME PATH` or `--stdout-file PATH`. A failed
+session leaves the previous result in place.
+
 The [UTC example](docs/integrations.md#format-a-utc-timestamp) uses the
 same startup environment to format a timestamp. Pass a fixed Unix time
 with `--env ANOMALOUS_UTC=1609459200.123`. The console has no live clock.

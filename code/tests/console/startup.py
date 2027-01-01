@@ -1,16 +1,18 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
-"""Exercise per-occurrence C startup framing without binutils or QEMU."""
+"""Exercise per-occurrence startup and file transfer without binutils or QEMU."""
+from base64 import b64encode
 from hashlib import sha256
 import os
 from pathlib import Path
 import struct
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from loader import batch, program
-from vessel_loader import exchange, has_startup, launch, program_markers, uses_fp
+from transcript import encode, event
+from vessel_loader import LaunchInputs, exchange, has_startup, launch, program_markers, uses_fp
 
 
 def executable(*, marker=True):
@@ -187,6 +189,172 @@ class StartupLaunch(unittest.TestCase):
                         '--file', 'x', str(self.file), str(self.app)])
         self.boot.assert_not_called()
         self.assertEqual(self.report.read_bytes(), b'previous')
+
+
+def writable():
+    data = executable()
+    struct.pack_into('<Q', data, 136, 0x600000021000)
+    struct.pack_into('<Q', data, 864, 96)
+    for offset, symbol in [(1072, b'anomalous_ny_vessel_expanded\0'),
+                           (1096, b'__dimension_writable_v1\0')]:
+        start = struct.unpack_from('<Q', data, 928)[0]
+        data[1200 + start:1200 + start + len(symbol)] = symbol
+        struct.pack_into('<Q', data, 928, start + len(symbol))
+        struct.pack_into('<IBBHQQ', data, offset, start, 0x10, 0, 0xfff1, 1, 0)
+    return bytes(data)
+
+
+class WritableLaunch(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.disk, self.app, self.log, self.saved, self.seed = [
+            root / name for name in ('disk', 'app', 'log', 'saved bytes', 'seed')]
+        self.disk.write_bytes(b'disk')
+        self.app.write_bytes(writable())
+        self.log.write_bytes(b'previous transcript')
+        self.saved.write_bytes(b'previous file')
+        self.seed.write_bytes(b'seed\0\xff')
+        self.prefix = ['--transcript', str(self.log), '--sha256', sha256(b'disk').hexdigest(),
+                       str(self.disk)]
+        patcher = patch('vessel_run.DISK_BYTES', 4)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_binary_stdout_grant_has_no_guest_path(self):
+        options = LaunchInputs()
+        options.add('--stdout-file', iter([str(self.saved)]))
+        self.assertEqual(options.encode(writable()), b'DMS1' + bytes(6) + bytes([2, 0]))
+        with self.assertRaisesRegex(ValueError, 'at most one'):
+            options.add('--output', iter(['named', str(self.saved)]))
+        other = LaunchInputs()
+        other.add('--output', iter(['named', str(self.saved)]))
+        with self.assertRaisesRegex(ValueError, 'at most one'):
+            other.add('--stdout-file', iter([str(self.saved)]))
+
+    def test_writable_marker_requires_expanded_startup(self):
+        options = LaunchInputs()
+        options.add('--output', iter(['report', str(self.saved)]))
+        self.assertEqual(options.encode(writable()), b'DMS1\0\0\0\0\0\0\1\0report\0')
+        self.assertIsNone(LaunchInputs().encode(writable()))
+        for data in (executable(), executable(marker=False), program(64, 3, layout='expanded')):
+            with self.assertRaisesRegex(ValueError, '--writable'):
+                options.encode(data)
+        for offset, fmt, value in [(136, 'Q', 0x600000009000), (1048, 'I', 0), (1072, 'I', 0),
+                                   (1096, 'I', 0), (1100, 'B', 0x11), (1100, 'B', 0x20),
+                                   (1101, 'B', 1), (1102, 'H', 1), (1104, 'Q', 2), (1112, 'Q', 1)]:
+            data = bytearray(writable())
+            struct.pack_into('<' + fmt, data, offset, value)
+            with self.subTest(offset=offset, value=value), self.assertRaises(ValueError):
+                options.encode(data)
+        data = bytearray(writable())
+        struct.pack_into('<Q', data, 864, 120)
+        data[1120:1144] = data[1096:1120]
+        with self.assertRaisesRegex(ValueError, 'writable marker'):
+            options.encode(data)
+
+    def test_seed_bytes_and_startup_limits(self):
+        options = LaunchInputs()
+        name = b'\xff' * 255
+        options.add('--file', iter([os.fsdecode(name), str(self.seed)]))
+        options.add('--output', iter([os.fsdecode(name), str(self.saved)]))
+        self.seed.write_bytes(bytes(4096))
+        expected = (b'DMS1\0\0\0\0\1\0\1\0' + name + b'\0' + struct.pack('<I', 4096) +
+                    bytes(4096) + name + b'\0')
+        self.assertEqual(options.encode(writable()), expected)
+        self.seed.write_bytes(bytes(4097))
+        with self.assertRaisesRegex(ValueError, '4096'):
+            options.encode(writable())
+        other = LaunchInputs()
+        other.add('--output', iter(['o', str(self.saved)]))
+        other.add('--input', iter([str(self.seed)]))
+        self.seed.write_bytes(bytes(65536 - 24))
+        self.assertEqual(len(other.encode(writable())), 65536)
+        self.seed.write_bytes(bytes(65536 - 23))
+        with self.assertRaisesRegex(ValueError, '65536'):
+            other.encode(writable())
+
+    @patch('vessel_loader.session')
+    def test_preflight_checks_entire_batch_and_output_aliases(self, boot):
+        hard = self.seed.with_name('hard')
+        os.link(self.seed, hard)
+        link = self.seed.with_name('soft')
+        link.symlink_to(self.saved)
+        app = str(self.app)
+        output = ['--output', 'out', str(self.saved)]
+        for args in (['--output'], ['--output', ''], ['--output', 'input', self.saved],
+                     ['--output', 'x' * 256, self.saved], ['--output', 'x', '--input'],
+                     [*output, *output], [*output, app, *output]):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                launch([*self.prefix, *map(str, args), app])
+        for path in (self.disk, self.app, self.log, self.seed, hard, link, self.seed.parent):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                launch([*self.prefix, '--output', 'out', str(path), app, '--input', str(self.seed), app])
+        boot.assert_not_called()
+        self.assertEqual(self.saved.read_bytes(), b'previous file')
+        self.assertEqual(self.log.read_bytes(), b'previous transcript')
+
+    def emulate(self, writes, *, code=0, later=0, vm_status=33, trailing=b''):
+        # Run the real session and transcript verifier. The same ELF occurs
+        # three times. Only occurrence two has a writable grant.
+        app = self.app.read_bytes()
+        _, rows = batch((app, 0, [b'DMO1=0000']), (app, code, writes), (app, later, [b'DMO1+end']))
+        rows[7]['max_file_bytes'] = 262144
+        for row in rows:
+            if row['event'] == 'kernel.console_vessel.ready':
+                row['layout'] = 'expanded'
+        pos = next(i for i, row in enumerate(rows) if row['event'] == 'kernel.console_loader.request'
+                   and row['index'] == 2)
+        frame = b'DMS1\0\0\0\0\1\0\1\0o\0\6\0\0\0seed\0\xffo\0'
+        rows.insert(pos + 1, event('kernel.console_loader.input_requested', index=2,
+                                   max_bytes=65536, recipient=sha256(app).hexdigest()))
+        rows.insert(pos + 3, event('kernel.console_loader.input_ready', index=2, source_released=True,
+                                   bytes=len(frame), sha256=sha256(frame).hexdigest()))
+        raw = encode(rows)
+        host, uart = MagicMock(), MagicMock()
+        host.recv.side_effect = [raw + trailing, b'']
+        with patch('vessel_loader.socket.socketpair', return_value=(host, uart)), \
+                patch('vessel_loader.subprocess.Popen') as popen:
+            popen.return_value.__enter__.return_value.wait.return_value = vm_status
+            result = launch([*self.prefix, str(self.app), '--output', 'o', str(self.saved),
+                             '--file', 'o', str(self.seed), str(self.app), str(self.app)])
+        self.assertEqual(self.log.read_bytes(), raw)
+        self.assertEqual(self.seed.read_bytes(), b'seed\0\xff')
+        return result
+
+    def test_binary_output_is_bound_to_one_occurrence(self):
+        for size in (0, 1, 2, 3, 372, 373, 4096):
+            data = (bytes(range(256)) * 16)[:size]
+            chunks = [b'DMO1+' + b64encode(data[i:i + 372]) for i in range(0, size, 372)]
+            writes = [b'before', *chunks, f'DMO1={size:04x}'.encode(), b'after']
+            with self.subTest(size=size):
+                self.assertEqual(self.emulate(writes), (b'DMO1=0000beforeafterDMO1+end', 0))
+                self.assertEqual(self.saved.read_bytes(), data)
+
+    def test_invalid_output_or_session_preserves_both_files(self):
+        chunk = b'DMO1+QQ=='
+        end = b'DMO1=0001'
+        for writes in ([], [chunk], [end], [b'DMO1=000A'], [b'DMO1=0000\n'],
+                       [b'DMO1=0000', b'DMO1=0000'], [chunk, end, chunk], [end, chunk],
+                       [chunk, b'ordinary', end], [b'DMO1+QR==', end], [b'DMO1+QQ=', end],
+                       [b'DMO1+!!==', end], [b'DMO1+QQ==\n', end], [chunk, b'DMO1=0002'],
+                       [chunk, b'DMO1+' + b64encode(bytes(372)), b'DMO1=0175'],
+                       [b'DMO1+' + b64encode(bytes(373)), b'DMO1=0175'],
+                       [b'DMO1+' + b64encode(bytes(372))] * 11 + [b'DMO1+AAAAAAA=', b'DMO1=1001']):
+            with self.subTest(writes=writes), self.assertRaises(ValueError):
+                self.emulate(writes)
+        for options in ({'trailing': b'!'}, {'vm_status': 34}):
+            with self.assertRaises(ValueError):
+                self.emulate([chunk, end], **options)
+        self.assertEqual(self.saved.read_bytes(), b'previous file')
+        self.assertEqual(self.log.read_bytes(), b'previous transcript')
+
+    def test_failed_task_or_later_failure_discards_output_only(self):
+        writes = [b'DMO1+QQ==', b'DMO1=0001']
+        self.assertEqual(self.emulate([writes[0], b'abort'], code=70), (b'DMO1=0000abortDMO1+end', 70))
+        self.assertEqual(self.emulate(writes, later=-37), (b'DMO1=0000DMO1+end', -37))
+        self.assertEqual(self.saved.read_bytes(), b'previous file')
 
 
 if __name__ == '__main__':

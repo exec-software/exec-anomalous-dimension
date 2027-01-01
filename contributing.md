@@ -205,6 +205,9 @@ git diff --check
   and recovery after malformed records. With an installed large binding,
   run `./code/tests/cc-startup.sh --link-only` for the offline checks.
   See [ADR 0060](docs/adr/0060-console-startup.md).
+- `make cc-writable cc-stdout-file` compares binary files, temporary
+  streams and redirected stdout with Linux. Run each script with
+  `--link-only` for offline checks. See [ADR 0078](docs/adr/0078-writable-streams.md).
 - `make cc-debug` checks Debug and RelWithDebInfo builds using the
   [NIL driver with DWARF support](docs/adr/0034-host-debug-companions.md),
   CMake, Ninja and GNU binutils.

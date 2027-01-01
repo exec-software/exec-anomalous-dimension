@@ -1,6 +1,7 @@
 # Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
 # SPDX-License-Identifier: MIT
 """Build a reviewed console catalog or send selected ELFs to a booted guest."""
+from base64 import b64decode, b64encode
 from hashlib import sha256
 import json
 import os
@@ -21,6 +22,10 @@ MAX_PROGRAMS = 8
 MAX_LEGACY_FILE = 65536
 MAX_EXPANDED_FILE = 262144
 MAX_INPUT = 65536
+MAX_OUTPUT = 4096
+OUTPUT_CHUNK = 372
+OUTPUT_PREFIXES = (b'DMO1+', b'DMO1=')
+WRITABLE_MARKER = b'__dimension_writable_v1\0'
 STARTUP_MARKER = b'__dimension_startup_v1\0'
 BINDINGS = {b'anomalous_ny_vessel_large\0': 'large', b'anomalous_ny_vessel_expanded\0': 'expanded'}
 LAYOUTS = {0x600000003000: 'compact', 0x600000009000: 'large', 0x600000021000: 'expanded'}
@@ -36,16 +41,19 @@ def digest_arg(value):
 def destination(path, inputs):
     require(not path.is_symlink() and (not path.exists() or path.is_file()),
             'expected a regular output file')
-    require(all(path.resolve() != item.resolve() for item in inputs), 'output would replace input')
+    for item in inputs:
+        require(path.resolve() != item.resolve() and
+                not (path.exists() and item.exists() and path.samefile(item)),
+                'output would replace input')
     return path
 
 
 def publish(path, data):
-    # Keep a previous disk or transcript intact on failed checks or short writes.
+    # Only replace an earlier disk, transcript or file after writing the whole result.
     output = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     try:
         with output:
-            output.write(data)
+            require(output.write(data) == len(data), 'short output write')
         os.replace(output.name, path)
     except BaseException:
         Path(output.name).unlink(missing_ok=True)
@@ -94,15 +102,15 @@ def program_layout(data):
     return layout
 
 
-def program_markers(data):
-    """Read startup and CPU selections from the exact authenticated ELF snapshot."""
+def program_profile(data):
+    """Read startup, writable file and CPU selections from the exact authenticated ELF snapshot."""
     # Dimension's OS inspector fixes .symtab, .strtab and .shstrtab at
     # indices 5, 6 and 7. An ELF without a table cannot opt in.
     require(len(data) >= 64, 'missing ELF header')
     offset, = struct.unpack_from('<Q', data, 40)
     width, count, names = struct.unpack_from('<HHH', data, 58)
     if offset == count == names == 0:
-        return False, False
+        return False, False, False
     require(data.startswith(b'\x7fELF\x02\x01\x01') and
             struct.unpack_from('<HH', data, 16) == (2, 62) and
             (width, count, names) == (64, 8, 7) and 64 <= offset <= len(data) - 8 * 64,
@@ -124,7 +132,7 @@ def program_markers(data):
             link == 6 and stride == 24 and len(symbols) % stride == 0 and
             symbols.startswith(bytes(24)) and strings.startswith(b'\0') and strings.endswith(b'\0'),
             'invalid ELF static symbol table')
-    found = False
+    found = writable = False
     binding = None
     for name, info, visibility, index, value, size in struct.iter_unpack('<IBBHQQ', symbols):
         require(name < len(strings), 'invalid ELF symbol name')
@@ -133,13 +141,23 @@ def program_markers(data):
             require(not found and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
                     'invalid ELF startup marker')
             found = True
+        if strings.startswith(WRITABLE_MARKER, name):
+            require(not writable and (info, visibility, index, value, size) == (0x10, 0, 0xfff1, 1, 0),
+                    'invalid ELF writable marker')
+            writable = True
         for marker, layout in BINDINGS.items():
             if strings.startswith(marker, name):
                 require(binding is None and program_layout(data) == layout and
                         (info, visibility, index, size) == (0x10, 0, 0xfff1, 0) and value in (1, 2),
                         'invalid ELF layout or CPU marker')
                 binding = value
-    return found, binding == 2
+    require(not writable or (found and binding is not None and program_layout(data) == 'expanded'),
+            'writable marker requires expanded startup')
+    return found, binding == 2, writable
+
+
+def program_markers(data):
+    return program_profile(data)[:2]
 
 
 def has_startup(data):
@@ -152,16 +170,57 @@ def uses_fp(programs):
     return profiles.pop()
 
 
+class LaunchOutput:
+    """Capture individual verified writes from one program occurrence."""
+
+    def __init__(self, index, name, path):
+        self.index = index
+        self.name = name
+        self.path = path
+        self.writes = []
+
+    def check_destination(self, sources):
+        destination(self.path, sources)
+        require(self.path.parent.is_dir() and not any(p.is_symlink() for p in self.path.parents),
+                'expected an output directory without symlinks')
+
+    def collect(self, rows):
+        # Called only after verify_task checks every write and task retirement.
+        self.writes = [bytes.fromhex(row['hex']) for row in rows]
+        return b''.join(w for w in self.writes if not w.startswith(OUTPUT_PREFIXES))
+
+    def decode(self):
+        positions = [i for i, w in enumerate(self.writes) if w.startswith(OUTPUT_PREFIXES)]
+        require(positions, 'missing file output')
+        first, last = positions[0], positions[-1]
+        require(len(positions) == last - first + 1, 'interrupted file output')
+        match = re.fullmatch(rb'DMO1=([0-9a-f]{4})', self.writes[last])
+        require(match, 'invalid file output trailer')
+        size = int(match[1], 16)
+        require(size <= MAX_OUTPUT and last - first == (size + OUTPUT_CHUNK - 1) // OUTPUT_CHUNK,
+                'invalid file output length')
+        data = bytearray()
+        for packet in self.writes[first:last]:
+            require(packet.startswith(b'DMO1+'), 'invalid file output record')
+            chunk = b64decode(packet[5:], validate=True)
+            require(len(chunk) == min(OUTPUT_CHUNK, size - len(data)) and
+                    b64encode(chunk) == packet[5:], 'invalid file output chunk')
+            data.extend(chunk)
+        return bytes(data)
+
+
 class LaunchInputs:
     """Explicit arguments, environment and file snapshots for one occurrence."""
 
-    def __init__(self):
+    def __init__(self, index=1):
+        self.index = index
+        self.output = None
         self.arguments = []
         self.environment = {}
         self.files = {}
 
     def add(self, option, items):
-        require(option in ('--arg', '--env', '--file', '--input'), 'unknown launch option')
+        require(option in ('--arg', '--env', '--file', '--input', '--output', '--stdout-file'), 'unknown launch option')
         value = next(items, None)
         require(value is not None and '\0' not in value, 'expected a launch option value')
         if option == '--arg':
@@ -175,18 +234,25 @@ class LaunchInputs:
             self.environment[key] = os.fsencode(value)
         else:
             name = b'input'
-            if option == '--file':
+            if option in ('--file', '--output'):
                 name = os.fsencode(value)
                 require(1 <= len(name) <= 255 and name != b'input', 'invalid or reserved file name')
                 value = next(items, None)
             require(value and '\0' not in value and not value.startswith('--'), 'expected a file path')
+            if option in ('--output', '--stdout-file'):
+                if option == '--stdout-file':
+                    name = None
+                require(self.output is None, 'expected at most one --output or --stdout-file')
+                self.output = LaunchOutput(self.index, name, Path(value))
+                return
             require(name not in self.files, 'duplicate file name')
             require(len(self.files) < 8, 'expected at most 8 files including input')
             self.files[name] = Path(value)
 
     def encode(self, program):
-        startup = has_startup(program)
-        if not (self.arguments or self.environment or self.files):
+        startup, _, writable = program_profile(program)
+        require(self.output is None or writable, 'file output requires a program linked with --writable')
+        if not (self.arguments or self.environment or self.files or self.output):
             return None
         if not startup:
             require(not self.arguments and not self.environment and list(self.files) == [b'input'],
@@ -195,20 +261,27 @@ class LaunchInputs:
 
         # Always frame input for an opted-in program. A binary input that
         # starts with DMS1 must still be delivered as ordinary file bytes.
+        # No guest path accompanies a binary stdout grant.
+        flags = 0 if not self.output else (1 if self.output.name is not None else 2)
         data = bytearray(struct.pack('<4sHHHH', b'DMS1', len(self.arguments),
-                                     len(self.environment), len(self.files), 0))
+                                     len(self.environment), len(self.files), flags))
         for value in (*self.arguments, *self.environment.values()):
             require(len(data) + len(value) + 1 <= MAX_INPUT, 'startup data exceeds 65536 bytes')
             data.extend(value + b'\0')
         for name, path in self.files.items():
             remaining = MAX_INPUT - len(data) - len(name) - 5
             require(remaining >= 0, 'startup data exceeds 65536 bytes')
+            if self.output and name == self.output.name:
+                remaining = min(remaining, MAX_OUTPUT)
             contents = snapshot(path, 0, 'input file', remaining)
             data.extend(name + b'\0' + struct.pack('<I', len(contents)) + contents)
+        if flags == 1:
+            require(len(data) + len(self.output.name) + 1 <= MAX_INPUT, 'startup data exceeds 65536 bytes')
+            data.extend(self.output.name + b'\0')
         return bytes(data)
 
 
-def exchange(read, send, programs, inputs=None):
+def exchange(read, send, programs, inputs=None, *, capture=None):
     """Send only on request, after checking the preceding boot or task."""
     require(1 <= len(programs) <= MAX_PROGRAMS, 'expected 1..8 programs')
     if inputs is None:
@@ -264,6 +337,8 @@ def exchange(read, send, programs, inputs=None):
             raise ValueError('too many console writes')
         task.append(read())
         text, code = verify_task(task, rx_size, initial, layout=layouts[index - 1])
+        if capture and index == capture.index:
+            text = capture.collect(task[2:-2])
         output.extend(text)
         status = status or code
     check(read(), 'kernel.console_loader.passed', terminal=True)
@@ -323,7 +398,7 @@ def run_serial(stage, interact, expected_status, *, timeout=75, fp=False):
                 vm.kill()
 
 
-def session(stage, programs, inputs=None):
+def session(stage, programs, inputs=None, *, capture=None):
     def interact(receive, send):
         def read():
             row = receive()
@@ -334,7 +409,7 @@ def session(stage, programs, inputs=None):
                 raise ValueError(f'kernel refused session ({reason})')
             return row
 
-        return exchange(read, send, programs, inputs)
+        return exchange(read, send, programs, inputs, capture=capture)
 
     # A full expanded batch can move 2.5 MiB over an emulated COM1.
     # Charge only locally selected bytes, once. No receipt resets the clock.
@@ -356,15 +431,22 @@ def launch(args):
     items = iter(args[3:])
     for item in items:
         require(len(files) < MAX_PROGRAMS, 'expected 1..8 programs')
-        options = LaunchInputs()
+        options = LaunchInputs(len(files) + 1)
         while item.startswith('--'):
             options.add(item, items)
             item = next(items, None)
             require(item, 'expected a program path')
         files.append(Path(item))
         inputs.append(options)
+    outputs = [group.output for group in inputs if group.output]
+    require(len(outputs) <= 1, 'expected at most one --output or --stdout-file')
+    capture = outputs[0] if outputs else None
+    sources = [disk, *files, *(p for group in inputs for p in group.files.values())]
     if transcript is not None:
-        destination(transcript, [disk, *files, *(p for group in inputs for p in group.files.values())])
+        destination(transcript, sources)
+        sources.append(transcript)
+    if capture:
+        capture.check_destination(sources)
     with tempfile.TemporaryDirectory(prefix='dimension-launch-') as directory:
         stage = Path(directory)
         stage_disk(stage, disk, digest)
@@ -372,9 +454,17 @@ def launch(args):
         for program in programs:
             program_layout(program)
         data = [group.encode(program) for group, program in zip(inputs, programs)]
-        result, log = session(stage, programs, data)
+        result, log = session(stage, programs, data, capture=capture)
+    # A task can emit a complete file and fail afterwards. Wait for every
+    # exit, the terminal receipt, serial EOF and the expected QEMU status.
+    contents = None
+    if capture and result[1] == 0:
+        contents = capture.decode()
+        capture.check_destination(sources)
     if transcript is not None:
         publish(transcript, log)
+    if contents is not None:
+        publish(capture.path, contents)
     return result
 
 

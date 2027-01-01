@@ -5,6 +5,9 @@
 
 #ifdef ANOMALOUS_STARTUP
 #include <stdint.h>
+#ifdef ANOMALOUS_WRITABLE
+#include "file_internal.h"
+#endif
 #include <string.h>
 
 extern const unsigned char *__dimension_snapshot(size_t *length);
@@ -99,8 +102,16 @@ int __dimension_startup(const char *name, char ***argv) {
     size_t size;
     unsigned char *p = (unsigned char *)__dimension_snapshot(&size);
     if (p) {
-        if (size < 12 || size > 65536 || memcmp(p, "DMS1", 4) || u16(p + 10))
+        if (size < 12 || size > 65536 || memcmp(p, "DMS1", 4))
             return -1;
+#ifdef ANOMALOUS_WRITABLE
+        unsigned output = u16(p + 10);
+        if (output > 2)
+            return -1;
+#else
+        if (u16(p + 10))
+            return -1;
+#endif
         unsigned nargs = u16(p + 4), nvars = u16(p + 6), nfiles = u16(p + 8);
         if (nargs > max_args || nvars > max_vars || nfiles > max_files)
             return -1;
@@ -130,6 +141,19 @@ int __dimension_startup(const char *name, char ***argv) {
             files[i] = (struct file){path, p, length};
             p += length;
         }
+#ifdef ANOMALOUS_WRITABLE
+        if (output == 1) {
+            char *path = take_string(&p, end);
+            if (!path || !*path || strlen(path) > 255 || !strcmp(path, "input") || p != end)
+                return -1;
+            const struct file *seed = find_file(path, nfiles);
+            if (__dimension_grant(path, seed ? seed->data : NULL, seed ? seed->length : 0))
+                return -1;
+        } else if (output == 2) {
+            if (p != end || __dimension_grant(NULL, NULL, 0))
+                return -1;
+        }
+#endif
         if (p != end)
             return -1;
         variable_count = nvars;

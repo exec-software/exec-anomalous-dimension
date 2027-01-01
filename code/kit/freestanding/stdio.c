@@ -15,12 +15,20 @@
 enum { console_capacity = 512 };
 
 int fflush(FILE *stream) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stream && stream->writable && !stream->closed)
+        return 0;
+#endif
     if (stream && (!stream->descriptor || stream->closed))
         return file_error(stream, EBADF);
     return 0;
 }
 
-static int write_console(FILE *stream, const char *text, size_t bytes) {
+static int write_text(FILE *stream, const char *text, size_t bytes) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stream->storage)
+        return __dimension_store(stream, text, bytes);
+#endif
     if (!stream->descriptor || stream->closed)
         return file_error(stream, EBADF);
     int written = anomalous_console_record(text, bytes);
@@ -37,6 +45,10 @@ size_t fwrite(const void *data, size_t size, size_t count, FILE *stream) {
         file_error(stream, EOVERFLOW);
         return 0;
     }
+#ifdef ANOMALOUS_WRITABLE
+    if (stream->storage)
+        return __dimension_store(stream, data, bytes) == EOF ? 0 : count;
+#endif
     if (!stream->descriptor || stream->closed) {
         file_error(stream, EBADF);
         return 0;
@@ -51,7 +63,7 @@ size_t fwrite(const void *data, size_t size, size_t count, FILE *stream) {
 
 int fputc(int value, FILE *stream) {
     char text[] = {(char)value, 0};
-    return write_console(stream, text, 1) == 1 ? (unsigned char)value : EOF;
+    return write_text(stream, text, 1) == 1 ? (unsigned char)value : EOF;
 }
 
 int putc(int value, FILE *stream) {
@@ -63,10 +75,14 @@ int putchar(int value) {
 }
 
 int fputs(const char *text, FILE *stream) {
-    return write_console(stream, text, strlen(text));
+    return write_text(stream, text, strlen(text));
 }
 
 int puts(const char *text) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stdout->storage)
+        return fprintf(stdout, "%s\n", text);
+#endif
     char line[console_capacity];
     size_t count = 0;
     while (*text) {
@@ -76,7 +92,7 @@ int puts(const char *text) {
     }
     line[count++] = '\n';
     line[count] = 0;
-    return write_console(stdout, line, count);
+    return write_text(stdout, line, count);
 }
 
 int vsnprintf(char *out, size_t size, const char *format, va_list args) {
@@ -229,13 +245,24 @@ int snprintf(char *out, size_t size, const char *format, ...) {
 }
 
 int vfprintf(FILE *stream, const char *format, va_list args) {
+#ifdef ANOMALOUS_WRITABLE
+    if (stream->storage) {
+        /* Single-threaded and unbuffered. Keep the staging buffer off the
+         * task stack and reject truncation before changing any file bytes. */
+        static char formatted[temporary_capacity + 1];
+        int count = vsnprintf(formatted, stream->storage->capacity + 1, format, args);
+        if (count < 0)
+            return file_error(stream, errno);
+        return __dimension_store(stream, formatted, (size_t)count);
+    }
+#endif
     char text[console_capacity];
     int count = vsnprintf(text, sizeof text, format, args);
     if (count < 0)
         return file_error(stream, errno);
     if ((size_t)count >= sizeof text)
         return file_error(stream, EMSGSIZE);
-    return write_console(stream, text, (size_t)count);
+    return write_text(stream, text, (size_t)count);
 }
 
 int fprintf(FILE *stream, const char *format, ...) {

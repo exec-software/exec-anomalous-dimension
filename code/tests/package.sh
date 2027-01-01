@@ -40,6 +40,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/tests/{application.ny,applications.sh,settings.ny,persistence.ny,persistence.sh,portable_settings.ny,portable_settings.sh,workbench.sh,lambda.ny,lambda.sh} \
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
+        docs/adr/0078-writable-streams.md code/kit/freestanding/writable.c \
+        code/tests/cc-{writable,stdout-file}.sh code/tests/writable/{main.c,scratch.cpp,stdout.c} \
         docs/adr/0077-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
         docs/adr/0079-console-streams.md code/kit/{cxx,libstdcxx}/{iosfwd,ostream,iostream} \
         code/tests/cc-{ostream,nil-contracts}.sh code/tests/ostream/{main.cpp,helper.cpp,windows-return.patch} \
