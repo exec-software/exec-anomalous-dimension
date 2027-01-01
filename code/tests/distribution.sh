@@ -42,6 +42,9 @@ tar -xzf "$archive" -C "$stage"
             ANOMALOUS_ROOT="$checkout" ./dimension vessel-install
             make cc-cmake
             if [[ -d .execute/toolchain/ny-vessel-12a7ab6 ]]; then
+                if [[ $driver_help == *--rtti* ]]; then
+                    ./code/tests/cc-rtti.sh --link-only
+                fi
                 ./code/tests/cc-expanded.sh --link-only
                 ./code/tests/cc-expanded-limits.sh --link-only
                 if [[ $driver_help == *--x87-sse2* ]]; then

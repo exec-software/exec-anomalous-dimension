@@ -386,7 +386,9 @@ integer `<charconv>` and `<cstdlib>` operations. Use
 `c++ --make --libstdc++` or configure CMake with
 `-DANOMALOUS_GNU_HEADERS=ON` to select the
 [combined headers](docs/adr/0042-gnu-project-headers.md).
-The kit does not provide hosted I/O, exceptions, RTTI or the full C
+Enable [C++ runtime type information](docs/integrations.md#identify-c-objects-at-runtime)
+with `--rtti` for `typeid` and `dynamic_cast`.
+The kit does not provide hosted I/O, exceptions or the full C
 and C++ standard libraries. See
 [ADR 0026](docs/adr/0026-vessel-standard-library.md) for library selection
 and [ADR 0021](docs/adr/0021-vessel-storage-reuse.md) for the allocation

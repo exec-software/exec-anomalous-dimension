@@ -15,6 +15,7 @@ fi
 if (( $# == 1 )); then
     case $1 in --version|--help|-h) exec "$kit" "$language" "$1" ;; esac
 fi
+cxxflags=()
 phase= output= deps= depfile=
 layout=() startup=() entry=() flags=() inputs=() sources=()
 while (( $# )); do
@@ -50,6 +51,10 @@ while (( $# )); do
             if [[ $arg == -MF ]]; then depfile=$value; fi
             flags+=("$arg" "$value") ;;
         --x87-sse2) flags+=("$arg") ;;
+        --rtti)
+            [[ $language == c++ ]] || fail '--rtti requires freestanding C++'
+            (( ! ${#cxxflags[@]} )) || fail 'duplicate --rtti'
+            cxxflags+=("$arg") ;;
         --*|-h|@*) fail "unsupported argument: $arg" ;;
         -) sources+=("${#inputs[@]}"); inputs+=("$arg") ;;
         -*) flags+=("$arg") ;;
@@ -72,15 +77,15 @@ if [[ -n $phase ]]; then
         name=${output##*/}
         flags+=(-MF "${output%"$name"}${name%.*}.d")
     fi
-    exec "$kit" "$language" "${profile[@]}" "$phase" "${flags[@]}" "${inputs[0]}"
+    exec "$kit" "$language" "${profile[@]}" "${cxxflags[@]}" "$phase" "${flags[@]}" "${inputs[0]}"
 fi
 
 [[ -n $output ]] || fail 'linking requires -o PROGRAM'
 [[ -z $deps ]] || fail 'generate dependencies when compiling objects with -c'
 # Some projects also pass CFLAGS or CXXFLAGS when linking objects.
 # Ask the real target driver to validate them, even without a source.
-if (( ! ${#sources[@]} && ${#flags[@]} )); then
-    printf 'typedef int dimension_link_check;\n' | "$kit" "$language" "${profile[@]}" -fsyntax-only "${flags[@]}" -
+if (( ! ${#sources[@]} && (${#flags[@]} || ${#cxxflags[@]}) )); then
+    printf 'typedef int dimension_link_check;\n' | "$kit" "$language" "${profile[@]}" "${cxxflags[@]}" -fsyntax-only "${flags[@]}" -
 fi
 if (( ! ${#entry[@]} )); then entry=(--main-void); fi
 if [[ ${entry[0]} == --native ]]; then entry=(); fi
@@ -96,7 +101,7 @@ if (( ${#sources[@]} )); then
             *) compiler=c++ ;;
         esac
         selection=()
-        if [[ $compiler == c++ ]]; then selection=("${profile[@]}"); fi
+        if [[ $compiler == c++ ]]; then selection=("${profile[@]}" "${cxxflags[@]}"); fi
         "$kit" "$compiler" "${selection[@]}" -c "${flags[@]}" "${inputs[index]}" -o "$stage/$index.o"
         inputs[index]=$stage/$index.o
     done

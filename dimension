@@ -31,6 +31,7 @@ Use --host first for a local Clang build with the host standard libraries.
 Use --make first for GNU Make recipes. Link with -o PROGRAM, optionally
 --main NAME or --native. The default is main(void) or C++ main().
 Use --libstdc++ first or immediately after c++ --make for GNU C++ headers.
+Use --rtti for C++ typeid and dynamic_cast. Exceptions remain disabled.
 Compile with --x87-sse2 for floating-point arithmetic. Link such objects
 with --large or --expanded and use a matching post-boot console loader.
 vessel-run boots a reviewed ELF under QEMU using a console-enabled ANOMALOUS_ROOT.
@@ -119,7 +120,8 @@ case "$command" in
             if [[ $option == --x87-sse2 ]]; then
                 cpu=x87-sse2
                 flags+=(-include "$root/code/kit/x87-sse2.h")
-                break
+            elif [[ $command == c++ && $option == --rtti ]]; then
+                flags+=(-include "$root/code/kit/rtti.h")
             fi
         done
         # Older SDKs still build programs without dynamic C++ initialization.

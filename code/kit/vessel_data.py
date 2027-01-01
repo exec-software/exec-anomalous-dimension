@@ -57,6 +57,42 @@ def check_constructors(work):
         raise ValueError('invalid constructor array')
 
 
+def check_rtti(elf):
+    # A definition of _ZTI in a second object cannot repair a COMDAT
+    # vtable selected from a file compiled without RTTI. Inspect the actual
+    # pointers in the final image, including local and archive definitions.
+    descriptors = {}
+    tables = []
+    for line in subprocess.check_output(['nm', '-PS', '--defined-only', elf]).splitlines():
+        fields = line.split()
+        if len(fields) == 4 and fields[0].startswith((b'_ZTI', b'_ZTV')):
+            name, _, address, size = fields
+            if name.startswith(b'_ZTI'):
+                descriptors.setdefault(name[4:], set()).add(int(address, 16))
+            else:
+                tables.append((name[4:], int(address, 16), int(size, 16)))
+    if not tables:
+        return
+    for line in subprocess.check_output(['objdump', '-h', elf]).splitlines():
+        fields = line.split()
+        if len(fields) >= 6 and fields[1] == b'.rodata':
+            length, base, _, offset = (int(x, 16) for x in fields[2:6])
+            break
+    else:
+        raise ValueError('missing constant section for C++ virtual tables')
+    with elf.open('rb') as file:
+        file.seek(offset)
+        data = file.read(length)
+    for name, address, size in tables:
+        pos = address - base
+        # Virtual base offsets may precede the descriptor. All address
+        # points for a complete object share its type_info.
+        if (pos < 0 or size % 8 or pos + size > len(data) or
+                not any(ptr in descriptors.get(name, ()) for ptr, in
+                        struct.iter_unpack('<Q', data[pos:pos + size]))):
+            raise ValueError('compile every polymorphic C++ class with --rtti')
+
+
 def maps(original):
     # Keep the binding's addresses, admission limits and forbidden sections
     # authoritative. Refuse an unfamiliar script instead of guessing its layout.
@@ -127,6 +163,8 @@ if __name__ == '__main__':
     try:
         if sys.argv[1] == '--init-array':
             constructors(Path(sys.argv[2]), Path(sys.argv[3]))
+        elif sys.argv[1] == '--check-rtti':
+            check_rtti(Path(sys.argv[2]))
         elif sys.argv[1] == '--check-init-array':
             check_constructors(Path(sys.argv[2]))
         else:

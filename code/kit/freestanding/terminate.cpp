@@ -9,3 +9,11 @@ namespace std {
         nyrt_fail("C++ vessel terminated");
     }
 }
+
+extern "C" [[noreturn]] void __cxa_pure_virtual() {
+    nyrt_fail("C++ pure virtual call");
+}
+
+extern "C" [[noreturn]] void __cxa_deleted_virtual() {
+    nyrt_fail("C++ deleted virtual call");
+}

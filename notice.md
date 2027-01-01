@@ -39,7 +39,13 @@ keeps Execute Software's MIT licence alongside the assembly and linker script.
 - Used for: what it does here
 -->
 
-_None yet._
+### LLVM libc++abi 21.1.8
+
+- By: The LLVM Project
+- Licence: Apache-2.0 WITH LLVM-exception — [full text](licenses/Apache-2.0-WITH-LLVM-exception.txt)
+- Used for: C++ runtime type information and dynamic casts in statically linked
+  vessels. [The selected files](code/kit/llvm/SHA256SUMS) come unchanged from
+  [llvmorg-21.1.8](https://github.com/llvm/llvm-project/tree/llvmorg-21.1.8/libcxxabi).
 
 ## Required attribution text
 

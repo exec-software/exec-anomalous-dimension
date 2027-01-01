@@ -96,6 +96,13 @@ cc-exit-guest: cc-exit
 	./code/tests/cc-exit-guest.sh
 cc-assert:
 	./code/tests/cc-assert.sh
+.PHONY: cc-rtti
+cc-rtti:
+	./code/tests/cc-rtti.sh
+ifeq ($(ANOMALOUS_TEST_RTTI),1)
+cc-ports: cc-rtti
+endif
+
 .PHONY: cc-python-numeric
 cc-python-numeric:
 	./code/tests/cc-python-numeric.sh

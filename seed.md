@@ -207,6 +207,8 @@ jumps for HAG's archived allocator tests.
 [ADR 0070](docs/adr/0070-cpython-numeric-abi.md) passes live CPython
 numeric objects to a target-compiled C reader on Linux and compares raw
 records in the guest.
+[ADR 0071](docs/adr/0071-cxx-rtti.md) uses LLVM libc++abi for C++ type
+information and dynamic casts across archives.
 The [portability roadmap](docs/roadmap.md#production-cross-porting)
 describes the remaining runtime work.
 
