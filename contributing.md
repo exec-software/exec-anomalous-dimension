@@ -111,6 +111,12 @@ git diff --check
   from initialization through destruction. `make cc-checked-usage` adds
   a GNU container application with exception handling on the expanded
   x87/SSE2 loader. See [ADR 0075](docs/adr/0075-stack-usage.md).
+- `make cc-ostream` compares an application and archive built with
+  different C++ header profiles and checks failures on the console.
+  `make cc-nil-contracts` runs the two [upstream NIL C++ suites](docs/integrations.md#run-the-nil-compiler-contract-tests)
+  with the expanded floating-point loader and exception support. Set
+  `NIL_FRAMEWORK_ROOT` to the pinned framework checkout. Both checks
+  need GNU 13 or 14 headers. See [ADR 0079](docs/adr/0079-console-streams.md).
 - `make cc-checked` compares a GNU container caller and a bundled-header
   archive with Linux on the expanded x87/SSE2 console. It needs NIL with
   exception support and matching GNU 13 or 14 headers. See

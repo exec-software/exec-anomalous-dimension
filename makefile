@@ -104,6 +104,13 @@ cc-stack-usage:
 cc-checked-usage:
 	./code/tests/cc-checked.sh --stack-usage
 
+.PHONY: cc-ostream cc-nil-contracts
+cc-ostream:
+	./code/tests/cc-ostream.sh
+cc-nil-contracts:
+	./code/tests/cc-nil-contracts.sh
+cc-ports: cc-ostream
+
 .PHONY: cc-checked
 cc-checked:
 	./code/tests/cc-checked.sh
@@ -115,6 +122,9 @@ cc-exceptions: cc-exceptions-link
 	./code/tests/cc-exceptions.sh
 ifeq ($(ANOMALOUS_TEST_EXCEPTIONS),1)
 cc-ports: cc-exceptions cc-checked
+ifneq ($(strip $(NIL_FRAMEWORK_ROOT)),)
+cc-ports: cc-nil-contracts
+endif
 endif
 
 .PHONY: cc-rtti

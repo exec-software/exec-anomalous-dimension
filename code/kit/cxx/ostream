@@ -1,0 +1,105 @@
+// Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#if __cplusplus < 201703L
+#error "Anomalous console streams require C++17 or later"
+#endif
+
+#include <iosfwd>
+#include <charconv>
+#include <cstdio>
+#include <string.h>
+
+namespace std {
+    // Console-only specialization. Resolve the C stream at each operation
+    // so that closing it affects both C and C++ writers in this task.
+    template<> class basic_ostream<char, char_traits<char>> {
+        friend struct __dimension_console;
+        bool diagnostic;
+        bool failed = false;
+
+        constexpr explicit basic_ostream(bool error) noexcept : diagnostic(error) {}
+        FILE *stream() const noexcept { return diagnostic ? stderr : stdout; }
+
+        template<class T> ostream &decimal(T value) {
+            char digits[21];
+            auto result = to_chars(digits, digits + sizeof digits, value);
+            if (result.ec != errc{})
+                failed = true;
+            return write(digits, result.ptr - digits);
+        }
+
+    public:
+        using char_type = char;
+        using traits_type = char_traits<char>;
+
+        basic_ostream(const basic_ostream &) = delete;
+        basic_ostream &operator=(const basic_ostream &) = delete;
+
+        bool good() const noexcept { return !failed; }
+        bool fail() const noexcept { return failed; }
+        bool bad() const noexcept { return failed; }
+        explicit operator bool() const noexcept { return !failed; }
+        bool operator!() const noexcept { return failed; }
+        void clear() noexcept { failed = false; }
+
+        ostream &write(const char *data, streamsize size) {
+            if (failed || size == 0)
+                return *this;
+            if (size < 0 || !data || fwrite(data, 1, size_t(size), stream()) != size_t(size))
+                failed = true;
+            return *this;
+        }
+
+        ostream &put(char c) { return write(&c, 1); }
+        ostream &flush() {
+            if (!failed && fflush(stream()) != 0)
+                failed = true;
+            return *this;
+        }
+
+        ostream &operator<<(ostream &(*apply)(ostream &)) { return apply(*this); }
+        ostream &operator<<(bool value) { return put(value ? '1' : '0'); }
+        ostream &operator<<(short value) { return decimal(value); }
+        ostream &operator<<(unsigned short value) { return decimal(value); }
+        ostream &operator<<(int value) { return decimal(value); }
+        ostream &operator<<(unsigned value) { return decimal(value); }
+        ostream &operator<<(long value) { return decimal(value); }
+        ostream &operator<<(unsigned long value) { return decimal(value); }
+        ostream &operator<<(long long value) { return decimal(value); }
+        ostream &operator<<(unsigned long long value) { return decimal(value); }
+
+        // Prevent unsupported values from silently converting to bool or int.
+        ostream &operator<<(float) = delete;
+        ostream &operator<<(double) = delete;
+        ostream &operator<<(long double) = delete;
+        ostream &operator<<(wchar_t) = delete;
+        ostream &operator<<(char16_t) = delete;
+        ostream &operator<<(char32_t) = delete;
+#ifdef __cpp_char8_t
+        ostream &operator<<(char8_t) = delete;
+#endif
+        template<class T> ostream &operator<<(T *) = delete;
+    };
+
+    inline ostream &operator<<(ostream &out, char c) { return out.put(c); }
+    inline ostream &operator<<(ostream &out, signed char c) { return out.put(char(c)); }
+    inline ostream &operator<<(ostream &out, unsigned char c) { return out.put(char(c)); }
+    inline ostream &operator<<(ostream &out, const char *text) {
+        if (!out) return out;
+        return out.write(text, text ? streamsize(strlen(text)) : -1);
+    }
+    inline ostream &operator<<(ostream &out, char *text) {
+        return out << static_cast<const char *>(text);
+    }
+
+    template<class CharT, class Traits>
+    basic_ostream<CharT, Traits> &flush(basic_ostream<CharT, Traits> &out) {
+        return out.flush();
+    }
+    template<class CharT, class Traits>
+    basic_ostream<CharT, Traits> &endl(basic_ostream<CharT, Traits> &out) {
+        return out.put('\n').flush();
+    }
+}

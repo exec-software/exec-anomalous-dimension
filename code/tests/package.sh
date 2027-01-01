@@ -41,6 +41,8 @@ trap 'rm -rf -- "$stage"' EXIT
         code/kit/freestanding/{assert.c,assert.h,string.c,string.h,cstring,ctype.h,ctype.c,stdio.c,stdio.h,file_internal.h,sys/types.h,unistd.h,write.c,file.c,input.c,startup.c,alloc.c,stdlib.h,exit.c,errno.h,integer.c,sort.c,new.cpp,terminate.cpp,stdbit.h} \
         code/kit/cxx/{cassert,new,cstdlib,cerrno,cstddef,cstdint,cstdio,cctype,charconv,system_error} code/kit/libstdcxx/{bits/os_defines.h,bits/c++config.h,vector,charconv,system_error,cstdio,cstdlib,new,headers.sh} \
         docs/adr/0077-arena-search.md code/tests/cc-arena.sh code/tests/arena.c \
+        docs/adr/0079-console-streams.md code/kit/{cxx,libstdcxx}/{iosfwd,ostream,iostream} \
+        code/tests/cc-{ostream,nil-contracts}.sh code/tests/ostream/{main.cpp,helper.cpp,windows-return.patch} \
         docs/adr/0076-incomplete-type-identity.md \
         docs/adr/0075-stack-usage.md code/kit/vessel-stack.S code/tests/cc-stack-usage.sh code/tests/stack-usage/probe.cpp \
         docs/adr/0074-checked-errors.md code/kit/{cxx/stdexcept,libstdcxx/stdexcept,libstdcxx/bits/functexcept.h,freestanding/stdexcept.cpp} \

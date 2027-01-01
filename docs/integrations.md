@@ -364,6 +364,53 @@ With exceptions disabled, an out-of-range `at()` call terminates the
 task with status 70. Use `make cc-string-view` to check that failure
 and the next seven launches on one disk.
 
+## Write to the console in C++
+
+Include `<iostream>` in C++17 or later. Each nonempty insertion writes
+one console record. Use at most 15 records per task and at most 511
+bytes of NUL-free UTF-8 per record. An insertion can contain newlines.
+
+```cpp
+#include <iostream>
+
+int main() {
+    std::cout << "Complete rows " << 42 << std::endl;
+    return std::cout ? 0 : 1;
+}
+```
+
+This example uses three records. Use `std::cout` for output and
+`std::cerr` or `std::clog` for diagnostics. They share one unbuffered
+console. Check the stream after a write. A refused record sets the
+stream's failure state and suppresses later writes until `clear()`.
+The C stream has its own error indicator. Closing it also closes the
+underlying destination for C++.
+
+The default headers support characters, C strings, booleans, decimal
+integers, `put`, `write`, `flush`, `std::flush` and `std::endl`.
+With GNU 13 or 14, insert `std::string` and `std::string_view` directly.
+Use `<cstdio>` for input or floating-point formatting. Wide streams,
+locales, stream buffers and formatting flags are outside this profile.
+Run `make cc-ostream` to compare the two header sets across an archive.
+
+## Run the NIL compiler contract tests
+
+Use the [expanded floating-point console](#use-floating-point-arithmetic)
+with GNU 13 or 14 headers and a NIL SDK supporting `--exceptions`.
+Set `NIL_FRAMEWORK_ROOT` to the [NIL Framework checkout](https://github.com/exec-software/exec-nilf/tree/a44efb21a6e9c4ed119b4926e8534075062733cc)
+including its [nilcompiler source](https://github.com/exec-software/exec-nilf-compiler/tree/9f2fba732e5bf364f7e0d55122b07fcc47b58174).
+Then run `make cc-nil-contracts`.
+
+The [runner](../code/tests/cc-nil-contracts.sh) checks five source
+digests, builds both original tests on Linux and compares the reports
+and exit codes with six guest launches. The inline assembly parser
+runs all 351 checks unchanged. The Windows target test verifies ordinary
+COFF and bigobj headers. Its [only guest edit](../code/tests/ostream/windows-return.patch)
+adds the successful return that a hosted compiler supplies for `main`.
+Each suite runs once uninstrumented and twice with different stack
+fill bytes. The greater depth is a lower bound for those runs.
+See [ADR 0079](adr/0079-console-streams.md) for the scope of the comparison.
+
 ## Build the NIL binding classifier
 
 The [classifier](../code/tests/bindings.cpp) calls the NIL compiler's
