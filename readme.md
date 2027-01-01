@@ -299,7 +299,7 @@ output. This path compiles its source without an Android runtime.
 | Standard streams | `stdin`, `stdout`, `stderr`, `getchar`, `fwrite`, `fputc`, `putc`, `fputs`, `fprintf`, `vfprintf` and `fflush` in C and both C++ header profiles. |
 | [Nonlocal jumps](docs/adr/0069-nonlocal-jumps.md) | `setjmp` and `longjmp` support error recovery within a live call chain, including HAG's allocator test runner. |
 | [Program termination](docs/adr/0043-program-termination.md) | `exit`, `quick_exit`, `_Exit`, `abort`, `EXIT_SUCCESS` and `EXIT_FAILURE`. Each task can register 32 normal and 32 quick handlers. |
-| Counted I/O | `<unistd.h>` supplies `read` on descriptor 0 and `write` on descriptors 1 and 2. |
+| [File descriptors](docs/integrations.md#use-file-descriptors) | Use `open`, `read`, `write`, `lseek`, `fileno` and `close` on the standard streams and four shared file slots. |
 | Vessel console | `printf`, `vprintf`, `puts`, `putchar`, `snprintf` and `vsnprintf` for text and integers. With `--x87-sse2`, format doubles with `%f`, `%e`, `%g` and uppercase variants. |
 | Launch input | Four independent read cursors with block, byte and line reads, seeking, EOF and error handling in `<stdio.h>` and the kit's `<cstdio>`. |
 | [Startup](docs/adr/0060-console-startup.md) | Up to 63 extra arguments, 32 environment entries and eight named files. `getenv` and `std::getenv` see only explicitly supplied values. |

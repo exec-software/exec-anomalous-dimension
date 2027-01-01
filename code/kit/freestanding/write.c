@@ -1,4 +1,4 @@
-/* Copyright (C) 2008 - 2026 Execute Software. All rights reserved.
+/* Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
  * SPDX-License-Identifier: MIT
  */
 #include <anomalous.rite/vessel.h>
@@ -21,6 +21,14 @@ FILE *anomalous_standard_error(void) {
 ssize_t write(int descriptor, const void *buffer, size_t count) {
     char text[512];
     int error = EBADF;
+#ifdef ANOMALOUS_WRITABLE
+    if (descriptor > STDERR_FILENO) {
+        FILE *stream = __dimension_file_slot(descriptor);
+        if (!stream || !stream->writable)
+            goto failed;
+        return __dimension_store(stream, buffer, count);
+    }
+#endif
     if ((descriptor != STDOUT_FILENO && descriptor != STDERR_FILENO) ||
         (descriptor == STDOUT_FILENO ? stdout : stderr)->closed)
         goto failed;

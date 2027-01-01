@@ -210,6 +210,9 @@ fi
 if grep -Eq '^__dimension_startup_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved startup marker'
 fi
+if grep -Eq '^__dimension_file_slot [^Uwv]' "$work/user.nm"; then
+    fail 'application defines the reserved descriptor lookup'
+fi
 if grep -Eq '^__dimension_writable_v1 [^Uwv]' "$work/user.nm"; then
     fail 'application defines the reserved writable marker'
 fi

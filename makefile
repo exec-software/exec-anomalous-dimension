@@ -219,6 +219,11 @@ cc-calendar:
 	./code/tests/cc-calendar.sh
 cc-time: cc-calendar
 	./code/tests/cc-time.sh
+.PHONY: cc-descriptors
+cc-descriptors:
+	./code/tests/cc-descriptors.sh
+cc-ports: cc-descriptors
+
 .PHONY: cc-writable cc-stdout-file
 cc-writable:
 	python3 -B code/tests/console/startup.py
