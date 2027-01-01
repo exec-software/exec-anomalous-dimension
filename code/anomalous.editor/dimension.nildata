@@ -1,0 +1,33 @@
+nildata 1
+object
+  schema is "anomalous.dimension.v1"
+  name is "anomalous.editor"
+  title is "Hosted editor documents"
+  version is "v1-rc.1"
+  opens is an array
+    item is "editor"
+  end array
+  reach is an object
+    comment is "Hosted Linux document snapshots with exact UTF-8 baselines, exclusive creation and conditional replacement."
+    proven is an array
+      item is "new_editor_document"
+      item is "open_editor_document"
+      item is "edit_document"
+      item is "editor_dirty"
+      item is "editor_disk_state"
+      item is "save_editor_document"
+    end array
+    specified is an array
+    end array
+    open is an array
+      item is "The trusted host selects a stable directory and a single filename. No guest filesystem authority or editor widget is provided."
+      item is "Cooperating writers check exact saved content. Same-content replacement and a writer that ignores the lock are outside the contract."
+    end array
+  end object
+  languages is an array
+    item is "ny"
+    item is "matrix"
+  end array
+  interop is an array
+  end array
+end object

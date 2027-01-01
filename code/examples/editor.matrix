@@ -1,0 +1,38 @@
+!!! Copyright (C) 2008 - 2027 Execute Software. All rights reserved.
+!!! SPDX-License-Identifier: MIT
+
+book examples.editor
+
+read everything from nil.std.core
+read nil.std.system.std_sys
+read nil.std.text.string_utils
+read everything from anomalous.editor
+
+main returns number begin paragraph
+    value folder is nil.std.system::arg with 0
+    value lf is nil.std.text::from_byte with 10
+    value body is "First line" plus lf plus "café 世界" plus lf
+    consider new-editor-document with folder, "note.md"
+        when Result.Ok holding draft then begin block
+            consider edit-document with draft, body
+                when Result.Ok holding edited then begin block
+                    value receipt is save-editor-document with edited
+                    when receipt.status does not equal "saved" then give 3 end when
+                    when editor-dirty with receipt.document then give 4 end when
+                    consider open-editor-document with folder, "note.md"
+                        when Result.Ok holding reopened then begin block
+                            when reopened.content does not equal edited.content then give 5 end when
+                            when reopened.baseline does not equal edited.content then give 6 end when
+                            say "Editor saved UTF-8 text."
+                            give 0
+                        end block
+                        when Result.Error holding failure then give 7
+                    end consider
+                end block
+                when Result.Error holding invalid then give 2
+            end consider
+        end block
+        when Result.Error holding denied then give 1
+    end consider
+    give 8
+end paragraph
