@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 from loader import batch, program
 from transcript import encode, event
-from vessel_loader import LaunchInputs, exchange, has_startup, launch, program_markers, uses_fp
+from vessel_loader import LaunchInputs, LaunchOutput, exchange, has_startup, launch, program_markers, uses_fp
 
 
 def executable(*, marker=True):
@@ -349,6 +349,24 @@ class WritableLaunch(unittest.TestCase):
                 self.assertEqual(self.emulate(writes, result=self.result_records(data)),
                                  (b'DMO1=0000' + b''.join(writes) + b'DMO1+end', 0))
                 self.assertEqual(self.saved.read_bytes(), data)
+
+    def test_capture_reuse_requires_a_new_result(self):
+        capture = LaunchOutput(2, b'o', self.saved)
+        with patch('vessel_loader.LaunchOutput', return_value=capture):
+            self.app.write_bytes(writable(direct=True))
+            self.emulate([], result=self.result_records(b'first session'))
+            self.assertEqual(self.saved.read_bytes(), b'first session')
+            self.saved.write_bytes(b'new destination')
+            with self.assertRaisesRegex(ValueError, 'result does not match task status'):
+                self.emulate([], result=[])
+            self.assertEqual(self.saved.read_bytes(), b'new destination')
+            self.app.write_bytes(writable())
+            self.emulate([b'DMO1=0000'])
+            self.assertEqual(self.saved.read_bytes(), b'')
+            self.app.write_bytes(writable(direct=True))
+            self.emulate([], result=self.result_records(b'next session'))
+            self.assertEqual(capture.writes, [])
+            self.assertEqual(self.saved.read_bytes(), b'next session')
 
     def test_invalid_result_cannot_replace_either_destination(self):
         self.app.write_bytes(writable(direct=True))

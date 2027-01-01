@@ -182,6 +182,9 @@ class LaunchOutput:
         self.index = index
         self.name = name
         self.path = path
+        self.reset()
+
+    def reset(self):
         self.writes = []
         self.result = None
 
@@ -308,6 +311,8 @@ class LaunchInputs:
 
 def exchange(read, send, programs, inputs=None, *, capture=None):
     """Send only on request, after checking the preceding boot or task."""
+    if capture is not None:
+        capture.reset()
     require(1 <= len(programs) <= MAX_PROGRAMS, 'expected 1..8 programs')
     if inputs is None:
         inputs = [None] * len(programs)

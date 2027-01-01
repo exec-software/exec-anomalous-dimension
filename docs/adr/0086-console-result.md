@@ -30,6 +30,8 @@ The host checks consecutive 512-byte blocks, a possible shorter final
 block, the exact byte count, digest, recipient and occurrence. The empty
 result has only a completion record. Console text stays independent.
 
+Reset pending bytes and console records before each exchange, including
+when a caller reuses a destination. Each transfer needs its own receipt.
 Publish only after checking every full exit status, retirement, terminal
 receipt, EOF and emulator exit. A failure after an earlier successful
 transfer still preserves the destination. An immediate `_Exit(0)` skips
