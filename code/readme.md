@@ -38,6 +38,11 @@ library under a short private path. Both paths require successful,
 semantically checked and complete reflection. A failed primary report
 cannot trigger the legacy fallback.
 
+The [Tutor module](anomalous.tutor/readme.md) uses standard NIL types
+and the host's semantic action registry. Stage `anomalous.tutor` for
+either Ny or Matrix. The registry, input source and presentation stay
+with the host. See [ADR 0096](../docs/adr/0096-hosted-tutor-guides.md).
+
 The catalog controls `list` and `check`. Name the optional
 [HTML module](anomalous.html/readme.md) explicitly to inspect, build or
 stage it for a compatible Linux host. Its optional

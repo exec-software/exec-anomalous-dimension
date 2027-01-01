@@ -112,6 +112,10 @@ application host has been qualified.
   separates placement, paint and input for Atom controls. Run
   `./dimension presentation` for a hosted example.
   [ADR 0092](docs/adr/0092-atom-presentation.md) covers its limits.
+- [`anomalous.tutor`](code/anomalous.tutor/readme.md) binds a reviewed
+  guide to one host session and checks the person's activation against
+  the current control. [ADR 0096](docs/adr/0096-hosted-tutor-guides.md)
+  covers ticket retirement and limits. Run `make tutor` for both languages.
 - `anomalous.wiring` is the trusted host's one-slot delivery API for
   two live card instances. [ADR 0007](docs/adr/0007-hosted-wiring.md)
   covers the attended connection, scoped purpose, session withdrawal and

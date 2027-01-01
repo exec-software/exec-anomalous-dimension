@@ -53,6 +53,10 @@ properties:
 	./code/tests/properties.sh
 wiring:
 	./code/tests/wiring.sh
+.PHONY: tutor
+check: tutor
+tutor:
+	./code/anomalous.tutor/tests/contract.sh
 reactor:
 	./code/tests/reactor.sh
 inventory:

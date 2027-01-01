@@ -605,6 +605,14 @@ Atoma is the default agent on Anomalous. See the [Atoma integration
 guide](docs/integrations.md#atoma) for readiness, platform authorization
 and the current limits of native execution.
 
+## Guide a person through a task
+
+[Tutor](code/anomalous.tutor/readme.md) lets an assistant suggest a
+known guide. The host displays each instruction beside a current,
+enabled control and checks the person's own action before advancing.
+Try the [two-step menu](code/examples/tutor.ny) or run `make tutor` to
+exercise both Ny and Matrix, including cancellation and replay.
+
 ## Connect two cards
 
 ```sh
@@ -692,6 +700,7 @@ desktop and language checks.
 | [anomalous.properties](code/anomalous.properties/readme.md) | Bind one declared property to a revocable person or agent session | Ny · trusted host |
 | [anomalous.reactor](code/anomalous.reactor/readme.md) | Find installed cards and resolve a layout for the active desk | Ny · trusted host |
 | [anomalous.settings](code/anomalous.settings/readme.md) | Share typed, versioned preferences within an explicit scope | Ny and Matrix · trusted Linux host, memory or disk |
+| [anomalous.tutor](code/anomalous.tutor/readme.md) | Discover a guide and match each step to a person using the current control | Ny and Matrix · trusted host |
 | [anomalous.wiring](code/anomalous.wiring/readme.md) | Approve, deliver and revoke text or usage readings between live cards | Ny · trusted host |
 | [anomalous.warrant](code/anomalous.warrant/readme.md) | Name links and consequences, preview policy, read a verdict | Ny, Matrix, C11, C++20 · local |
 | [anomalous.document](code/anomalous.document/readme.md) | Validate bounded text and match a save reply while editing continues | Ny, Matrix · local |

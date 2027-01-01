@@ -333,6 +333,10 @@ git diff --check
 - `make uniscreen` compares SDK shortcut decisions with the actual
   [Uniscreen guest](docs/integrations.md#native-uniscreen-controls).
   It requires the OS runtime and a headless QEMU installation.
+- `make tutor` checks staged guide consumers, user activation, cancellation
+  and replay, plus the [interactive menu](code/examples/tutor.ny).
+  Set `DIMENSION_TUTOR_NATIVE=1` for the native comparison. The strict VM
+  checks run as part of `make check`.
 - `make wiring` checks the Studio preview with staged dependencies.
   `make oculus-wiring` drives the real connection controls in a headless
   host with a compatible Linux SDK. Set `DIMENSION_WIRING_NATIVE=1` for
