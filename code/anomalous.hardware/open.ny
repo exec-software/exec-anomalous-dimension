@@ -251,7 +251,7 @@ fn dma_refusal(reason: text) -> Result<hardware_observation, text>
                   "controller_changed", "publish_failed", "start_failed", "start_timeout", "not_running",
                   "binding_failed", "restore_failed", "fill_failed", "scrub_failed",
                   "unbind_failed", "accounting_failed", "unmap_failed", "unbind_and_unmap_failed",
-                  "scrub_and_unmap_failed", "disk_identity", "sector_mismatch", "completion_fis", "prepare_failed",
+                  "scrub_and_unmap_failed", "disk_profile", "disk_identity", "sector_mismatch", "completion_fis", "prepare_failed",
                   "transfer_length_or_layout", "cpu_access", "engine_timeout", "engine_changed"]
         if reason == known then return Result.Ok(observation("dma", "unavailable", known)) end if
     end for
@@ -350,7 +350,7 @@ fn pcie_report(data: Value, event: text, records: array<text>) -> Result<hardwar
                        "bounds", "bar", "bar_changed", "bar_extent", "capability_changed", "identity",
                        "duplicate_express", "duplicate_msix", "extended_chain", "extended_header",
                        "msix_extent", "msix_overlap", "rebar_assignment", "rebar_count", "rebar_encoding",
-                       "rebar_header", "short_rebar"]
+                       "rebar_header", "rebar_overlap", "short_rebar"]
             if label(data, "reason") == reason then return Result.Ok(observation("pcie", "unavailable", reason)) end if
         end for
         return Result.Error("Unknown PCIe refusal.")

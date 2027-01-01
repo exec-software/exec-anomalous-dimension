@@ -59,6 +59,8 @@ fn check_pcie(source: text, head: text, detail: text, display: text, unavailable
     require(inactive.msix == "unmeasured" and inactive.vectors.is_none(), "unmeasured display")
     let refused = function_report(source, [error]).unwrap()
     require(refused.state == "unavailable" and refused.detail == "mapping_failed" and refused.pcie.is_none(), "ECAM refusal")
+    let overlap = function_report(source, [change(error, "mapping_failed", "rebar_overlap")]).unwrap()
+    require(overlap.state == "unavailable" and overlap.detail == "rebar_overlap" and overlap.pcie.is_none(), "BAR overlap")
     # Synthetic resource descriptions. A programmed size with no independent
     # length never becomes measured and cannot identify a Radeon.
     let config = change(head, "resizable\":0", "resizable\":1")
@@ -193,7 +195,7 @@ fn command(source: text, receive: text, warning: text, transfer: text, lost: tex
             checked.verified_bytes.unwrap() == 512, "bounded read")
     let refused = read_one(source, "dma", warning).unwrap()
     require(refused.state == "unavailable" and refused.detail == "occupied", "occupied")
-    for reason in ["disk_identity", "sector_mismatch"]
+    for reason in ["disk_profile", "disk_identity", "sector_mismatch"]
         let failed = read_one(source, "dma", replace(lost, "outcome_unknown", reason)).unwrap()
         require(failed.state == "unavailable" and failed.detail == reason and failed.verified_bytes.is_none(), "failed read")
     end for

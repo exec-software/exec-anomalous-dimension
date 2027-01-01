@@ -67,7 +67,7 @@ independent reports. Never present the fixture as a single machine.
 - The [PCIe boot](https://github.com/exec-software/exec-anomalous/commit/b8ed02bc1c6e2dad33eb6874a98b846943d310fb)
   supplied five MSI-X vectors, an unmeasured display and a rejected mapping
   in separate cases. The generic ReBAR input is synthetic.
-- The q35 clock test in Anomalous ADR 0404 measured 2,994,664,108 Hz
+- The [q35 clock test](https://github.com/exec-software/exec-anomalous/commit/d932dd13b061efea5d21c86d83f510b276790df7) measured 2,994,664,108 Hz
   in one boot. The fixture includes that result and a separate refusal
   without host permission. Both retain PIT delivery. Frequency bounds
   and malformed retirement fields have separate negative cases.
